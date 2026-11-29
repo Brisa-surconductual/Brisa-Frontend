@@ -294,6 +294,24 @@ describe('Asociar contenidos', () => {
     );
   });
 
+  it('CP-15 el rechazo del backend se muestra tal cual en role="alert"', async () => {
+    const message = 'La disponibilidad se solapa con otra asociación existente.';
+    mocks.asociar.mockRejectedValue({ response: { status: 409, data: { message } } });
+    render(loaded());
+
+    await mocks.associateOptions.onValidSubmit({
+      contentId: 'c-libre',
+      availableFrom: '2026-11-05T08:00',
+      availableUntil: '2026-11-06T18:30',
+    });
+
+    expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(message);
+    expect(mocks.clearAssociationForm).not.toHaveBeenCalled();
+    expect(
+      renderToStaticMarkup(render(loaded({ [S.loadError]: message }))),
+    ).toMatch(/role="alert"[\s\S]*La disponibilidad se solapa con otra asociación existente\./);
+  });
+
   it('CP-19 carga, error, unidad inexistente y vacío se distinguen', () => {
     const loading = renderToStaticMarkup(render({}));
     const error = renderToStaticMarkup(

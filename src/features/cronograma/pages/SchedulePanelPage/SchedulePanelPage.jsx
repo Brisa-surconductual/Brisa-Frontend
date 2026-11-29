@@ -141,6 +141,26 @@ export function SchedulePanelPage() {
   const isActiveSchedule = schedule?.estado === 'ACTIVO';
   const canCreateUnit =
     !isLoading && !loadError && schedule?.estado === 'INACTIVO';
+  // unit.status es el estado temporal de la unidad; editar depende del cronograma.
+  const canAssociateContent = canCreateUnit;
+  let associationLockedReason = null;
+  if (!canAssociateContent) {
+    associationLockedReason = isActiveSchedule
+      ? 'El cronograma está activo. La programación es de solo lectura.'
+      : 'No pudimos confirmar el estado del cronograma. La asociación no está disponible.';
+  }
+
+  function handleAssociateContent(unit) {
+    if (!canAssociateContent) return;
+    const unitId = unit.idUnidadTemporal || unit.id;
+
+    navigate(
+      `/app/administrativo/cronograma/${encodeURIComponent(idSchedule)}/unidades/${encodeURIComponent(unitId)}/contenido`,
+      {
+        state: { unit },
+      },
+    );
+  }
 
   const backLink = (
     <button
@@ -342,6 +362,8 @@ export function SchedulePanelPage() {
           <TemporalUnitList
             units={filteredUnits}
             onViewDetails={handleViewUnitDetails}
+            onAssociateContent={handleAssociateContent}
+            associationLockedReason={associationLockedReason}
           />
         ) : (
           <PanelNotice
