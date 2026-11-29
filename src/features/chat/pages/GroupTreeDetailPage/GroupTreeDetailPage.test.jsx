@@ -529,3 +529,32 @@ describe('GroupTreeDetailPage · árbol visual y transiciones (PR4)', () => {
     expect(html).toContain('¿Descartar los cambios?');
   });
 });
+
+describe('GroupTreeDetailPage · vista de árbol o de lista (RF-25)', () => {
+  it('ofrece alternar entre árbol y lista; el árbol es la vista inicial', () => {
+    const html = render({ status: 'ready', arbol, canEdit: true });
+
+    expect(html).toContain('role="group" aria-label="Vista de los nodos"');
+    expect(html).toMatch(
+      /<button type="button" aria-pressed="true"[^>]*>.*?Árbol<\/button>/,
+    );
+    expect(html).toMatch(
+      /<button type="button" aria-pressed="false"[^>]*>.*?Lista<\/button>/,
+    );
+  });
+
+  it('la lista sigue completa en el DOM, oculta del árbol de accesibilidad', () => {
+    const html = render({ status: 'ready', arbol, canEdit: true });
+
+    expect(html).toMatch(
+      /<div hidden="">\s*<section aria-labelledby="nodos-titulo"/,
+    );
+    expect(html).toContain('Editar 1. Bienvenido a Brisa.');
+  });
+
+  it('crear nodo y transición siguen disponibles con el árbol a la vista', () => {
+    const html = render({ status: 'ready', arbol, canEdit: true });
+    expect(html).toContain('Agregar nodo');
+    expect(html).toContain('Agregar transición');
+  });
+});

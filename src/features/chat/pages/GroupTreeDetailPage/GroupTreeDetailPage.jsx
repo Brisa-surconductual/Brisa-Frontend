@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  List,
+  Network,
   Plus,
   RefreshCw,
 } from 'lucide-react';
@@ -33,6 +36,37 @@ import { useGroupTreeDetailPage } from './hooks/useGroupTreeDetailPage.js';
 
 const LIST_PATH = '/app/administrativo/chat/grupal';
 
+// RF-25: el árbol visual y la lista son dos vistas de los mismos nodos.
+const VISTA = Object.freeze({ ARBOL: 'arbol', LISTA: 'lista' });
+
+function SelectorVista({ vista, onCambiar }) {
+  const opcion = (valor, Icono, texto) => (
+    <button
+      type="button"
+      aria-pressed={vista === valor}
+      onClick={() => onCambiar(valor)}
+      className={`inline-flex min-h-[44px] items-center gap-[var(--space-2)] rounded-[var(--radius-md)] border-[1.5px] px-[var(--space-4)] text-[length:var(--font-size-sm)] font-bold transition-colors duration-150 focus-visible:outline focus-visible:outline-[2.5px] focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-500)] motion-reduce:transition-none ${
+        vista === valor
+          ? 'border-[var(--brand-500)] bg-[var(--brand-50)] text-[var(--brand-800)]'
+          : 'border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
+      }`}
+    >
+      <Icono size={18} strokeWidth={1.8} aria-hidden="true" />
+      {texto}
+    </button>
+  );
+  return (
+    <div
+      role="group"
+      aria-label="Vista de los nodos"
+      className="flex flex-wrap gap-[var(--space-2)]"
+    >
+      {opcion(VISTA.ARBOL, Network, 'Árbol')}
+      {opcion(VISTA.LISTA, List, 'Lista')}
+    </div>
+  );
+}
+
 const TEXTO_CONFIRMACION_ESTADO = Object.freeze({
   [ACCION_FLUJO.PUBLICAR]: {
     title: '¿Publicar este flujo?',
@@ -59,6 +93,7 @@ const TEXTO_CONFIRMACION_ESTADO = Object.freeze({
  */
 export function GroupTreeDetailPage() {
   const page = useGroupTreeDetailPage();
+  const [vista, setVista] = useState(VISTA.ARBOL);
   const { status, arbol, error, retry, editor, transitionEditor, canEdit } =
     page;
   const flujo = arbol?.flujo;
@@ -150,11 +185,21 @@ export function GroupTreeDetailPage() {
         )}
 
         {status === 'ready' && (
-          <FlowTreeDiagram
-            nodos={arbol.nodos}
-            transiciones={arbol.transiciones}
-            onSelectNodo={page.selectNodoEnArbol}
-          />
+          <SelectorVista vista={vista} onCambiar={setVista} />
+        )}
+
+        {/* Ambas vistas quedan montadas: cambiar de vista conserva la cámara
+            y el recorrido. La oculta sale del árbol de accesibilidad. */}
+        {status === 'ready' && (
+          <div hidden={vista !== VISTA.ARBOL}>
+            <FlowTreeDiagram
+              nodos={arbol.nodos}
+              transiciones={arbol.transiciones}
+              contenidos={page.contenidos}
+              canEdit={canEdit}
+              onEditNodo={page.selectNodoEnArbol}
+            />
+          </div>
         )}
 
         {status === 'ready' && canEdit && (
@@ -167,14 +212,16 @@ export function GroupTreeDetailPage() {
         )}
 
         {status === 'ready' && (
-          <TreeNodeList
-            nodos={arbol.nodos}
-            transiciones={arbol.transiciones}
-            canEdit={canEdit}
-            onEdit={page.openEdit}
-            contenidos={page.contenidos}
-            variables={page.variables}
-          />
+          <div hidden={vista !== VISTA.LISTA}>
+            <TreeNodeList
+              nodos={arbol.nodos}
+              transiciones={arbol.transiciones}
+              canEdit={canEdit}
+              onEdit={page.openEdit}
+              contenidos={page.contenidos}
+              variables={page.variables}
+            />
+          </div>
         )}
 
         {status === 'ready' && canEdit && (
