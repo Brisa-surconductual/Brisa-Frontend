@@ -274,6 +274,16 @@ export const MENSAJE_ACCION_FLUJO = Object.freeze({
   [ACCION_FLUJO.ARCHIVAR]: 'Flujo archivado.',
 });
 
+// RF-25: orden sugerido para un nodo nuevo = máximo orden válido + 1 (1 si
+// no hay ninguno). Los nodos sin orden (null) no cuentan, igual que en la
+// política del backend. Texto, como los demás valores del formulario.
+export function ordenNodoSugerido(nodos) {
+  const ordenes = (Array.isArray(nodos) ? nodos : [])
+    .map((nodo) => nodo?.orden)
+    .filter((orden) => Number.isInteger(orden) && orden >= 1);
+  return String(ordenes.length === 0 ? 1 : Math.max(...ordenes) + 1);
+}
+
 export function mapNodo(nodo) {
   return Object.freeze({
     id: nodo.id_nodo,

@@ -53,6 +53,12 @@ export function NodeEditorForm({
   tiposNodo,
   contenidos = [],
   variables = [],
+  // RF-25: indicación del campo Orden, bloqueo del nodo inicial y orden
+  // propuesto por el backend tras un salto ("Usar N").
+  ordenHint = '',
+  ordenFijo = false,
+  ordenSugerencia = null,
+  onUsarOrden,
   onChange,
   onSubmit,
 }) {
@@ -118,19 +124,38 @@ export function NodeEditorForm({
         )}
       </div>
 
-      <TextField
-        id="nodo-orden"
-        label="Orden"
-        type="number"
-        inputMode="numeric"
-        min={1}
-        className="md:max-w-[200px]"
-        disabled={saving}
-        value={values.orden}
-        error={errors.orden}
-        hint="Opcional. Número entero desde 1."
-        onChange={(event) => onChange('orden', event.target.value)}
-      />
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TextField
+          id="nodo-orden"
+          label="Orden"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          className={`md:max-w-[320px] ${
+            ordenFijo ? '[&_input]:bg-[var(--surface-hover)]' : ''
+          }`}
+          disabled={saving}
+          readOnly={ordenFijo}
+          value={values.orden}
+          error={errors.orden}
+          hint={ordenHint}
+          onChange={(event) => onChange('orden', event.target.value)}
+        />
+
+        {errors.orden && ordenSugerencia !== null && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
+            className="min-h-[44px] self-start"
+            disabled={saving}
+            aria-describedby="nodo-orden-error"
+            onClick={() => onUsarOrden?.(ordenSugerencia)}
+          >
+            Usar {ordenSugerencia}
+          </Button>
+        )}
+      </div>
 
       <SelectField
         id="nodo-contenido-cronograma"
