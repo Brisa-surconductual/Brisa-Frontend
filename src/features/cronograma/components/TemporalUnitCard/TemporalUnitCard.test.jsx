@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { TemporalUnitCard } from './TemporalUnitCard.jsx';
+import { associatedContentLabel } from '../../utils/associatedContentLabel.js';
 import { TemporalUnitList } from '../TemporalUnitList/TemporalUnitList.jsx';
 import { findAll, textOf } from '../../test-utils/directRender.js';
 
@@ -112,8 +113,41 @@ describe('Acceso directo a asociar contenido', () => {
     expect(html).toContain('Ver detalles<span class="sr-only"> de Semana QA</span>');
   });
 
-  it('no muestra un contador de contenidos sin una fuente confiable', () =>
-    expect(render()).not.toMatch(/contenidos asociados/i));
+  it.each([
+    [0, 'Sin contenidos asociados'],
+    [1, '1 contenido asociado'],
+    [3, '3 contenidos asociados'],
+  ])('muestra el contador real %i como "%s"', (cantidadContenidosAsociados, label) =>
+    expect(render({ ...UNIT, cantidadContenidosAsociados })).toContain(label));
+
+  it.each([
+    ['ausente', undefined],
+    ['nulo', null],
+    ['negativo', -1],
+    ['decimal', 2.5],
+    ['texto', '3'],
+  ])('dato %s: no inventa un contador ni muestra cero', (_caso, cantidadContenidosAsociados) => {
+    const html = render({ ...UNIT, cantidadContenidosAsociados });
+
+    expect(html).not.toMatch(/contenidos? asociados?/i);
+    expect(associatedContentLabel(cantidadContenidosAsociados)).toBeNull();
+  });
+
+  it('cada tarjeta muestra el contador de su propia unidad', () => {
+    const list = TemporalUnitList({
+      units: [
+        { ...UNIT, idUnidadTemporal: 'u-1', cantidadContenidosAsociados: 2 },
+        { ...UNIT, idUnidadTemporal: 'u-2', nombreUnidadTemporal: 'Semana 2', cantidadContenidosAsociados: 0 },
+      ],
+    });
+    const [first, second] = list.props.children.map((card) =>
+      renderToStaticMarkup(card),
+    );
+
+    expect(first).toContain('2 contenidos asociados');
+    expect(second).toContain('Semana 2');
+    expect(second).toContain('Sin contenidos asociados');
+  });
 
   it('la lista entrega la unidad y el motivo de bloqueo a cada tarjeta', () => {
     const onAssociateContent = vi.fn();

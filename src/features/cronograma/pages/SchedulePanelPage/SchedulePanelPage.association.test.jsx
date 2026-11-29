@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findAll, renderDirect } from '../../test-utils/directRender.js';
+import { findAll, hookStub, renderDirect } from '../../test-utils/directRender.js';
+import { getUnitTemporalByShulde } from '../../api/unidadTemporal/getUnitTemporalByShulde';
+import { listSchedule } from '../../api/cronograma/listSchedule.jsx';
 import { TemporalUnitList } from '../../components/TemporalUnitList/TemporalUnitList.jsx';
 import { SchedulePanelPage } from './SchedulePanelPage.jsx';
 
@@ -97,5 +99,70 @@ describe('Panel del cronograma · asociar contenido', () => {
   it('la decisión no depende del estado temporal de la unidad', () => {
     renderPanel({ estado: 'INACTIVO' }).props.onAssociateContent({ ...UNIT, status: 'COMPLETADA' });
     expect(mocks.navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Panel del cronograma · contador de contenidos', () => {
+  const SCHEDULE = { idCronograma: 'qa-1', nombreCronograma: 'Cronograma QA', estado: 'INACTIVO' };
+
+  // Simula montar el panel (al entrar o al volver de asociar) y ejecutar su carga.
+  async function mountAndLoad() {
+    renderDirect(SchedulePanelPage, {});
+    const [load] = hookStub.effects;
+    load();
+    await vi.waitFor(() =>
+      expect(hookStub.setters[S.isLoading]).toHaveBeenLastCalledWith(false),
+    );
+    return hookStub.setters;
+  }
+
+  beforeEach(() => {
+    vi.mocked(getUnitTemporalByShulde).mockReset();
+    vi.mocked(listSchedule).mockReset().mockResolvedValue([SCHEDULE]);
+  });
+
+  it('conserva el contador de cada unidad tal como llega del backend', async () => {
+    vi.mocked(getUnitTemporalByShulde).mockResolvedValue({
+      data: [
+        { ...UNIT, idUnidadTemporal: 'u-1', orden: 1, cantidadContenidosAsociados: 2 },
+        { ...UNIT, idUnidadTemporal: 'u-2', orden: 2, cantidadContenidosAsociados: 0 },
+      ],
+    });
+
+    const setters = await mountAndLoad();
+    const units = setters[S.units].mock.calls.at(-1)[0];
+
+    expect(units.map((u) => [u.idUnidadTemporal, u.cantidadContenidosAsociados])).toEqual([
+      ['u-1', 2],
+      ['u-2', 0],
+    ]);
+  });
+
+  it('al volver tras asociar o desvincular, la nueva carga trae el contador actual', async () => {
+    vi.mocked(getUnitTemporalByShulde)
+      .mockResolvedValueOnce({ data: [{ ...UNIT, cantidadContenidosAsociados: 1 }] })
+      .mockResolvedValueOnce({ data: [{ ...UNIT, cantidadContenidosAsociados: 2 }] })
+      .mockResolvedValueOnce({ data: [{ ...UNIT, cantidadContenidosAsociados: 0 }] });
+
+    const counts = [];
+    for (let visit = 0; visit < 3; visit += 1) {
+      const setters = await mountAndLoad();
+      counts.push(setters[S.units].mock.calls.at(-1)[0][0].cantidadContenidosAsociados);
+    }
+
+    expect(counts).toEqual([1, 2, 0]);
+    expect(getUnitTemporalByShulde).toHaveBeenCalledTimes(3);
+    expect(getUnitTemporalByShulde).toHaveBeenCalledWith('qa-1');
+  });
+
+  it('si la consulta falla no publica unidades ni contadores', async () => {
+    vi.mocked(getUnitTemporalByShulde).mockRejectedValue(new Error('500'));
+
+    const setters = await mountAndLoad();
+
+    expect(setters[S.units]).not.toHaveBeenCalled();
+    expect(setters[S.loadError]).toHaveBeenLastCalledWith(
+      'No pudimos actualizar el cronograma. Recarga la página para reintentar.',
+    );
   });
 });

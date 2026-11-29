@@ -11,8 +11,10 @@ import {
   renderDirect,
 } from '../../test-utils/directRender.js';
 import { AssociateContentForm } from '../../components/AssociateContentForm/AssociateContentForm.jsx';
+import { classifyCatalogForSchedule } from '../../utils/catalogForSchedule.js';
 import { ScheduledContentAvailabilityForm } from '../../components/ScheduledContentAvailabilityForm/ScheduledContentAvailabilityForm.jsx';
 import { AssociateContentPage } from './AssociateContentPage.jsx';
+import { getUnitTemporalByShulde } from '@/features/cronograma/api/unidadTemporal/getUnitTemporalByShulde.jsx';
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -95,12 +97,18 @@ const UNIT = Object.freeze({
   status: 'BLOQUEADA',
 });
 
+// Forma ya transformada por mapCatalogContentForSchedule para el cronograma qa-1.
+const item = (id, title, extra) => ({
+  id, title, type: 'INFORMATIVO', associated: false, ready: true,
+  contractValid: true, usedInSchedule: false, ...extra,
+});
 const CATALOG = Object.freeze([
-  { id: 'c-libre', title: 'Libre y listo', type: 'INFORMATIVO', associated: false, ready: true },
-  { id: 'c-pendiente', title: 'Sin recursos', type: 'INFORMATIVO', associated: false, ready: false },
-  { id: 'c-asociado', title: 'Asociado en otra unidad', type: 'INFORMATIVO', associated: true, ready: true },
-  { id: 'c-programado', title: 'Programado aquí', type: 'ACTIVIDAD', associated: false, ready: true },
-  { id: 'c-activo', title: 'Activo aquí', type: 'INFORMATIVO', associated: false, ready: true },
+  item('c-libre', 'Libre y listo'),
+  item('c-pendiente', 'Sin recursos', { ready: false }),
+  item('c-asociado', 'Asociado en otra unidad', { associated: true, usedInSchedule: true }),
+  item('c-otro-cronograma', 'Usado en otro cronograma', { associated: true }),
+  item('c-programado', 'Programado aquí', { type: 'ACTIVIDAD', associated: true, usedInSchedule: true }),
+  item('c-activo', 'Activo aquí', { associated: true, usedInSchedule: true }),
 ]);
 
 const SCHEDULED = Object.freeze([
@@ -138,13 +146,60 @@ beforeEach(() => {
 });
 
 describe('Asociar contenidos', () => {
-  it('CP-15 solo ofrece contenidos listos, libres y no programados', () => {
+  it('CP-15 ofrece los listos libres en este cronograma, incluidos los de otros cronogramas', () => {
     const tree = render(loaded());
     const [form] = findAll(tree, (el) => el.type === AssociateContentForm);
 
     expect(form.props.contentOptions).toEqual([
       { value: 'c-libre', label: 'Libre y listo' },
+      { value: 'c-otro-cronograma', label: 'Usado en otro cronograma' },
     ]);
+  });
+
+  it('CP-15 lo programado en este cronograma (cualquier unidad) no se ofrece ni pide recursos', () => {
+    const html = renderToStaticMarkup(render(loaded()));
+    const [form] = findAll(render(loaded()), (el) => el.type === AssociateContentForm);
+    const values = form.props.contentOptions.map((option) => option.value);
+
+    expect(values).not.toContain('c-asociado');
+    expect(html).not.toContain('Completar recursos de Asociado en otra unidad');
+    expect(html).toContain('Completar recursos de Sin recursos');
+  });
+
+  it('CP-15 un contenido incompleto no se ofrece aunque sea de otro cronograma', () => {
+    const tree = render(loaded({
+      [S.catalog]: [item('c-x', 'Incompleto ajeno', { associated: true, ready: false })],
+    }));
+    const [form] = findAll(tree, (el) => el.type === AssociateContentForm);
+
+    expect(form.props.contentOptions).toEqual([]);
+    expect(buttons(tree, 'Completar recursos de Incompleto ajeno')).toHaveLength(1);
+    expect(form.props.contentHint).toBe(
+      'Hay contenidos pendientes de recursos. Complétalos antes de asociarlos.',
+    );
+  });
+
+  it('CP-15 contrato incompleto: no ofrece el contenido y lo explica', () => {
+    const tree = render(loaded({
+      [S.catalog]: [item('c-raro', 'Sin contrato', { contractValid: false, usedInSchedule: null })],
+    }));
+    const [form] = findAll(tree, (el) => el.type === AssociateContentForm);
+    const html = renderToStaticMarkup(tree);
+
+    expect(form.props.contentOptions).toEqual([]);
+    expect(form.props.contentHint).toMatch(/No pudimos verificar/);
+    expect(html).toMatch(/role="status"[\s\S]*no indicó si están listos/);
+    expect(html).not.toContain('pendientes de recursos');
+  });
+
+  it('CP-15 todo lo listo ya está en este cronograma: lo dice sin culpar a los recursos', () => {
+    const tree = render(loaded({
+      [S.catalog]: [item('c-asociado', 'Asociado', { associated: true, usedInSchedule: true })],
+    }));
+    const [form] = findAll(tree, (el) => el.type === AssociateContentForm);
+
+    expect(form.props.contentHint).toMatch(/ya están programados en este cronograma/);
+    expect(renderToStaticMarkup(tree)).not.toContain('no indicó si están listos');
   });
 
   it('CP-15 los contenidos sin recursos llevan a completarlos', () => {
@@ -292,6 +347,82 @@ describe('Asociar contenidos', () => {
     expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(
       'El cronograma está activo. La programación es de solo lectura.',
     );
+  });
+
+  // Respuesta cruda del backend (contrato del catálogo restaurado).
+  const raw = (idContenido, extra) => ({
+    idContenido,
+    nombre: idContenido,
+    tipoContenido: 'INFORMATIVO',
+    asociado: false,
+    idAsociasionUnidadTemporalContenido: null,
+    listoParaProgramar: true,
+    cantidadRecursos: 1,
+    idsCronogramasAsociados: [],
+    ...extra,
+  });
+  const catalogFromSetter = () =>
+    hookStub.setters[S.catalog].mock.calls.at(-1)[0];
+
+  it('CP-15 la carga inicial decide la disponibilidad por cronograma', async () => {
+    mocks.catalogo.mockResolvedValue([
+      raw('libre'),
+      raw('ajeno', { asociado: true, idsCronogramasAsociados: ['otro'] }),
+      raw('propio', { asociado: true, idsCronogramasAsociados: ['otro', 'qa-1'] }),
+      raw('sin-lista', { asociado: false, idsCronogramasAsociados: undefined }),
+      raw('sin-listo', { listoParaProgramar: undefined }),
+    ]);
+    mocks.contenidos.mockResolvedValue({ estadoCronograma: 'INACTIVO', contenidos: [] });
+    vi.mocked(getUnitTemporalByShulde).mockResolvedValue({ data: [] });
+    render({});
+    hookStub.effects[0]();
+
+    await vi.waitFor(() =>
+      expect(hookStub.setters[S.loading]).toHaveBeenLastCalledWith(false),
+    );
+    const catalog = catalogFromSetter();
+    const { available, unverifiable } = classifyCatalogForSchedule(catalog);
+
+    expect(available.map((c) => c.id)).toEqual(['libre', 'ajeno']);
+    expect(unverifiable.map((c) => c.id)).toEqual(['sin-lista', 'sin-listo']);
+    expect(catalog.find((c) => c.id === 'propio').usedInSchedule).toBe(true);
+  });
+
+  it('CP-15 tras asociar, la recarga del catálogo retira el contenido de este cronograma', async () => {
+    mocks.asociar.mockResolvedValue({});
+    mocks.catalogo.mockResolvedValue([
+      raw('c-libre', { asociado: true, idsCronogramasAsociados: ['qa-1'] }),
+    ]);
+    mocks.contenidos.mockResolvedValue({ contenidos: [] });
+    render(loaded());
+
+    await mocks.associateOptions.onValidSubmit({
+      contentId: 'c-libre',
+      availableFrom: '2026-11-05T08:00',
+      availableUntil: '2026-11-06T18:30',
+    });
+
+    expect(mocks.catalogo).toHaveBeenCalledTimes(1);
+    expect(catalogFromSetter()).toEqual([
+      expect.objectContaining({ id: 'c-libre', usedInSchedule: true, ready: true }),
+    ]);
+  });
+
+  it.each([
+    [409, 'Un contenido no puede estar asociado a más de una unidad temporal dentro del mismo cronograma.'],
+    [422, 'El contenido debe tener recursos listos antes de programarse.'],
+  ])('CP-15 el rechazo %i se muestra con el mensaje del backend y no refresca', async (status, message) => {
+    mocks.asociar.mockRejectedValue({ response: { status, data: { message } } });
+    render(loaded());
+
+    await mocks.associateOptions.onValidSubmit({
+      contentId: 'c-libre',
+      availableFrom: '2026-11-05T08:00',
+      availableUntil: '2026-11-06T18:30',
+    });
+
+    expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(message);
+    expect(mocks.catalogo).not.toHaveBeenCalled();
   });
 
   it('CP-15 el rechazo del backend se muestra tal cual en role="alert"', async () => {

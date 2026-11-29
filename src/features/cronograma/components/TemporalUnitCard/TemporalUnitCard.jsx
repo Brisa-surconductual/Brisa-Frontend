@@ -1,12 +1,14 @@
 import {
   ArrowRight,
   CalendarDays,
+  FileText,
   Lock,
   Plus,
   UserCheck,
 } from 'lucide-react';
 
 import { TemporalUnitStatusBadge } from '../TemporalUnitStatusBadge/index.js';
+import { associatedContentLabel } from '../../utils/associatedContentLabel.js';
 
 const ACTION_BASE_CLASS =
   'inline-flex min-h-[44px] items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-lg)] px-[var(--space-4)] text-[length:var(--font-size-sm)] font-bold transition-colors duration-150 motion-reduce:transition-none';
@@ -29,7 +31,10 @@ export function TemporalUnitCard({
     fechaFin,
     status,
     esUtilizadoPorUsuario,
+    cantidadContenidosAsociados,
   } = unit;
+
+  const associatedContentText = associatedContentLabel(cantidadContenidosAsociados);
 
   const associationLocked = Boolean(associationLockedReason);
   const lockReasonId = `asociar-bloqueo-${unit.idUnidadTemporal ?? orden}`;
@@ -67,6 +72,13 @@ export function TemporalUnitCard({
               <CalendarDays size={15} strokeWidth={1.8} className="text-[var(--text-muted)]" aria-hidden="true" />
               {fechaInicio?.split('T')[0]} — {fechaFin?.split('T')[0]}
             </span>
+
+            {associatedContentText && (
+              <span className="inline-flex items-center gap-[var(--space-2)]">
+                <FileText size={15} strokeWidth={1.8} className="text-[var(--text-muted)]" aria-hidden="true" />
+                {associatedContentText}
+              </span>
+            )}
 
             {esUtilizadoPorUsuario && (
               <span className="inline-flex items-center gap-[var(--space-1)] font-bold text-[var(--brand-600)]">
