@@ -2,6 +2,7 @@ import {
   ajustarNodoAVariable,
   variablePorCodigo,
 } from '../../../services/taxonomiaVariables.js';
+import { ordenNodoSugerido } from '../../../services/flujosAdmin.js';
 import {
   VALORES_NODO_VACIOS,
   valoresDesdeNodo,
@@ -20,6 +21,8 @@ const EDITOR_CERRADO = Object.freeze({
   errors: Object.freeze({}),
   saving: false,
   saveError: '',
+  // RF-25: orden que propone el backend tras ORDEN_NODO_CON_SALTO ("Usar N").
+  ordenSugerencia: null,
 });
 
 const TRANSITION_EDITOR_CERRADO = Object.freeze({
@@ -63,6 +66,29 @@ function valoresNodoCambiados(valores, field, value, variables = []) {
   if (field === 'esNodoInicial' && value) siguientes.esNodoFinal = false;
   if (field === 'capturaPerfilDimension' && value !== valores[field]) {
     siguientes.capturaPerfilValor = '';
+  }
+  return siguientes;
+}
+
+// RF-25: el nodo inicial siempre tiene orden 1 y no se edita a mano. Al
+// dejar de serlo, crear recupera el orden sugerido y editar el que tenía
+// el nodo al abrir (no se recalcula el orden de un nodo existente).
+function ordenSegunNodoInicial(antes, siguientes, field, editor, nodos) {
+  if (siguientes.esNodoInicial && !antes.esNodoInicial) {
+    return { ...siguientes, orden: '1' };
+  }
+  // Campo bloqueado: escribir en "Orden" de un nodo inicial no lo cambia.
+  if (siguientes.esNodoInicial && field === 'orden') {
+    return { ...siguientes, orden: antes.orden };
+  }
+  if (!siguientes.esNodoInicial && antes.esNodoInicial) {
+    return {
+      ...siguientes,
+      orden:
+        editor.mode === 'create'
+          ? ordenNodoSugerido(nodos)
+          : editor.valoresIniciales.orden,
+    };
   }
   return siguientes;
 }
@@ -123,12 +149,24 @@ export function treeDetailReducer(state, action) {
     case 'TAXONOMIA':
       return { ...state, variables: action.variables };
 
-    case 'EDITOR_OPEN_CREATE':
+    case 'EDITOR_OPEN_CREATE': {
+      // RF-25: el orden sugerido es parte de los valores iniciales, así que
+      // Cancelar sin tocar nada no pide descartar.
+      const values = {
+        ...VALORES_NODO_VACIOS,
+        orden: ordenNodoSugerido(state.arbol?.nodos),
+      };
       return {
         ...state,
         notice: '',
-        editor: { ...EDITOR_CERRADO, mode: 'create' },
+        editor: {
+          ...EDITOR_CERRADO,
+          mode: 'create',
+          values,
+          valoresIniciales: values,
+        },
       };
+    }
 
     case 'EDITOR_OPEN_EDIT':
       return {
@@ -146,18 +184,59 @@ export function treeDetailReducer(state, action) {
     case 'EDITOR_CLOSE':
       return { ...state, editor: EDITOR_CERRADO, confirmDescarte: null };
 
-    case 'EDITOR_CHANGE':
+    case 'EDITOR_CHANGE': {
+      const antes = state.editor.values;
+      const values = ordenSegunNodoInicial(
+        antes,
+        valoresNodoCambiados(
+          antes,
+          action.field,
+          action.value,
+          state.variables,
+        ),
+        action.field,
+        state.editor,
+        state.arbol?.nodos,
+      );
+      const ordenCambio = values.orden !== antes.orden;
       return {
         ...state,
         editor: {
           ...state.editor,
-          values: valoresNodoCambiados(
-            state.editor.values,
-            action.field,
-            action.value,
-            state.variables,
-          ),
-          errors: { ...state.editor.errors, [action.field]: undefined },
+          values,
+          errors: {
+            ...state.editor.errors,
+            [action.field]: undefined,
+            ...(ordenCambio ? { orden: undefined } : {}),
+          },
+          ordenSugerencia: ordenCambio ? null : state.editor.ordenSugerencia,
+          saveError: '',
+        },
+      };
+    }
+
+    // RF-25: rechazo de orden del backend; el mensaje va junto al campo.
+    case 'EDITOR_ORDEN_ERROR':
+      return {
+        ...state,
+        editor: {
+          ...state.editor,
+          saving: false,
+          saveError: '',
+          errors: { ...state.editor.errors, orden: action.message },
+          ordenSugerencia: action.ordenEsperado ?? null,
+        },
+      };
+
+    // "Usar N": aplica el orden propuesto sin enviar el formulario.
+    case 'EDITOR_ORDEN_USAR':
+      return {
+        ...state,
+        editor: {
+          ...state.editor,
+          values: { ...state.editor.values, orden: String(action.orden) },
+          errors: { ...state.editor.errors, orden: undefined },
+          ordenSugerencia: null,
           saveError: '',
         },
       };

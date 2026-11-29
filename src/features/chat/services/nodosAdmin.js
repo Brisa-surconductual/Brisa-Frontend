@@ -212,11 +212,92 @@ export function resumenEntradaNodo(entrada) {
   return entrada.obligatorio === false ? `${etiqueta} (opcional)` : etiqueta;
 }
 
+const ordenDeValores = (valores) => {
+  const texto = String(valores.orden).trim();
+  return texto === '' ? null : Number(texto);
+};
+
+// RF-25: misma regla que `OrdenNodoPolicy` del backend. El nodo inicial
+// tiene orden 1; un orden no puede repetir el de otro nodo ni saltarse el
+// siguiente (máximo de los demás + 1); los nodos sin orden no cuentan. Al
+// editar, el backend solo la aplica si cambian el orden o "nodo inicial".
+// Devuelve el mensaje o null.
+export function validarOrdenNodo(valores, { nodos, nodo = null } = {}) {
+  if (!Array.isArray(nodos)) return null;
+
+  const orden = ordenDeValores(valores);
+  if (
+    nodo &&
+    orden === (nodo.orden ?? null) &&
+    valores.esNodoInicial === nodo.esNodoInicial
+  ) {
+    return null;
+  }
+
+  if (valores.esNodoInicial && orden !== 1) {
+    return 'El nodo inicial siempre tiene orden 1.';
+  }
+  if (orden === null) return null;
+
+  const ordenesOtros = nodos
+    .filter((otro) => otro.id !== nodo?.id)
+    .map((otro) => otro.orden)
+    .filter((valor) => Number.isInteger(valor));
+
+  if (ordenesOtros.includes(orden)) {
+    return `El orden ${orden} ya está asignado a otro nodo de este flujo.`;
+  }
+  const siguiente =
+    (ordenesOtros.length > 0 ? Math.max(...ordenesOtros) : 0) + 1;
+  if (orden > siguiente) {
+    return `El siguiente orden disponible es ${siguiente}; no se pueden repetir ni saltar números.`;
+  }
+  return null;
+}
+
+// Indicación accesible del campo "Orden" (hint del TextField).
+export function pistaOrdenNodo({ modo, valores, nodo, ordenSugerido }) {
+  if (valores.esNodoInicial) return 'El nodo inicial siempre tiene orden 1.';
+  if (modo === 'edit') {
+    return nodo?.orden == null
+      ? 'Orden actual: sin asignar.'
+      : `Orden actual: ${nodo.orden}.`;
+  }
+  return `Siguiente orden disponible: ${ordenSugerido}. No se pueden repetir ni saltar números.`;
+}
+
+// RF-25: rechazos de `orden` que el backend devuelve con código propio.
+export const CODIGOS_ERROR_ORDEN_NODO = Object.freeze([
+  'ORDEN_NODO_DUPLICADO',
+  'ORDEN_NODO_CON_SALTO',
+  'ORDEN_NODO_INICIAL_INVALIDO',
+]);
+
+// Error de orden del backend → { mensaje, ordenEsperado } (null si es otro
+// error). Se decide por código; el mensaje es el original del backend.
+// `ordenEsperado` solo existe si el salto trae un entero válido.
+export function errorOrdenNodo(error, mensaje) {
+  if (!CODIGOS_ERROR_ORDEN_NODO.includes(error?.code)) return null;
+  const esperado = error.detalles?.orden_esperado;
+  return {
+    mensaje,
+    ordenEsperado:
+      error.code === 'ORDEN_NODO_CON_SALTO' &&
+      Number.isInteger(esperado) &&
+      esperado >= 1
+        ? esperado
+        : null,
+  };
+}
+
 // Devuelve un objeto con un mensaje por campo inválido ({} si todo es
 // válido). El backend exige `orden` solo al crear un nodo (no al editar
-// uno existente), y rechaza huecos/duplicados y que el nodo inicial no
-// tenga orden 1; esas dos reglas solo las valida el backend.
-export function validarNodo(valores, { esEdicion = false } = {}) {
+// uno existente). Con `nodos` (los del flujo) valida además duplicados,
+// saltos y el orden del nodo inicial antes de enviar (`validarOrdenNodo`).
+export function validarNodo(
+  valores,
+  { esEdicion = false, nodos, nodo = null } = {},
+) {
   const errores = {};
 
   if (!valores.idTipoNodo) errores.idTipoNodo = 'Elige el tipo de nodo.';
@@ -230,6 +311,11 @@ export function validarNodo(valores, { esEdicion = false } = {}) {
     }
   } else if (!/^[1-9]\d*$/.test(orden)) {
     errores.orden = 'El orden debe ser un número entero desde 1.';
+  }
+
+  if (!errores.orden) {
+    const errorOrden = validarOrdenNodo(valores, { nodos, nodo });
+    if (errorOrden) errores.orden = errorOrden;
   }
 
   // RF-25: el nodo final cierra la terapia; no abre el flujo ni espera

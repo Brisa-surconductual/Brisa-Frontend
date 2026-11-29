@@ -37,3 +37,30 @@ describe('chatApiUtils (RF-37)', () => {
     expect(b.headers['X-Request-Id']).not.toBe(a.headers['X-Request-Id']);
   });
 });
+
+describe('chatApiUtils · detalles del error (RF-25)', () => {
+  it('un error crudo conserva `detalles` (orden_esperado de ORDEN_NODO_CON_SALTO)', () => {
+    const error = toChatApiError({
+      response: {
+        status: 400,
+        data: {
+          codigo: 'ORDEN_NODO_CON_SALTO',
+          message: 'El siguiente orden disponible es 5.',
+          detalles: { orden_esperado: 5, orden_recibido: 9 },
+        },
+      },
+    });
+
+    expect(error).toMatchObject({
+      code: 'ORDEN_NODO_CON_SALTO',
+      backendMessage: 'El siguiente orden disponible es 5.',
+      detalles: { orden_esperado: 5, orden_recibido: 9 },
+    });
+  });
+
+  it('sin `detalles` en la respuesta queda null (sin datos inventados)', () =>
+    expect(
+      toChatApiError({ response: { status: 409, data: { codigo: 'X' } } })
+        .detalles,
+    ).toBeNull());
+});

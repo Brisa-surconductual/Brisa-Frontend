@@ -213,6 +213,10 @@ export function GroupTreeDetailPage() {
             tiposNodo={page.tiposNodo}
             contenidos={page.contenidos}
             variables={page.variables}
+            ordenHint={page.ordenNodo?.hint}
+            ordenFijo={page.ordenNodo?.fijo}
+            ordenSugerencia={page.ordenNodo?.sugerencia ?? null}
+            onUsarOrden={page.usarOrdenSugerido}
             onChange={page.changeField}
             onSubmit={page.submitEditor}
           />

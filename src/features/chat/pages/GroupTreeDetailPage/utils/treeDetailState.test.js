@@ -472,3 +472,119 @@ describe('treeDetailReducer · usabilidad del editor (RF-25)', () => {
     expect(next.notice).toBe('');
   });
 });
+
+describe('treeDetailReducer · orden del nodo (RF-25)', () => {
+  const nodos = [
+    { id: 'a', orden: 1, esNodoInicial: true },
+    { id: 'b', orden: 2, esNodoInicial: false },
+    { id: 'c', orden: null, esNodoInicial: false },
+    { id: 'd', orden: 4, esNodoInicial: false },
+  ];
+  const conArbol = { ...initialTreeDetailState, arbol: { nodos } };
+  const abrirCrear = () => reduce(conArbol, { type: 'EDITOR_OPEN_CREATE' });
+  const cambiar = (state, field, value) =>
+    reduce(state, { type: 'EDITOR_CHANGE', field, value });
+
+  it('nuevo nodo: el orden sugerido está desde el primer render y en los iniciales', () => {
+    const next = abrirCrear();
+
+    expect(next.editor.values.orden).toBe('5');
+    expect(next.editor.valoresIniciales.orden).toBe('5');
+    expect(hayCambios(next.editor)).toBe(false);
+  });
+
+  it('flujo vacío o sin árbol: sugiere 1', () =>
+    expect(
+      reduce(initialTreeDetailState, { type: 'EDITOR_OPEN_CREATE' }).editor
+        .values.orden,
+    ).toBe('1'));
+
+  it('marcar inicial fija el orden en 1 y no se puede escribir otro', () => {
+    let state = cambiar(abrirCrear(), 'esNodoInicial', true);
+    expect(state.editor.values.orden).toBe('1');
+
+    state = cambiar(state, 'orden', '9');
+    expect(state.editor.values.orden).toBe('1');
+  });
+
+  it('desmarcar inicial al crear recupera el orden sugerido', () => {
+    let state = cambiar(abrirCrear(), 'esNodoInicial', true);
+    state = cambiar(state, 'esNodoInicial', false);
+
+    expect(state.editor.values.orden).toBe('5');
+    expect(hayCambios(state.editor)).toBe(false);
+  });
+
+  it('marcar final desmarca el inicial (exclusión) y recupera el sugerido', () => {
+    let state = cambiar(abrirCrear(), 'esNodoInicial', true);
+    state = cambiar(state, 'esNodoFinal', true);
+
+    expect(state.editor.values.esNodoInicial).toBe(false);
+    expect(state.editor.values.orden).toBe('5');
+  });
+
+  it('editar: desmarcar inicial restaura el orden que tenía, sin recalcular', () => {
+    const abierto = reduce(conArbol, {
+      type: 'EDITOR_OPEN_EDIT',
+      nodo: { ...nodo, orden: 3 },
+    });
+    let state = cambiar(abierto, 'esNodoInicial', true);
+    expect(state.editor.values.orden).toBe('1');
+    state = cambiar(state, 'esNodoInicial', false);
+    expect(state.editor.values.orden).toBe('3');
+  });
+
+  it('editar otro campo de un inicial con orden antiguo no cambia su orden', () => {
+    const abierto = reduce(conArbol, {
+      type: 'EDITOR_OPEN_EDIT',
+      nodo: { ...nodo, esNodoInicial: true, orden: 2 },
+    });
+    const state = cambiar(abierto, 'texto', 'Hola de nuevo');
+
+    expect(state.editor.values.orden).toBe('2');
+  });
+
+  it('error de orden del backend: va al campo, con sugerencia y sin error general', () => {
+    const state = reduce(reduce(abrirCrear(), { type: 'EDITOR_SAVING' }), {
+      type: 'EDITOR_ORDEN_ERROR',
+      message: 'El siguiente orden disponible es 5…',
+      ordenEsperado: 5,
+    });
+
+    expect(state.editor.saving).toBe(false);
+    expect(state.editor.saveError).toBe('');
+    expect(state.editor.errors.orden).toBe(
+      'El siguiente orden disponible es 5…',
+    );
+    expect(state.editor.ordenSugerencia).toBe(5);
+  });
+
+  it('"Usar N" aplica el orden, limpia el error y conserva lo demás', () => {
+    let state = cambiar(abrirCrear(), 'texto', 'Pregunta');
+    state = cambiar(state, 'orden', '9');
+    state = reduce(state, {
+      type: 'EDITOR_ORDEN_ERROR',
+      message: 'Salto',
+      ordenEsperado: 5,
+    });
+    state = reduce(state, { type: 'EDITOR_ORDEN_USAR', orden: 5 });
+
+    expect(state.editor.values.orden).toBe('5');
+    expect(state.editor.values.texto).toBe('Pregunta');
+    expect(state.editor.errors.orden).toBeUndefined();
+    expect(state.editor.ordenSugerencia).toBeNull();
+    expect(state.editor.saving).toBe(false);
+  });
+
+  it('escribir otro orden descarta la sugerencia anterior', () => {
+    let state = reduce(abrirCrear(), {
+      type: 'EDITOR_ORDEN_ERROR',
+      message: 'Salto',
+      ordenEsperado: 5,
+    });
+    state = cambiar(state, 'orden', '4');
+
+    expect(state.editor.ordenSugerencia).toBeNull();
+    expect(state.editor.errors.orden).toBeUndefined();
+  });
+});

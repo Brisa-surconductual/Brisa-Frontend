@@ -21,10 +21,13 @@ import {
   describirErrorAdmin,
   mapArbol,
   MENSAJE_ACCION_FLUJO,
+  ordenNodoSugerido,
 } from '../../../services/flujosAdmin.js';
 import {
+  errorOrdenNodo,
   opcionesTipoNodo,
   payloadActualizarNodo,
+  pistaOrdenNodo,
   payloadCrearNodo,
   transicionesAfectadasPorCambio,
   validarNodo,
@@ -150,7 +153,12 @@ export function useGroupTreeDetailPage() {
   async function submitEditor({ confirmarEliminacion = false } = {}) {
     const esEdicion = editor.mode === 'edit';
     const errors = {
-      ...validarNodo(editor.values, { esEdicion }),
+      // RF-25: duplicados, saltos y nodo inicial se validan contra el flujo.
+      ...validarNodo(editor.values, {
+        esEdicion,
+        nodos: arbol?.nodos,
+        nodo: editor.nodo,
+      }),
       ...validarNodoContraVariable(
         editor.values,
         variablePorCodigo(state.variables, editor.values.variableCodigo),
@@ -222,6 +230,16 @@ export function useGroupTreeDetailPage() {
             (arbol?.transiciones ?? []).filter((t) => ids.has(t.id)),
             arbol,
           ),
+        });
+        return;
+      }
+      // RF-25: el rechazo de orden se muestra junto al campo "Orden".
+      const errorOrden = errorOrdenNodo(error, describirErrorAdmin(error));
+      if (errorOrden) {
+        dispatch({
+          type: 'EDITOR_ORDEN_ERROR',
+          message: errorOrden.mensaje,
+          ordenEsperado: errorOrden.ordenEsperado,
         });
         return;
       }
@@ -343,6 +361,19 @@ export function useGroupTreeDetailPage() {
       ),
     changeField: (field, value) =>
       dispatch({ type: 'EDITOR_CHANGE', field, value }),
+    // RF-25: indicación del campo "Orden"; fijo en 1 para el nodo inicial.
+    ordenNodo: {
+      hint: pistaOrdenNodo({
+        modo: editor.mode,
+        valores: editor.values,
+        nodo: editor.nodo,
+        ordenSugerido: ordenNodoSugerido(arbol?.nodos),
+      }),
+      fijo: editor.values.esNodoInicial,
+      sugerencia: editor.ordenSugerencia ?? null,
+    },
+    usarOrdenSugerido: (orden) =>
+      dispatch({ type: 'EDITOR_ORDEN_USAR', orden }),
     submitEditor: () => submitEditor(),
     // RF-25: confirmación del diálogo de transiciones afectadas.
     confirmarAfectadas: () => submitEditor({ confirmarEliminacion: true }),
