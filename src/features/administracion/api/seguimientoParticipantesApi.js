@@ -10,6 +10,8 @@ import { toApiError } from '@/shared/utils/apiError.js';
  *   Filtra, ordena y pagina el backend.
  * - RF-128 · GET /admin/participantes/{codigo_participante}/perfil-seguimiento.
  *   204 cuando M05 no tiene perfil del participante.
+ * - RF-129 · GET /admin/participantes/{codigo_participante}/alertas?offset&limit.
+ *   204 cuando no hay alertas (o la página está fuera de rango).
  *
  * Los cuerpos se devuelven tal cual (los interpretan los servicios); los
  * errores salen normalizados por `toApiError` ({ status, codigo, mensaje }).
@@ -31,6 +33,18 @@ export async function fetchParticipantTrackingProfile(participantCode, { signal 
     const response = await apiClient.get(
       `/admin/participantes/${encodeURIComponent(participantCode)}/perfil-seguimiento`,
       { signal },
+    );
+    return response.status === 204 ? null : response.data;
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+export async function fetchParticipantAlertHistory(participantCode, { offset, limit }, { signal } = {}) {
+  try {
+    const response = await apiClient.get(
+      `/admin/participantes/${encodeURIComponent(participantCode)}/alertas`,
+      { params: { offset, limit }, signal },
     );
     return response.status === 204 ? null : response.data;
   } catch (error) {

@@ -53,18 +53,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Historial sin integración', () => {
-  it.each([
-    ['sin la variable', true, ''],
-    ['en producción, aunque exista la variable', false, 'true'],
-  ])('%s: rechaza sin datos ficticios', async (_, dev, flag) => {
-    vi.stubEnv('DEV', dev);
-    vi.stubEnv('VITE_M08_DEMO', flag);
-
-    await expect(getParticipantAlertHistory(COHORT, REF_4)).rejects.toThrow('no está integrada');
-  });
-});
-
 describe('Historial en modo de demostración', () => {
   it('responde con la forma del contrato: modo de solo lectura, total, página y elementos', async () => {
     enableDemo();

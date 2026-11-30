@@ -1,6 +1,7 @@
 import { listCohortParticipants } from '../api/participantesCohorteApi.js';
 import {
   fetchCohortParticipantIndicators,
+  fetchParticipantAlertHistory,
   fetchParticipantTrackingProfile,
 } from '../api/seguimientoParticipantesApi.js';
 import { normalizeParticipantCode } from '../services/chatTraceabilityIds.js';
@@ -20,10 +21,9 @@ import { isCohortDemoEnabled } from '../utils/cohortDemoMode.js';
  *   responde con las mismas formas del contrato real. Sus datos nunca se
  *   mezclan con los del backend: el modo se fija al montar la página.
  *
- * El historial de alertas (RF-129) sigue solo en la demostración: no se
- * integra en esta etapa.
+ * El historial de alertas (RF-129) también tiene los dos modos.
  */
-const NOT_INTEGRATED = 'La consulta del historial de alertas aún no está integrada.';
+const DEMO_DISABLED = 'La demostración de seguimiento no está habilitada.';
 
 /*
  * Único punto que carga la demostración de seguimiento. El import
@@ -32,7 +32,7 @@ const NOT_INTEGRATED = 'La consulta del historial de alertas aún no está integ
  */
 async function loadTrackingDemoSource() {
   if (!(import.meta.env.DEV && import.meta.env.VITE_M08_DEMO === 'true')) {
-    throw new Error(NOT_INTEGRATED);
+    throw new Error(DEMO_DISABLED);
   }
 
   return import('./trackingDemoSource.js');
@@ -95,10 +95,20 @@ export async function getParticipantTrackingProfile(cohortId, participantCode, o
 }
 
 /*
- * Historial de alertas del participante (RF-129), solo en la
- * demostración. Devuelve el cuerpo del contrato, null (204) o rechaza
- * con { status, codigo, mensaje }. `page` es { offset, limit }.
+ * Historial de alertas del participante (RF-129). `page` es
+ * { offset, limit }. En la API solo se acepta un seudónimo A7 (con otro
+ * identificador no se hace ninguna petición) y no se repite la
+ * comprobación de pertenencia: la ficha ya la hizo y la consulta solo se
+ * habilita después de ella. Devuelve el cuerpo del contrato, null (204) o
+ * rechaza con { status, codigo, mensaje }.
  */
-export async function getParticipantAlertHistory(cohortId, code, page) {
-  return (await loadTrackingDemoSource()).getParticipantAlertHistory(cohortId, code, page);
+export async function getParticipantAlertHistory(cohortId, participantCode, page, options) {
+  if (getTrackingSourceMode() === TRACKING_SOURCE_MODE.DEMO) {
+    return (await loadTrackingDemoSource()).getParticipantAlertHistory(cohortId, participantCode, page);
+  }
+
+  const code = normalizeParticipantCode(participantCode);
+  if (!code) throw trackingError(null, TRACKING_CLIENT_ERROR.INVALID_CODE);
+
+  return fetchParticipantAlertHistory(code, page, options);
 }
