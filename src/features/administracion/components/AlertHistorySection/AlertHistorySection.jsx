@@ -15,10 +15,12 @@ import {
 import { Button } from '@/shared/components/ui/Button/index.js';
 
 import { isStale } from '../../services/dataFreshness.js';
+import { pageInfo } from '../../services/pendingAlerts.js';
 import { ALERT_HISTORY_STATUS } from '../../types/participantTracking.js';
 import { AlertHistoryList } from '../AlertHistoryList/index.js';
 import { CohortNotice } from '../CohortNotice/index.js';
 import { StaleBadge, StaleDataNotice } from '../StaleDataNotice/index.js';
+import { TrackingPagination } from '../TrackingPagination/index.js';
 
 /*
  * Sección «Historial de alertas» de la ficha (RF-129). Solo presenta el
@@ -69,10 +71,22 @@ const STATUS_NOTICE = Object.freeze({
   }),
 });
 
-export function AlertHistorySection({ alerts, status, freshness, isLoading, hasSummaryMismatch, isDemo, retry }) {
+export function AlertHistorySection({
+  alerts,
+  status,
+  freshness,
+  isLoading,
+  hasSummaryMismatch,
+  isDemo,
+  retry,
+  page = null,
+  goTo = () => {},
+}) {
   const notice = !isLoading ? STATUS_NOTICE[status] : null;
   const stale = !isLoading && (status === STATUS.READY || status === STATUS.EMPTY) && isStale(freshness);
   const showList = !isLoading && status === STATUS.READY && Array.isArray(alerts) && alerts.length > 0;
+  // Los controles solo existen si el historial no cabe en una página.
+  const pagination = showList && page && page.total > page.limit ? pageInfo({ ...page, items: alerts }) : null;
 
   return (
     <section aria-labelledby="historial-alertas" className="flex flex-col gap-[var(--space-3)]">
@@ -83,13 +97,13 @@ export function AlertHistorySection({ alerts, status, freshness, isLoading, hasS
           {stale && <StaleBadge />}
           {showList && (
             <span className="text-[length:var(--font-size-sm)] font-semibold text-[var(--text-muted)]">
-              ({alerts.length})
+              ({page?.total ?? alerts.length})
             </span>
           )}
         </h2>
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
           Alertas de craving elevado e inactividad registradas por el módulo de
-          seguimiento, de la más antigua a la más reciente, con su estado de
+          seguimiento, de la más reciente a la más antigua, con su estado de
           resolución. Solo las que figuran como «Activa» forman parte del
           resumen de alertas activas.
         </p>
@@ -142,6 +156,21 @@ export function AlertHistorySection({ alerts, status, freshness, isLoading, hasS
       )}
 
       {showList && <AlertHistoryList alerts={alerts} />}
+
+      {pagination && (
+        <TrackingPagination
+          label="Paginación del historial de alertas"
+          unit={['alerta', 'alertas']}
+          range={pagination.range}
+          total={page.total}
+          pageNumber={pagination.pageNumber}
+          pageCount={pagination.pageCount}
+          canGoBack={pagination.canGoBack}
+          canGoForward={pagination.canGoForward}
+          onBack={() => goTo(Math.max(0, page.offset - page.limit))}
+          onForward={() => goTo(page.offset + page.limit)}
+        />
+      )}
     </section>
   );
 }

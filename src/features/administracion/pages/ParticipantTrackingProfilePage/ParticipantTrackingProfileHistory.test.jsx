@@ -73,11 +73,11 @@ const clean = (html) => html.replaceAll('<!-- -->', '');
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const sectionOf = (html) => html.slice(html.indexOf('aria-labelledby="historial-alertas"'));
 
-function render(profile = {}, history = {}) {
+function render(profile = {}, history = {}, search = '?pestana=alertas') {
   hooks.profile = { ...PROFILE_STATE, ...profile };
   hooks.history = { ...HISTORY_STATE, ...history };
   return clean(renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001']}>
+    <MemoryRouter initialEntries={[`/app/administrativo/cohortes/c-1/seguimiento/PART-0001${search}`]}>
       <Routes>
         <Route path="/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante" element={<ParticipantTrackingProfilePage />} />
       </Routes>
@@ -134,12 +134,92 @@ describe('Integración con la ficha (RF-128)', () => {
     ['inexistente', { status: PROFILE_STATUS.NOT_FOUND, profile: null, code: null }],
     ['fuera de la cohorte', { status: PROFILE_STATUS.OUTSIDE_COHORT, profile: null, code: null }],
     ['inconsistente', { status: PROFILE_STATUS.INCONSISTENT, profile: null, code: null }],
-    ['en la API real (secciones aún no integradas)', { isDemo: false }],
   ])('ficha %s: no consulta el historial ni deja ningún registro visible', (_, profile) => {
     const html = render(profile);
 
     expect(hooks.historyArgs.enabled).toBe(false);
     expect(html).not.toMatch(/historial-alertas|Historial de alertas|En revisión|Descartada|RF-63/);
+  });
+});
+
+describe('Pestañas y consulta diferida (RF-129)', () => {
+  it('sin ?pestana=alertas no consulta el historial, aunque la ficha esté confirmada', () => {
+    const html = render({}, {}, '');
+
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(html).toContain('role="tablist"');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it('con ?pestana=alertas consulta el historial con la ficha confirmada', () => {
+    render({}, {}, '?pestana=alertas');
+
+    expect(hooks.historyArgs.enabled).toBe(true);
+  });
+
+  it('un valor desconocido de ?pestana= abre «Seguimiento» y no consulta', () => {
+    const html = render({}, {}, '?pestana=otra');
+
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(html).toMatch(/id="ficha-pestana-seguimiento"[^>]*aria-selected="true"|aria-selected="true"[^>]*id="ficha-pestana-seguimiento"/);
+  });
+
+  it('con «Alertas» abierta el panel de seguimiento queda montado y oculto, y viceversa', () => {
+    const alerts = render({}, {}, '?pestana=alertas');
+    const tracking = render({}, {}, '');
+
+    expect(alerts).toMatch(/id="ficha-panel-seguimiento"[^>]*hidden|hidden[^>]*id="ficha-panel-seguimiento"/);
+    expect(alerts).not.toMatch(/id="ficha-panel-alertas"[^>]*hidden/);
+    expect(tracking).toMatch(/id="ficha-panel-alertas"[^>]*hidden|hidden[^>]*id="ficha-panel-alertas"/);
+    expect(tracking).toContain('id="alertas-activas"');
+  });
+
+  it('en la API real también consulta el historial con la ficha confirmada', () => {
+    render({ isDemo: false });
+
+    expect(hooks.historyArgs.enabled).toBe(true);
+  });
+
+  it.each([
+    ['503', PROFILE_STATUS.UNAVAILABLE],
+    ['500', PROFILE_STATUS.ERROR],
+    ['desactualizada sin fecha', PROFILE_STATUS.STALE_UNDATED],
+  ])('ficha %s: hay pestañas, pero «Alertas» no consulta y explica por qué (D5)', (_, status) => {
+    const html = render({ status, profile: null, code: null });
+
+    expect(html).toContain('role="tablist"');
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(textOf(html)).toContain('El historial se consulta cuando la ficha esté disponible.');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it.each([
+    ['403', PROFILE_STATUS.DENIED],
+    ['404', PROFILE_STATUS.NOT_FOUND],
+    ['409', PROFILE_STATUS.INCONSISTENT],
+    ['fuera de cohorte', PROFILE_STATUS.OUTSIDE_COHORT],
+    ['cohorte inexistente', PROFILE_STATUS.COHORT_NOT_FOUND],
+    ['código inválido', PROFILE_STATUS.INVALID_CODE],
+  ])('ficha %s: solo el aviso, sin pestañas', (_, status) => {
+    const html = render({ status, profile: null, code: null });
+
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('role="tabpanel"');
+    expect(hooks.historyArgs.enabled).toBe(false);
+  });
+
+  it('el historial pagina por el hook: controles solo si hay más de una página', () => {
+    const page = { total: 45, offset: 0, limit: 20, count: 5 };
+    const many = render({}, { page, goTo: () => {} });
+    const one = render({}, { page: { total: 5, offset: 0, limit: 20, count: 5 } });
+
+    expect(many).toContain('aria-label="Paginación del historial de alertas"');
+    expect(textOf(many)).toMatch(/1–5 de 45 alertas · página 1 de 3/);
+    expect(one).not.toContain('Paginación del historial de alertas');
+  });
+
+  it('el texto indica el orden de la más reciente a la más antigua', () => {
+    expect(textOf(render())).toContain('de la más reciente a la más antigua');
   });
 });
 
@@ -196,8 +276,8 @@ describe('Estados de la sección', () => {
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
-    expect((html.match(/<button[\s\S]*?<\/button>/g) ?? []).map((button) => textOf(button).trim()))
-      .toEqual(['Exportar CSV del historial de seguimiento']);
+    const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
+    expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(textOf(html)).not.toMatch(/Marcar como atendida|Atender|Resolver|Descartar\b|Eliminar|Editar|Reabrir/);
   });
