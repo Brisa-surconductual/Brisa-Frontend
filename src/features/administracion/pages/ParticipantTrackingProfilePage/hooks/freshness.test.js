@@ -146,11 +146,12 @@ describe('Historial de alertas (RF-129, M05)', () => {
   const ALERTS = 0;
   const STATUS = 1;
   const FRESHNESS = 4;
-  const alert = { reference: 'ref-1', type: 'INACTIVIDAD', source: 'RF-68', generatedAt: AT, status: 'RESUELTA', resolvedAt: null };
+  const item = { id_alerta: 'a-1', tipo_alerta: 'INACTIVIDAD', fuente_alerta: 'RF-68', fecha_generacion: AT, estado_resolucion: 'RESUELTA', fecha_resolucion: null };
+  const body = (changes = {}) => ({ modo_consulta: 'SOLO_LECTURA', total: 1, offset: 0, limit: 20, items: [item], ...changes });
   const load = (response) => run(useAlertHistory, { enabled: true, source: { getHistory: vi.fn().mockResolvedValue(response) } }, { effect: 0, loading: 2 });
 
   it('desactualizado con fecha: alertas visibles con su marca', async () => {
-    await load({ access: TRACKING_ACCESS.GRANTED, ...REQUEST, alerts: [alert], ...STALE });
+    await load(body(STALE));
 
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.READY);
     expect(lastValue(ALERTS)).toHaveLength(1);
@@ -158,16 +159,17 @@ describe('Historial de alertas (RF-129, M05)', () => {
   });
 
   it('desactualizado sin fecha confiable: sin alertas', async () => {
-    await load({ access: TRACKING_ACCESS.GRANTED, ...REQUEST, alerts: [alert], ...UNDATED });
+    await load(body(UNDATED));
 
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.STALE_UNDATED);
     expect(lastValue(ALERTS)).toBeNull();
   });
 
-  it('denegado y degradado: sin alertas ni marca', async () => {
-    await load({ access: TRACKING_ACCESS.DENIED, ...REQUEST, alerts: [alert], ...STALE });
+  it('mal formado y degradado: sin alertas ni marca', async () => {
+    await load(body({ modo_consulta: 'ESCRITURA', ...STALE }));
 
-    expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.DENIED);
+    expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.ERROR);
+    expect(lastValue(ALERTS)).toBeNull();
     expect(lastValue(FRESHNESS)).toEqual(CURRENT_FRESHNESS);
   });
 

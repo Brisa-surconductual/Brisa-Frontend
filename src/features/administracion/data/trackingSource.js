@@ -96,10 +96,9 @@ export async function getParticipantTrackingProfile(cohortId, participantCode, o
 
 /*
  * Historial de alertas del participante (RF-129), solo en la
- * demostración. Consulta propia, con su propia autorización explícita:
- * la de la ficha no la implica. Devuelve { access, cohortId, reference,
- * alerts } o rechaza con `error.code` (TRACKING_QUERY_ERROR).
+ * demostración. Devuelve el cuerpo del contrato, null (204) o rechaza
+ * con { status, codigo, mensaje }. `page` es { offset, limit }.
  */
-export async function getParticipantAlertHistory(cohortId, reference) {
-  return (await loadTrackingDemoSource()).getParticipantAlertHistory(cohortId, reference);
+export async function getParticipantAlertHistory(cohortId, code, page) {
+  return (await loadTrackingDemoSource()).getParticipantAlertHistory(cohortId, code, page);
 }

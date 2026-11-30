@@ -5,6 +5,10 @@
  * forma, así que ambos modos se clasifican igual.
  */
 
+import { ALERT_HISTORY_STATUS } from '../types/participantTracking.js';
+
+export const INDIVIDUAL_PERMISSION_CODE = 'SIN_PERMISO_INDIVIDUAL';
+
 // Códigos que genera el propio frontend antes de consultar la ficha.
 export const TRACKING_CLIENT_ERROR = Object.freeze({
   // El identificador de la ruta no es un seudónimo válido: no se consulta.
@@ -74,7 +78,28 @@ export function classifyProfileError(error) {
   }
 }
 
+/*
+ * Situación del panel del historial (RF-129) según el error de la
+ * consulta. Mismos códigos que la ficha; sin conexión o cualquier otro
+ * fallo es ERROR.
+ */
+export function classifyAlertHistoryError(error) {
+  const status = classifyProfileError(error);
+
+  return ALERT_HISTORY_STATUS[status] ?? ALERT_HISTORY_STATUS.ERROR;
+}
+
+// Texto del backend para mostrar tal cual (ADR-0004); null si no llegó.
+export function errorMessage(error) {
+  return typeof error?.mensaje === 'string' && error.mensaje.trim() ? error.mensaje.trim() : null;
+}
+
+// 403 por falta del permiso de acceso individual (no el de rol).
+export function isIndividualPermissionDenial(error) {
+  return error?.status === 403 && error.codigo === INDIVIDUAL_PERMISSION_CODE;
+}
+
 // Rechazo con la forma de `toApiError`, para la fuente y la demostración.
-export function trackingError(status, codigo) {
-  return Object.assign(new Error(codigo ?? `HTTP ${status}`), { status, codigo });
+export function trackingError(status, codigo, mensaje) {
+  return Object.assign(new Error(codigo ?? `HTTP ${status}`), { status, codigo, mensaje });
 }

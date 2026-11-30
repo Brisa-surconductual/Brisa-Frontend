@@ -166,7 +166,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
   const reference = participantCode;
   const history = useAlertHistory({
     cohortId,
-    reference,
+    code: reference,
     enabled: sectionsEnabled,
     activeAlerts: showProfile ? profile.activeAlerts : null,
   });

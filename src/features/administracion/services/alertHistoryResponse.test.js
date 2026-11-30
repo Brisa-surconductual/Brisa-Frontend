@@ -1,93 +1,102 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALERT_HISTORY_OUTCOME, TRACKING_ACCESS } from '../types/participantTracking.js';
-import { interpretAlertHistoryResponse } from './alertHistoryResponse.js';
+import { ALERT_HISTORY_OUTCOME } from '../types/participantTracking.js';
+import { interpretAlertHistoryResponse as interpret } from './alertHistoryResponse.js';
 
-const REQUEST = Object.freeze({ cohortId: 'c-1', reference: 'ref-1' });
-
-const alert = (changes = {}) => ({
-  reference: 'ref-1',
-  type: 'CRAVING_ELEVADO',
-  source: 'RF-63',
-  generatedAt: '2026-03-07T21:15:00-05:00',
-  status: 'ACTIVA',
-  resolvedAt: null,
+const item = (changes = {}) => ({
+  id_alerta: 'a-1',
+  tipo_alerta: 'CRAVING_ELEVADO',
+  fuente_alerta: 'RF-63',
+  fecha_generacion: '2026-03-07T21:15:00-05:00',
+  estado_resolucion: 'ACTIVA',
+  fecha_resolucion: null,
   ...changes,
 });
 
 const response = (changes = {}) => ({
-  access: TRACKING_ACCESS.GRANTED,
-  cohortId: 'c-1',
-  reference: 'ref-1',
-  alerts: [alert()],
+  modo_consulta: 'SOLO_LECTURA',
+  total: 1,
+  offset: 0,
+  limit: 20,
+  items: [item()],
   ...changes,
 });
 
-const interpret = (value) => interpretAlertHistoryResponse(value, REQUEST);
-
-describe('Historial de alertas (RF-129): autorización explícita propia', () => {
+describe('Historial de alertas (RF-129): forma del contrato', () => {
   it.each([
-    ['DENEGADO', response({ access: TRACKING_ACCESS.DENIED })],
-    ['sin campo de acceso', response({ access: undefined })],
-    ['valor desconocido', response({ access: 'SI' })],
-    ['respuesta vacía', null],
-  ])('%s: denegado y sin ningún registro, aunque la respuesta los traiga', (_, value) => {
-    expect(interpret(value)).toEqual({ outcome: ALERT_HISTORY_OUTCOME.DENIED });
-  });
-});
+    ['204', null],
+    ['sin cuerpo', undefined],
+    ['lista vacía', response({ items: [] })],
+  ])('%s: sin alertas registradas', (_, value) => {
+    const result = interpret(value);
 
-describe('Aislamiento por participante y cohorte', () => {
+    expect(result.outcome).toBe(ALERT_HISTORY_OUTCOME.EMPTY);
+    expect(result.alerts).toEqual([]);
+  });
+
   it.each([
-    ['otra referencia', response({ reference: 'ref-2' })],
-    ['otra cohorte', response({ cohortId: 'c-2' })],
-    ['una alerta de otro participante', response({ alerts: [alert(), alert({ reference: 'ref-2' })] })],
-    ['una alerta sin participante declarado', response({ alerts: [alert({ reference: undefined })] })],
-    ['un registro que no es objeto', response({ alerts: [alert(), 'texto'] })],
-  ])('%s: bloquea el historial completo', (_, value) => {
-    expect(interpret(value)).toEqual({ outcome: ALERT_HISTORY_OUTCOME.INCONSISTENT });
-  });
-});
-
-describe('Resultados', () => {
-  it.each([
-    ['lista vacía', []],
-    ['sin lista', null],
-    ['campo ausente', undefined],
-  ])('%s: sin alertas registradas (204)', (_, alerts) => {
-    expect(interpret(response({ alerts }))).toEqual({ outcome: ALERT_HISTORY_OUTCOME.EMPTY, alerts: [] });
+    ['otro modo de consulta', response({ modo_consulta: 'ESCRITURA' })],
+    ['sin modo de consulta', response({ modo_consulta: undefined })],
+    ['items que no es arreglo', response({ items: { 0: item() } })],
+    ['elemento que no es objeto', response({ items: [item(), 'texto'] })],
+    ['elemento sin id_alerta', response({ items: [item({ id_alerta: undefined })] })],
+    ['elemento sin tipo_alerta', response({ items: [item({ tipo_alerta: ' ' })] })],
+    ['elemento sin fecha_generacion', response({ items: [item({ fecha_generacion: null })] })],
+    ['elemento sin estado_resolucion', response({ items: [item({ estado_resolucion: '' })] })],
+    ['cuerpo que no es objeto', 'texto'],
+  ])('%s: mal formada, sin registros', (_, value) => {
+    expect(interpret(value)).toEqual({ outcome: ALERT_HISTORY_OUTCOME.MALFORMED });
   });
 
-  it('una lista con forma inválida es un error, no un historial vacío', () => {
-    expect(interpret(response({ alerts: { 0: alert() } }))).toEqual({ outcome: ALERT_HISTORY_OUTCOME.MALFORMED });
-  });
-
-  it('lista explícita de campos: descarta UUID, notas, niveles de craving y la referencia', () => {
+  it('lista explícita de campos: descarta cualquier dato de más', () => {
     const result = interpret(response({
-      alerts: [alert({ alertId: '8f1c2d3e-0000-4000-8000-000000000001', notes: 'texto', cravingLevel: 9, email: 'x@example.com' })],
-      participantId: 'interno',
+      items: [item({ notas: 'texto', nivel_craving: 9, email: 'x@example.com' })],
+      participante: 'interno',
     }));
 
     expect(result.outcome).toBe(ALERT_HISTORY_OUTCOME.OK);
-    expect(Object.keys(result.alerts[0]).sort()).toEqual(['generatedAt', 'resolvedAt', 'source', 'status', 'type']);
-    expect(JSON.stringify(result)).not.toMatch(/8f1c2d3e|texto|cravingLevel|@|interno|ref-1/);
+    expect(Object.keys(result.alerts[0]).sort()).toEqual(['generatedAt', 'id', 'resolvedAt', 'source', 'status', 'type']);
+    expect(JSON.stringify(result)).not.toMatch(/texto|nivel_craving|@|interno/);
   });
 
-  it('conserva los valores originales, también los desconocidos, y normaliza los vacíos a null', () => {
-    const [value] = interpret(response({ alerts: [alert({ type: 'RECAIDA', source: ' ', status: 'ARCHIVADA', resolvedAt: '' })] })).alerts;
+  it('conserva los valores, también los desconocidos, y normaliza los vacíos a null', () => {
+    const [value] = interpret(response({
+      items: [item({ tipo_alerta: 'RECAIDA', fuente_alerta: ' ', estado_resolucion: 'ARCHIVADA', fecha_resolucion: '' })],
+    })).alerts;
 
-    expect(value).toEqual({ type: 'RECAIDA', source: null, generatedAt: '2026-03-07T21:15:00-05:00', status: 'ARCHIVADA', resolvedAt: null });
+    expect(value).toEqual({
+      id: 'a-1',
+      type: 'RECAIDA',
+      source: null,
+      generatedAt: '2026-03-07T21:15:00-05:00',
+      status: 'ARCHIVADA',
+      resolvedAt: null,
+    });
   });
 
-  it('ordena cronológicamente por fecha de generación', () => {
+  it('ordena de la más reciente a la más antigua, con las fechas ilegibles al final', () => {
     const result = interpret(response({
-      alerts: [
-        alert({ generatedAt: '2026-03-07T21:15:00-05:00' }),
-        alert({ generatedAt: 'sin-fecha' }),
-        alert({ generatedAt: '2026-02-01T10:00:00Z' }),
+      total: 3,
+      items: [
+        item({ id_alerta: 'a', fecha_generacion: '2026-02-01T10:00:00Z' }),
+        item({ id_alerta: 'b', fecha_generacion: 'sin-fecha' }),
+        item({ id_alerta: 'c', fecha_generacion: '2026-03-07T21:15:00-05:00' }),
       ],
     }));
 
-    expect(result.alerts.map(({ generatedAt }) => generatedAt)).toEqual(['2026-02-01T10:00:00Z', '2026-03-07T21:15:00-05:00', 'sin-fecha']);
+    expect(result.alerts.map(({ id }) => id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('devuelve la página con total, desplazamiento, límite y cantidad', () => {
+    const result = interpret(response({ total: 45, offset: 20, limit: 20, items: [item(), item({ id_alerta: 'a-2' })] }));
+
+    expect(result.page).toEqual({ total: 45, offset: 20, limit: 20, count: 2 });
+  });
+
+  it('con total o límite inválidos usa la cantidad recibida y el tamaño de página', () => {
+    const result = interpret(response({ total: 'x', offset: -1, limit: 0 }));
+
+    expect(result.page).toEqual({ total: 1, offset: 0, limit: 20, count: 1 });
   });
 
   it('el resultado es inmutable', () => {
@@ -96,5 +105,6 @@ describe('Resultados', () => {
     expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(result.alerts)).toBe(true);
     expect(Object.isFrozen(result.alerts[0])).toBe(true);
+    expect(Object.isFrozen(result.page)).toBe(true);
   });
 });

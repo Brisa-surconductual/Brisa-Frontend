@@ -9,8 +9,6 @@ import {
   ALERT_HISTORY_OUTCOME,
   ALERT_RESOLUTION_STATUS,
   PROFILE_OUTCOME,
-  TRACKING_ACCESS,
-  TRACKING_QUERY_ERROR,
 } from '../types/participantTracking.js';
 import { resetDemoSource } from './cohortDemoSource.js';
 import { resetDemoScenarios } from './demoScenarioTestEnv.js';
@@ -31,9 +29,13 @@ const REF_3 = DEMO_TRACKING_REFERENCES['demo-participante-3'];
 const REF_4 = DEMO_TRACKING_REFERENCES['demo-participante-4'];
 const REF_7 = DEMO_TRACKING_REFERENCES['demo-participante-7'];
 
-const codeOf = async (promise) => (await promise.catch((error) => error)).code;
-const history = async (cohortId, reference) =>
-  interpretAlertHistoryResponse(await getParticipantAlertHistory(cohortId, reference), { cohortId, reference });
+const rejection = async (promise) => {
+  const error = await promise.then(() => null, (reason) => reason);
+
+  return { status: error?.status, codigo: error?.codigo, mensaje: error?.mensaje };
+};
+const history = async (cohortId, reference, page) =>
+  interpretAlertHistoryResponse(await getParticipantAlertHistory(cohortId, reference, page));
 
 let fetchSpy;
 
@@ -64,51 +66,71 @@ describe('Historial sin integración', () => {
 });
 
 describe('Historial en modo de demostración', () => {
-  it('autorizado, de la cohorte y referencia pedidas, con cada alerta declarando el participante', async () => {
+  it('responde con la forma del contrato: modo de solo lectura, total, página y elementos', async () => {
     enableDemo();
     const response = await getParticipantAlertHistory(COHORT, REF_4);
 
-    expect(response).toMatchObject({ access: TRACKING_ACCESS.GRANTED, cohortId: COHORT, reference: REF_4 });
-    expect(response.alerts).toHaveLength(6);
-    for (const alert of response.alerts) expect(alert.reference).toBe(REF_4);
+    expect(response).toMatchObject({ modo_consulta: 'SOLO_LECTURA', total: 6, offset: 0, limit: 20 });
+    expect(response.items).toHaveLength(6);
+    expect(Object.keys(response.items[0])).toEqual(expect.arrayContaining([
+      'id_alerta', 'tipo_alerta', 'fuente_alerta', 'fecha_generacion', 'estado_resolucion', 'fecha_resolucion',
+    ]));
   });
 
-  it('trae campos adicionales (UUID, notas, nivel de craving, correo) que la interpretación descarta', async () => {
+  it('trae campos adicionales (notas, nivel de craving) que la interpretación descarta', async () => {
     enableDemo();
     const raw = await getParticipantAlertHistory(COHORT, REF_4);
-    const result = interpretAlertHistoryResponse(raw, { cohortId: COHORT, reference: REF_4 });
+    const result = interpretAlertHistoryResponse(raw);
 
-    expect(JSON.stringify(raw)).toMatch(/alertId|cravingLevel|notes|@example\.com/);
+    expect(JSON.stringify(raw)).toMatch(/nivel_craving|notas/);
     expect(result.outcome).toBe(ALERT_HISTORY_OUTCOME.OK);
-    expect(JSON.stringify(result)).not.toMatch(/alertId|00000000-|cravingLevel|Nota ficticia|@|demo-participante/);
+    expect(JSON.stringify(result)).not.toMatch(/nivel_craving|Nota ficticia|@|demo-participante/);
   });
 
-  it('PART-0004: los cuatro estados, en orden cronológico de generación', async () => {
+  it('PART-0004: los cuatro estados, de la más reciente a la más antigua', async () => {
     enableDemo();
     const result = await history(COHORT, REF_4);
 
     expect(result.alerts.map(({ generatedAt }) => generatedAt.slice(0, 10))).toEqual([
-      '2026-02-10', '2026-02-18', '2026-02-24', '2026-03-03', '2026-03-05', '2026-03-07',
+      '2026-03-07', '2026-03-05', '2026-03-03', '2026-02-24', '2026-02-18', '2026-02-10',
     ]);
     const { ACTIVE, IN_REVIEW, RESOLVED, DISMISSED } = ALERT_RESOLUTION_STATUS;
     expect(new Set(result.alerts.map(({ status }) => status))).toEqual(new Set([ACTIVE, IN_REVIEW, RESOLVED, DISMISSED]));
-    expect(result.alerts[0]).toMatchObject({ status: ALERT_RESOLUTION_STATUS.RESOLVED, resolvedAt: null });
+    expect(result.alerts[5]).toMatchObject({ status: ALERT_RESOLUTION_STATUS.RESOLVED, resolvedAt: null });
+  });
+
+  it('pagina como el backend: corta la página y informa el total', async () => {
+    enableDemo();
+    const result = await history(COHORT, REF_4, { offset: 2, limit: 2 });
+
+    expect(result.page).toEqual({ total: 6, offset: 2, limit: 2, count: 2 });
+    expect(result.alerts.map(({ generatedAt }) => generatedAt.slice(0, 10))).toEqual(['2026-03-03', '2026-02-24']);
+  });
+
+  it('una página fuera de rango responde 204 (null)', async () => {
+    enableDemo();
+
+    expect(await getParticipantAlertHistory(COHORT, REF_4, { offset: 6, limit: 20 })).toBeNull();
   });
 
   it('participante sin alertas registradas (204)', async () => {
     enableDemo();
 
+    expect(await getParticipantAlertHistory(COHORT, REF_1)).toBeNull();
     expect(await history(COHORT, REF_1)).toMatchObject({ outcome: ALERT_HISTORY_OUTCOME.EMPTY, alerts: [] });
   });
 
   it.each([
-    ['referencia inexistente (404)', COHORT, 'seg-zzzzzz', TRACKING_QUERY_ERROR.PARTICIPANT_NOT_FOUND],
-    ['cohorte inexistente', 'cohorte-inexistente', REF_4, TRACKING_QUERY_ERROR.COHORT_NOT_FOUND],
-    ['participante de otra cohorte', COHORT, REF_7, TRACKING_QUERY_ERROR.OUTSIDE_COHORT],
-  ])('%s', async (_, cohortId, reference, code) => {
+    ['referencia inexistente (404)', COHORT, 'seg-zzzzzz', { status: 404, codigo: 'PARTICIPANTE_NO_ENCONTRADO' }],
+    ['cohorte inexistente', 'cohorte-inexistente', REF_4, { status: 404, codigo: 'COHORTE_NO_ENCONTRADA' }],
+    ['participante de otra cohorte', COHORT, REF_7, { status: undefined, codigo: 'PARTICIPANTE_FUERA_DE_COHORTE' }],
+  ])('%s', async (_, cohortId, reference, expected) => {
     enableDemo();
 
-    expect(await codeOf(getParticipantAlertHistory(cohortId, reference))).toBe(code);
+    expect(await rejection(getParticipantAlertHistory(cohortId, reference))).toMatchObject({
+      status: expected.status ?? null,
+      codigo: expected.codigo,
+    });
   });
 
   it('participante retirado: su historial ya no se entrega en esta cohorte', async () => {
@@ -117,7 +139,7 @@ describe('Historial en modo de demostración', () => {
 
     await removeCohortParticipant(COHORT, 'demo-participante-3');
 
-    expect(await codeOf(getParticipantAlertHistory(COHORT, REF_3))).toBe(TRACKING_QUERY_ERROR.OUTSIDE_COHORT);
+    expect((await rejection(getParticipantAlertHistory(COHORT, REF_3))).codigo).toBe('PARTICIPANTE_FUERA_DE_COHORTE');
   });
 });
 
@@ -151,43 +173,33 @@ describe('Coherencia entre alertas activas (RF-128), listado (RF-142) e historia
 });
 
 describe('Escenarios del historial (VITE_M08_ALERT_HISTORY_SCENARIO)', () => {
-  it('denegado: DENEGADO aunque la respuesta traiga alertas', async () => {
-    enableDemo('denegado');
-    const response = await getParticipantAlertHistory(COHORT, REF_4);
+  it.each([
+    ['denegado', 403, 'SIN_PERMISO_INDIVIDUAL'],
+    ['otro-participante', 409, 'INCONSISTENCIA_PARTICIPANTE'],
+    ['otra-cohorte', 409, 'INCONSISTENCIA_PARTICIPANTE'],
+    ['inexistente', 404, 'PARTICIPANTE_NO_ENCONTRADO'],
+    ['no-disponible', 503, 'M05_NO_DISPONIBLE'],
+    ['error', 500, 'ERROR_CONSULTA_SEGUIMIENTO'],
+  ])('%s: rechaza con %i, su código y el mensaje del backend', async (scenario, status, codigo) => {
+    enableDemo(scenario);
+    const error = await rejection(getParticipantAlertHistory(COHORT, REF_4));
 
-    expect(response.access).toBe(TRACKING_ACCESS.DENIED);
-    expect(response.alerts.length).toBeGreaterThan(0);
-    expect(interpretAlertHistoryResponse(response, { cohortId: COHORT, reference: REF_4 })).toEqual({ outcome: ALERT_HISTORY_OUTCOME.DENIED });
+    expect(error).toMatchObject({ status, codigo });
+    expect(error.mensaje).toEqual(expect.any(String));
   });
 
-  it.each([
-    ['vacio', ALERT_HISTORY_OUTCOME.EMPTY],
-    ['otro-participante', ALERT_HISTORY_OUTCOME.INCONSISTENT],
-    ['otra-cohorte', ALERT_HISTORY_OUTCOME.INCONSISTENT],
-    ['desfase', ALERT_HISTORY_OUTCOME.OK],
-  ])('%s', async (scenario, outcome) => {
-    enableDemo(scenario);
+  it('vacio: sin alertas registradas (204)', async () => {
+    enableDemo('vacio');
 
-    expect((await history(COHORT, REF_4)).outcome).toBe(outcome);
+    expect(await getParticipantAlertHistory(COHORT, REF_4)).toBeNull();
   });
 
   it('desfase: el historial trae una alerta activa que el resumen no tiene', async () => {
     enableDemo('desfase');
     const result = await history(COHORT, REF_4);
 
+    expect(result.outcome).toBe(ALERT_HISTORY_OUTCOME.OK);
     expect(hasActiveSummaryMismatch(DEMO_TRACKING_PROFILES['demo-participante-4'].activeAlerts, result.alerts)).toBe(true);
-  });
-
-  it.each([
-    ['inexistente', TRACKING_QUERY_ERROR.PARTICIPANT_NOT_FOUND],
-    ['no-disponible', TRACKING_QUERY_ERROR.MODULE_UNAVAILABLE],
-    ['error', undefined],
-  ])('%s: rechaza con su código', async (scenario, code) => {
-    enableDemo(scenario);
-    const error = await getParticipantAlertHistory(COHORT, REF_4).catch((reason) => reason);
-
-    expect(error).toBeInstanceOf(Error);
-    expect(error.code).toBe(code);
   });
 
   it('carga: la consulta no termina', async () => {

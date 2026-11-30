@@ -103,7 +103,7 @@ describe('Integración con la ficha (RF-128)', () => {
   it('consulta el historial de la misma cohorte y referencia, con el resumen para compararlo', () => {
     render();
 
-    expect(hooks.historyArgs).toEqual({ cohortId: 'c-1', reference: 'PART-0001', enabled: true, activeAlerts: ACTIVE });
+    expect(hooks.historyArgs).toEqual({ cohortId: 'c-1', code: 'PART-0001', enabled: true, activeAlerts: ACTIVE });
   });
 
   it('diferencia el resumen de activas del historial: este incluye resueltas, descartadas y en revisión', () => {

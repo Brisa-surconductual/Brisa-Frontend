@@ -107,9 +107,20 @@ export const ALERT_HISTORY_STATUS = Object.freeze({
   OUTSIDE_COHORT: 'OUTSIDE_COHORT',
   INCONSISTENT: 'INCONSISTENT',
   UNAVAILABLE: 'UNAVAILABLE',
+  SESSION_REQUIRED: 'SESSION_REQUIRED',
+  INVALID_CODE: 'INVALID_CODE',
   // RF-149: degradado sin fecha confiable del último dato.
   STALE_UNDATED: 'STALE_UNDATED',
   ERROR: 'ERROR',
+});
+
+// Alertas por página del historial (RF-129); el backend admite hasta 100.
+export const ALERT_HISTORY_PAGE_SIZE = 20;
+
+// Pestañas de la ficha; el valor es el de `?pestana=`.
+export const PROFILE_TAB = Object.freeze({
+  TRACKING: 'seguimiento',
+  ALERTS: 'alertas',
 });
 
 // Marca de un indicador que M05 no pudo calcular (RF-67, RF-131).
