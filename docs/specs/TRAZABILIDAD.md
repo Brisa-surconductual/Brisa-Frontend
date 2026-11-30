@@ -21,3 +21,5 @@ Esta primera versión registra solo el chat del estudiante (M03), integrado de p
 Rutas relativas a `src/features/chat/`, salvo la fila de RF-38, que indica `features/administracion/`.
 
 | Landing pública (sin RF, A-071) | — | — | `features/landing/`, `app/router/LandingRoute.jsx` | `features/landing/services/*.test.js` | Cubierto en lógica pura; verificación visual, axe y Lighthouse pendientes |
+| RF-128 | 1.0.0 | `M08/RF-128.md` | `features/administracion/`: `pages/ParticipantTrackingProfilePage/`, `components/ProfileTabs/`, `data/trackingSource.js`, `services/trackingErrors.js` | `features/administracion/pages/ParticipantTrackingProfilePage/*.test.*`, `components/ProfileTabs/ProfileTabs.test.jsx` | Cubierto (prueba manual pendiente) |
+| RF-129 | 1.0.0 | `M08/RF-129.md` | `features/administracion/`: `api/seguimientoParticipantesApi.js`, `services/alertHistory*.js`, `pages/ParticipantTrackingProfilePage/hooks/useAlertHistory.js`, `components/AlertHistorySection/` | `features/administracion/services/alertHistory*.test.js`, `hooks/useAlertHistory.test.js` | Cubierto (prueba manual pendiente) |
