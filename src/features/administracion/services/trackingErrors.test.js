@@ -66,6 +66,11 @@ describe('Historial de alertas (RF-129)', () => {
     expect(classifyAlertHistoryError(error)).toBe(status);
   });
 
+  it('un 400 del historial es un error de consulta, no un código de participante inválido', () => {
+    expect(classifyAlertHistoryError(http(400, 'VALIDACION'))).toBe('ERROR');
+    expect(classifyAlertHistoryError({ codigo: TRACKING_CLIENT_ERROR.INVALID_CODE })).toBe('INVALID_CODE');
+  });
+
   it('errorMessage devuelve el texto del backend o null', () => {
     expect(errorMessage({ mensaje: '  Texto  ' })).toBe('Texto');
     expect(errorMessage({ mensaje: '   ' })).toBeNull();

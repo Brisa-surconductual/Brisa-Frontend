@@ -317,6 +317,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
 
       <div
         role={showTabs ? 'tabpanel' : undefined}
+        tabIndex={showTabs ? 0 : undefined}
         id={showTabs ? panelId(PROFILE_TAB.TRACKING) : undefined}
         aria-labelledby={showTabs ? tabId(PROFILE_TAB.TRACKING) : undefined}
         hidden={showTabs && activeTab !== PROFILE_TAB.TRACKING}
@@ -436,6 +437,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
       {showTabs && (
         <div
           role="tabpanel"
+          tabIndex={0}
           id={panelId(PROFILE_TAB.ALERTS)}
           aria-labelledby={tabId(PROFILE_TAB.ALERTS)}
           hidden={activeTab !== PROFILE_TAB.ALERTS}

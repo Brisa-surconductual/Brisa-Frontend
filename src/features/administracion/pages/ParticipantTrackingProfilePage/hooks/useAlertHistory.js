@@ -65,13 +65,12 @@ export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, 
 
       try {
         const query = (from) => ({ offset: from, limit: ALERT_HISTORY_PAGE_SIZE });
-        let response = await source.getHistory(cohortId, code, query(offset), { signal: controller.signal });
+        const response = await source.getHistory(cohortId, code, query(offset), { signal: controller.signal });
 
-        // Página fuera de rango: un solo reintento en la primera.
+        // Página fuera de rango: volver a la primera; el efecto la pide al cambiar `offset`.
         if (response === null && offset > 0) {
-          if (!active) return;
-          setOffset(0);
-          response = await source.getHistory(cohortId, code, query(0), { signal: controller.signal });
+          if (active) setOffset(0);
+          return;
         }
 
         const result = interpretAlertHistoryResponse(response);
@@ -94,6 +93,7 @@ export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, 
         setFailure(toFailure(error));
         setStatus(classifyAlertHistoryError(error));
       } finally {
+        // Con el retorno a la primera página sigue cargando (status sigue en null).
         if (active) setIsLoading(false);
       }
     }

@@ -291,6 +291,7 @@ describe('Estados con el mensaje del backend (ADR-0004)', () => {
   it('historial 403 sin codigo: «Sin permiso» genérico, sin la línea', () => {
     const html = render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null, failure: failure(403, null, null) });
 
+    expect(textOf(sectionOf(html))).toContain('Sin permiso');
     expect(textOf(sectionOf(html))).not.toContain(HINT);
   });
 });
@@ -299,7 +300,8 @@ describe('Estados de la sección', () => {
   it('cargando: aviso accesible sin registros, y los indicadores siguen visibles', () => {
     const html = render({}, { isLoading: true, status: null, alerts: null });
 
-    expect(sectionOf(html)).toMatch(/aria-busy="true"[\s\S]*role="status"[^>]*>Cargando el historial de alertas/);
+    expect(sectionOf(html)).toContain('aria-busy="true"');
+    expect(sectionOf(html)).toMatch(/role="status"[^>]*>Cargando el historial de alertas/);
     expect(sectionOf(html)).not.toMatch(/<li\b/);
     expect(html).toContain('id="indicadores-principales"');
   });

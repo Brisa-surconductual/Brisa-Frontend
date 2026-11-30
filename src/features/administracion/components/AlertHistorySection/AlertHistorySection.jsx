@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   ClockAlert,
@@ -84,6 +85,22 @@ export function AlertHistorySection({
   page = null,
   goTo = () => {},
 }) {
+  // Al paginar, la lista y los controles se desmontan: el foco vuelve al título al terminar.
+  const headingRef = useRef(null);
+  const pagedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLoading && pagedRef.current) {
+      pagedRef.current = false;
+      headingRef.current?.focus();
+    }
+  }, [isLoading]);
+
+  const changePage = (offset) => {
+    pagedRef.current = true;
+    goTo(offset);
+  };
+
   const notice = !isLoading ? STATUS_NOTICE[status] : null;
   const stale = !isLoading && (status === STATUS.READY || status === STATUS.EMPTY) && isStale(freshness);
   const showList = !isLoading && status === STATUS.READY && Array.isArray(alerts) && alerts.length > 0;
@@ -93,7 +110,7 @@ export function AlertHistorySection({
   return (
     <section aria-labelledby="historial-alertas" className="flex flex-col gap-[var(--space-3)]">
       <div className="flex flex-col gap-[var(--space-1)]">
-        <h2 id="historial-alertas" className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
+        <h2 id="historial-alertas" ref={headingRef} tabIndex={-1} className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
           <History size={20} strokeWidth={1.8} aria-hidden="true" />
           Historial de alertas
           {stale && <StaleBadge />}
@@ -113,11 +130,15 @@ export function AlertHistorySection({
 
       {stale && <StaleDataNotice moduleLabel="seguimiento" lastAvailableAt={freshness.lastAvailableAt} />}
 
+      {/* Región persistente: un aviso insertado junto con su contenido no se anuncia. */}
+      <p role="status" className="sr-only">
+        {isLoading
+          ? 'Cargando el historial de alertas...'
+          : pagination && `Página ${pagination.pageNumber} de ${pagination.pageCount}`}
+      </p>
+
       {isLoading && (
         <div aria-busy="true" className="flex flex-col gap-[var(--space-3)]">
-          <p role="status" className="sr-only">
-            Cargando el historial de alertas...
-          </p>
           {[0, 1].map((index) => (
             <div
               key={index}
@@ -173,8 +194,8 @@ export function AlertHistorySection({
           pageCount={pagination.pageCount}
           canGoBack={pagination.canGoBack}
           canGoForward={pagination.canGoForward}
-          onBack={() => goTo(Math.max(0, page.offset - page.limit))}
-          onForward={() => goTo(page.offset + page.limit)}
+          onBack={() => changePage(Math.max(0, page.offset - page.limit))}
+          onForward={() => changePage(page.offset + page.limit)}
         />
       )}
     </section>

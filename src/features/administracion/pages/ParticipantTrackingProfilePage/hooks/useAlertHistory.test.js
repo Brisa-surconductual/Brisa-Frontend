@@ -156,19 +156,29 @@ describe('useAlertHistory', () => {
 
     await loadWith(source(getHistory));
 
+    // Una sola petición: la de la página 1 la hace el efecto al cambiar `offset`.
+    expect(getHistory).toHaveBeenCalledTimes(1);
+    expect(getHistory.mock.calls[0][2]).toEqual({ offset: 40, limit: 20 });
+    expect(react.setters[OFFSET]).toHaveBeenCalledWith(0);
+    expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.EMPTY);
+
+    // Re-ejecución del efecto con el nuevo offset.
+    react.preset = { [OFFSET]: 0 };
+    await loadWith(source(getHistory));
+
     expect(getHistory).toHaveBeenCalledTimes(2);
     expect(getHistory.mock.calls[1][2]).toEqual({ offset: 0, limit: 20 });
-    expect(react.setters[OFFSET]).toHaveBeenCalledWith(0);
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.READY);
   });
 
   it('204 también al volver a la primera: vacío, sin más reintentos', async () => {
-    react.preset = { [OFFSET]: 40 };
+    react.preset = { [OFFSET]: 0 };
     const getHistory = vi.fn().mockResolvedValue(null);
 
     await loadWith(source(getHistory));
 
-    expect(getHistory).toHaveBeenCalledTimes(2);
+    expect(getHistory).toHaveBeenCalledTimes(1);
+    expect(react.setters[OFFSET]).not.toHaveBeenCalled();
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.EMPTY);
   });
 
@@ -195,6 +205,7 @@ describe('useAlertHistory', () => {
     await new Promise((done) => setTimeout(done, 0));
     expect(signal.aborted).toBe(true);
     expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.READY);
+    expect(react.setters[ALERTS].mock.calls.length).toBeGreaterThan(0);
     expect(react.setters[ALERTS].mock.calls.every(([value]) => value === null)).toBe(true);
   });
 

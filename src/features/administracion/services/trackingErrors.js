@@ -84,6 +84,9 @@ export function classifyProfileError(error) {
  * fallo es ERROR.
  */
 export function classifyAlertHistoryError(error) {
+  // Un 400 del historial es de paginación, no un código de participante inválido.
+  if (error?.status === 400 && error.codigo !== TRACKING_CLIENT_ERROR.INVALID_CODE) return ALERT_HISTORY_STATUS.ERROR;
+
   const status = classifyProfileError(error);
 
   return ALERT_HISTORY_STATUS[status] ?? ALERT_HISTORY_STATUS.ERROR;
