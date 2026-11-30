@@ -4,7 +4,7 @@ import { getParticipantAlertHistory } from '../../../data/trackingSource.js';
 import { hasActiveSummaryMismatch } from '../../../services/alertHistory.js';
 import { interpretAlertHistoryResponse } from '../../../services/alertHistoryResponse.js';
 import { CURRENT_FRESHNESS, freshnessBlockingStatus, interpretFreshness } from '../../../services/dataFreshness.js';
-import { classifyAlertHistoryError } from '../../../services/trackingErrors.js';
+import { classifyAlertHistoryError, toFailure } from '../../../services/trackingErrors.js';
 import {
   ALERT_HISTORY_OUTCOME,
   ALERT_HISTORY_PAGE_SIZE,
@@ -91,7 +91,7 @@ export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, 
 
         setAlerts(null);
         setFreshness(CURRENT_FRESHNESS);
-        setFailure({ status: error?.status ?? null, codigo: error?.codigo ?? null, mensaje: error?.mensaje ?? null });
+        setFailure(toFailure(error));
         setStatus(classifyAlertHistoryError(error));
       } finally {
         if (active) setIsLoading(false);

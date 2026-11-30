@@ -223,6 +223,78 @@ describe('Pestañas y consulta diferida (RF-129)', () => {
   });
 });
 
+describe('Estados con el mensaje del backend (ADR-0004)', () => {
+  const HINT = 'Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.';
+  const failure = (status, codigo, mensaje) => ({ status, codigo, mensaje });
+  const noProfile = { profile: null, code: null };
+
+  it.each([
+    ['503', PROFILE_STATUS.UNAVAILABLE, failure(503, 'M05_NO_DISPONIBLE', 'Texto 503 del backend.')],
+    ['500', PROFILE_STATUS.ERROR, failure(500, 'ERROR_CONSULTA_SEGUIMIENTO', 'Texto 500 del backend.')],
+    ['409', PROFILE_STATUS.INCONSISTENT, failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409 del backend.')],
+    ['404', PROFILE_STATUS.NOT_FOUND, failure(404, 'PARTICIPANTE_NO_ENCONTRADO', 'Texto 404 del backend.')],
+  ])('ficha %s: muestra el mensaje del backend y no el local', (_, status, failureOfProfile) => {
+    const html = render({ status, ...noProfile, failure: failureOfProfile });
+
+    expect(textOf(html)).toContain(failureOfProfile.mensaje);
+  });
+
+  it('ficha sin mensaje: usa el texto local', () => {
+    const html = render({ status: PROFILE_STATUS.ERROR, ...noProfile, failure: failure(500, null, null) });
+
+    expect(textOf(html)).toContain('No fue posible cargar el perfil de seguimiento individual.');
+  });
+
+  it('403 SIN_PERMISO_INDIVIDUAL: «Sin permiso», mensaje del backend y la línea de solicitud, sin enlace', () => {
+    const html = render({ status: PROFILE_STATUS.DENIED, ...noProfile, failure: failure(403, 'SIN_PERMISO_INDIVIDUAL', 'Texto 403 del backend.') });
+
+    expect(textOf(html)).toMatch(/Sin permiso/);
+    expect(textOf(html)).toContain('Texto 403 del backend.');
+    expect(textOf(html)).toContain(HINT);
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
+
+  it('403 sin codigo (rol): «Sin permiso» genérico, sin la línea de solicitud', () => {
+    const html = render({ status: PROFILE_STATUS.DENIED, ...noProfile, failure: failure(403, null, null) });
+
+    expect(textOf(html)).toMatch(/Sin permiso/);
+    expect(textOf(html)).not.toContain(HINT);
+  });
+
+  it('409 de la ficha: solo el aviso, sin pestañas ni historial', () => {
+    const html = render({ status: PROFILE_STATUS.INCONSISTENT, ...noProfile, failure: failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409.') });
+
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it.each([
+    ['503', ALERT_HISTORY_STATUS.UNAVAILABLE, failure(503, 'M05_NO_DISPONIBLE', 'Texto 503 del historial.'), true],
+    ['500', ALERT_HISTORY_STATUS.ERROR, failure(500, 'ERROR_CONSULTA_SEGUIMIENTO', 'Texto 500 del historial.'), true],
+    ['409', ALERT_HISTORY_STATUS.INCONSISTENT, failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409 del historial.'), true],
+    ['404', ALERT_HISTORY_STATUS.NOT_FOUND, failure(404, 'PARTICIPANTE_NO_ENCONTRADO', 'Texto 404 del historial.'), false],
+  ])('historial %s: mensaje del backend en el panel, sin registros', (_, status, historyFailure, retry) => {
+    const html = render({}, { status, alerts: null, failure: historyFailure });
+
+    expect(textOf(sectionOf(html))).toContain(historyFailure.mensaje);
+    expect(sectionOf(html)).not.toContain('<li');
+    expect(sectionOf(html).includes('Reintentar historial')).toBe(retry);
+  });
+
+  it('historial 403 SIN_PERMISO_INDIVIDUAL: mensaje y línea de solicitud en el panel', () => {
+    const html = render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null, failure: failure(403, 'SIN_PERMISO_INDIVIDUAL', 'Texto 403 del historial.') });
+
+    expect(textOf(sectionOf(html))).toContain('Texto 403 del historial.');
+    expect(textOf(sectionOf(html))).toContain(HINT);
+  });
+
+  it('historial 403 sin codigo: «Sin permiso» genérico, sin la línea', () => {
+    const html = render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null, failure: failure(403, null, null) });
+
+    expect(textOf(sectionOf(html))).not.toContain(HINT);
+  });
+});
+
 describe('Estados de la sección', () => {
   it('cargando: aviso accesible sin registros, y los indicadores siguen visibles', () => {
     const html = render({}, { isLoading: true, status: null, alerts: null });

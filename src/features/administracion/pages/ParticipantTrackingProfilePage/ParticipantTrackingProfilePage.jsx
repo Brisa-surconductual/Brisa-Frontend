@@ -39,6 +39,7 @@ import { StaleBadge, StaleDataNotice } from '../../components/StaleDataNotice/in
 import { TemporalLocationSection } from '../../components/TemporalLocationSection/index.js';
 import { isStale } from '../../services/dataFreshness.js';
 import { allowsDependentSections } from '../../services/profileSectionGate.js';
+import { PERMISSION_REQUEST_HINT, errorMessage, isIndividualPermissionDenial } from '../../services/trackingErrors.js';
 import { PROFILE_TAB } from '../../types/participantTracking.js';
 import { getCohortTrackingPath, getParticipantTrackingPath } from '../../utils/cohortRoutes.js';
 import { formatAuditTimestamp } from '../../utils/formatAuditTimestamp.js';
@@ -88,7 +89,7 @@ const STATUS_NOTICE = Object.freeze({
     message: 'No existe perfil de seguimiento disponible para el participante consultado.',
   }),
   [PROFILE_STATUS.DENIED]: Object.freeze({
-    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Acceso denegado',
+    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Sin permiso',
     message: 'No tiene permisos para consultar perfiles de seguimiento individuales.',
   }),
   [PROFILE_STATUS.INVALID_CODE]: Object.freeze({
@@ -152,7 +153,7 @@ const TABS = Object.freeze([
 ]);
 
 function ParticipantTrackingProfile({ cohortId, participantCode }) {
-  const { cohort, code, profile, status, freshness, isLoading, isDemo, headingRef, retry } =
+  const { cohort, code, profile, status, freshness, failure, isLoading, isDemo, headingRef, retry } =
     useParticipantTrackingProfile({ cohortId, participantCode });
 
   const cohortName = cohort?.name?.trim();
@@ -300,7 +301,11 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
             ) : null
           }
         >
-          {notice.message}
+          {/* ADR-0004: el texto del backend; el local solo si no llegó. */}
+          {errorMessage(failure) ?? notice.message}
+          {status === PROFILE_STATUS.DENIED && isIndividualPermissionDenial(failure) && (
+            <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
+          )}
           {status === PROFILE_STATUS.DENIED && isDemo &&
             ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>
@@ -446,6 +451,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                 hasSummaryMismatch={history.hasSummaryMismatch}
                 isDemo={isDemo}
                 retry={history.retry}
+                failure={history.failure}
                 page={history.page}
                 goTo={history.goTo}
               />

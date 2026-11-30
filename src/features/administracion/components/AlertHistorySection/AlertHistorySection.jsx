@@ -16,6 +16,7 @@ import { Button } from '@/shared/components/ui/Button/index.js';
 
 import { isStale } from '../../services/dataFreshness.js';
 import { pageInfo } from '../../services/pendingAlerts.js';
+import { PERMISSION_REQUEST_HINT, errorMessage, isIndividualPermissionDenial } from '../../services/trackingErrors.js';
 import { ALERT_HISTORY_STATUS } from '../../types/participantTracking.js';
 import { AlertHistoryList } from '../AlertHistoryList/index.js';
 import { CohortNotice } from '../CohortNotice/index.js';
@@ -38,7 +39,7 @@ const STATUS_NOTICE = Object.freeze({
     message: 'El participante no cuenta con alertas registradas.',
   }),
   [STATUS.DENIED]: Object.freeze({
-    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Acceso denegado al historial',
+    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Sin permiso',
     message: 'No tiene permisos para consultar el historial de alertas del participante.',
   }),
   [STATUS.NOT_FOUND]: Object.freeze({
@@ -79,6 +80,7 @@ export function AlertHistorySection({
   hasSummaryMismatch,
   isDemo,
   retry,
+  failure = null,
   page = null,
   goTo = () => {},
 }) {
@@ -141,7 +143,11 @@ export function AlertHistorySection({
             ) : null
           }
         >
-          {notice.message}
+          {/* ADR-0004: el texto del backend; el local solo si no llegó. */}
+          {errorMessage(failure) ?? notice.message}
+          {status === STATUS.DENIED && isIndividualPermissionDenial(failure) && (
+            <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
+          )}
           {status === STATUS.DENIED && isDemo &&
             ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>

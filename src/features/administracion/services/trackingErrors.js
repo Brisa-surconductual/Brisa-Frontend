@@ -94,6 +94,14 @@ export function errorMessage(error) {
   return typeof error?.mensaje === 'string' && error.mensaje.trim() ? error.mensaje.trim() : null;
 }
 
+// Lo que se conserva de un error para mostrarlo: `status`, `codigo` y `mensaje`.
+export const toFailure = (error) =>
+  Object.freeze({ status: error?.status ?? null, codigo: error?.codigo ?? null, mensaje: error?.mensaje ?? null });
+
+// Línea que acompaña al 403 por falta del permiso de acceso individual (A-081).
+export const PERMISSION_REQUEST_HINT =
+  'Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.';
+
 // 403 por falta del permiso de acceso individual (no el de rol).
 export function isIndividualPermissionDenial(error) {
   return error?.status === 403 && error.codigo === INDIVIDUAL_PERMISSION_CODE;
