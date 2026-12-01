@@ -1,0 +1,37 @@
+/*
+ * Códigos que devuelve el backend al consultar el cronograma asignado y al
+ * registrar una pausa administrativa (RF-22B). Se decide por el código; el
+ * texto visible es siempre el `mensaje` del backend (C-ERR-1, C-ERR-2).
+ */
+export const ADMINISTRATIVE_PAUSE_ERROR = Object.freeze({
+  PARTICIPANTE_NO_ENCONTRADO: 'PARTICIPANTE_NO_ENCONTRADO',
+  SIN_CRONOGRAMA_ASIGNADO: 'SIN_CRONOGRAMA_ASIGNADO',
+  CRONOGRAMA_NO_ACTIVO: 'CRONOGRAMA_NO_ACTIVO',
+  CRONOGRAMA_SIN_UNIDADES: 'CRONOGRAMA_SIN_UNIDADES',
+  FECHA_INICIO_FUERA_RANGO: 'FECHA_INICIO_FUERA_RANGO',
+  PAUSA_SOLAPADA: 'PAUSA_SOLAPADA',
+  FECHAS_PAUSA_INVALIDAS: 'FECHAS_PAUSA_INVALIDAS',
+  ERROR_REGISTRO_PAUSA: 'ERROR_REGISTRO_PAUSA',
+  ERROR_CONSULTA_CRONOGRAMA_ASIGNADO: 'ERROR_CONSULTA_CRONOGRAMA_ASIGNADO',
+});
+
+// El estado del cronograma cambió desde que se consultó: se vuelve a pedir.
+export const SCHEDULE_STATE_ERRORS = Object.freeze([
+  ADMINISTRATIVE_PAUSE_ERROR.PARTICIPANTE_NO_ENCONTRADO,
+  ADMINISTRATIVE_PAUSE_ERROR.SIN_CRONOGRAMA_ASIGNADO,
+  ADMINISTRATIVE_PAUSE_ERROR.CRONOGRAMA_NO_ACTIVO,
+  ADMINISTRATIVE_PAUSE_ERROR.CRONOGRAMA_SIN_UNIDADES,
+]);
+
+// El rechazo es sobre las fechas: el foco vuelve a la fecha de inicio.
+export const DATE_ERRORS = Object.freeze([
+  ADMINISTRATIVE_PAUSE_ERROR.FECHA_INICIO_FUERA_RANGO,
+  ADMINISTRATIVE_PAUSE_ERROR.FECHAS_PAUSA_INVALIDAS,
+]);
+
+export const ASSIGNED_SCHEDULE_STATUS = Object.freeze({
+  IDLE: 'idle',
+  LOADING: 'loading',
+  READY: 'ready',
+  ERROR: 'error',
+});
