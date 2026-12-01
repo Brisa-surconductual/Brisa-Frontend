@@ -1,6 +1,19 @@
 import { parseDateOnly } from '@/shared/utils/dateUtils.js';
 
-export function validateAdministrativePauseForm(form) {
+import {
+  formatPauseDate,
+  isStartDateInRange,
+} from '../../../services/assignedScheduleForPause.js';
+
+/*
+ * Validación previa (C-ERR-5): solo ahorra el viaje al backend. El rango
+ * del inicio sale del cronograma del participante; el backend sigue
+ * validándolo y su respuesta prevalece.
+ */
+export function validateAdministrativePauseForm(
+  form,
+  { startDateRange = null } = {},
+) {
   const errors = {};
 
   if (!form.participantId) {
@@ -9,6 +22,10 @@ export function validateAdministrativePauseForm(form) {
 
   if (!form.startDate) {
     errors.startDate = 'La fecha de inicio es obligatoria.';
+  }
+
+  if (form.startDate && !isStartDateInRange(form.startDate, startDateRange)) {
+    errors.startDate = `La fecha de inicio debe estar entre el ${formatPauseDate(startDateRange.min)} y el ${formatPauseDate(startDateRange.max)}.`;
   }
 
   if (!form.endDate) {

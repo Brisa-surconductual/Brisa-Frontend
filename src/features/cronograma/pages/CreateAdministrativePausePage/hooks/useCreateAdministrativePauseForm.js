@@ -40,10 +40,13 @@ export function useCreateAdministrativePauseForm({ onValidSubmit } = {}) {
     });
   }
 
-  function handleSubmit(event) {
+  // `startDateRange` llega con el envío: depende del participante elegido.
+  function handleSubmit(event, { startDateRange = null } = {}) {
     event.preventDefault();
 
-    const validationErrors = validateAdministrativePauseForm(form);
+    const validationErrors = validateAdministrativePauseForm(form, {
+      startDateRange,
+    });
 
     if (hasAdministrativePauseFormErrors(validationErrors)) {
       setErrors(validationErrors);
