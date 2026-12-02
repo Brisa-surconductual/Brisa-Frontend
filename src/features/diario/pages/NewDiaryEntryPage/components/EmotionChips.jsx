@@ -37,6 +37,7 @@ export function EmotionChips({ estados, valor, error, onChange }) {
       {error && (
         <p
           id={`${ID}-error`}
+          role="alert"
           className="m-0 flex items-start gap-[var(--space-1)] text-[length:var(--font-size-sm)] text-[var(--danger-text)]"
         >
           <AlertCircle

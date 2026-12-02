@@ -78,7 +78,7 @@ export function EntryTextArea({
 
       <p
         role="status"
-        className="m-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)] empty:hidden"
+        className="m-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)] empty:sr-only"
       >
         {avisoDeContador(palabras, limite, pegadoRechazado)}
       </p>
@@ -86,6 +86,7 @@ export function EntryTextArea({
       {error && (
         <p
           id={`${ID}-error`}
+          role="alert"
           className="m-0 flex items-start gap-[var(--space-1)] text-[length:var(--font-size-sm)] text-[var(--danger-text)]"
         >
           <AlertCircle

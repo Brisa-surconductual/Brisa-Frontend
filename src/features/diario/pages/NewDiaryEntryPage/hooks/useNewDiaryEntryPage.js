@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import {
@@ -31,6 +31,8 @@ export function useNewDiaryEntryPage() {
   // D4: la sugerencia llega por estado de ruta; hoy no hay quien la envíe.
   const [idSugerencia] = useState(state?.idSugerencia ?? null);
 
+  // Para no navegar ni cambiar estado si el estudiante sale con el POST en vuelo.
+  const montado = useRef(false);
   const [intentoCarga, setIntentoCarga] = useState(0);
   const [carga, setCarga] = useState({ estado: 'cargando' });
   const [texto, setTexto] = useState('');
@@ -42,6 +44,14 @@ export function useNewDiaryEntryPage() {
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState(null);
   const [guardada, setGuardada] = useState(null);
+
+  useEffect(() => {
+    montado.current = true;
+
+    return () => {
+      montado.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelado = false;
@@ -119,10 +129,14 @@ export function useNewDiaryEntryPage() {
           idSugerencia,
         });
 
+        if (!montado.current) return;
+
         setGuardada(registro);
         // La sugerencia es de un solo uso: no se reutiliza al recargar.
         navigate(pathname, { replace: true, state: null });
       } catch (error) {
+        if (!montado.current) return;
+
         const vista = vistaDeError(error, { enEnvio: true });
 
         if (vista.accion === ACCION_ERROR.LOGIN) {
@@ -131,7 +145,7 @@ export function useNewDiaryEntryPage() {
           setErrorEnvio(vista);
         }
       } finally {
-        setEnviando(false);
+        if (montado.current) setEnviando(false);
       }
     });
   }

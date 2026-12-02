@@ -14,6 +14,8 @@ export function CravingScale({ nivel, noSeguro, error, onNivel, onNoSeguro }) {
     <div
       id={ID}
       tabIndex={-1}
+      role="group"
+      aria-labelledby={`${ID}-leyenda`}
       aria-describedby={error ? `${ID}-error` : undefined}
       className="flex flex-col gap-[var(--space-2)]"
     >
@@ -22,7 +24,10 @@ export function CravingScale({ nivel, noSeguro, error, onNivel, onNoSeguro }) {
         disabled={noSeguro}
         className="m-0 min-w-0 border-0 p-0 disabled:opacity-50"
       >
-        <legend className="mb-[var(--space-2)] p-0 text-[length:var(--font-size-md)] font-semibold text-[var(--text-primary)]">
+        <legend
+          id={`${ID}-leyenda`}
+          className="mb-[var(--space-2)] p-0 text-[length:var(--font-size-md)] font-semibold text-[var(--text-primary)]"
+        >
           Nivel de deseo de consumo hoy
         </legend>
 
@@ -62,6 +67,7 @@ export function CravingScale({ nivel, noSeguro, error, onNivel, onNoSeguro }) {
       {error && (
         <p
           id={`${ID}-error`}
+          role="alert"
           className="m-0 flex items-start gap-[var(--space-1)] text-[length:var(--font-size-sm)] text-[var(--danger-text)]"
         >
           <AlertCircle
