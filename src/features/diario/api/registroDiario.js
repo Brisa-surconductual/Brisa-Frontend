@@ -22,7 +22,15 @@ export async function obtenerConfiguracion() {
   try {
     const response = await apiClient.get(`${DIARIO}/configuracion`);
 
-    return { limitePalabras: response.data.limite_palabras };
+    const limite = response.data?.limite_palabras;
+
+    // Sin un límite válido el contador bloquearía todo el texto sin avisar.
+    // Se trata como error de carga genérico (D20): sin código ni mensaje propios.
+    if (!Number.isInteger(limite) || limite < 1) {
+      throw toApiError({ response: { status: 500, data: {} } });
+    }
+
+    return { limitePalabras: limite };
   } catch (error) {
     throw aError(error);
   }

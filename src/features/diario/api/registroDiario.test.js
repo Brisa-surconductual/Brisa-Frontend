@@ -34,6 +34,19 @@ describe('obtenerConfiguracion', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/diario/configuracion');
   });
 
+  it.each([undefined, null, 0, 'cien'])(
+    'límite inválido (%s) → error de carga genérico, no «0 / 0»',
+    async (valor) => {
+      apiClient.get.mockResolvedValue({ data: { limite_palabras: valor } });
+
+      await expect(obtenerConfiguracion()).rejects.toMatchObject({
+        codigo: 'DESCONOCIDO',
+        mensaje: '',
+        reintentable: true,
+      });
+    },
+  );
+
   it('403 de consentimiento llega con su codigo', async () => {
     apiClient.get.mockRejectedValue(
       conRespuesta(403, {
