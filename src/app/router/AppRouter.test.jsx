@@ -476,6 +476,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/chat/demo-sin-conexion',
         '/app/estudiante/cronograma/contenido-vigente',
         '/app/estudiante/sos',
+        '/app/estudiante/diario/nueva',
         ...ADMIN_PATHS.map((path) =>
           path
             .replace(/\/cohortes\/co-1(?=\/|$)/, '/cohortes/:idCohorte')
