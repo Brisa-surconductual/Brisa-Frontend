@@ -869,6 +869,12 @@ Nota de cierre RF-142 (v0.14; rama `feat/m08-etapa4-juan`, sobre `bfe5efb`). Aud
   - Más las pruebas de contrato y de rendimiento.
 - **Pendiente:** las mediciones HTTP y de extremo a extremo y la auditoría real (Samuel, entorno de integración); la revisión visual en navegador de la tabla (1024 a 1440 px) y de las tarjetas (360 a 1023 px), en claro y oscuro.
 
+Nota RF-41 (guías de escritura opcionales, HU #401; rama `feat/m02-401-guias-opcionales`):
+
+- **Contrato:** `GET /diario/guias` **no existe** todavía (A-092). La interfaz espera 200 `{ id_unidad_temporal, nombre_unidad, maximo, items: [{ id_guia, tipo, texto }] }`, sin parámetros, y solo usa `items[].texto` y `maximo` (si falta o no es válido, 3).
+- **Panel «Guías opcionales»** en Nueva entrada: es solo referencia (no inserta texto ni viaja en el envío). Aparece abierto si las guías llegan con el campo vacío y colapsado si ya hay texto. Sin guías o ante cualquier error no se muestra, y guardar no depende de él.
+- **Textos:** las pruebas usan solo textos ficticios; los reales los define psicología (A-093).
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
@@ -883,6 +889,8 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 |---|---|---|---|---|---|
 | A-081 | RF-22B | El frontend envía cada día elegido como medianoche de Bogotá y el backend compara instantes. Si `fecha_inicio_usuario` trae hora (se asigna con `now()`), el primer día permitido en el formulario es el siguiente. ¿Se acepta así, o el backend debe comparar por día calendario de Bogotá? | Samuel (backend y frontend) | Abierta | 2026-11-30 |
 | A-082 | RF-22B | Las pausas registradas antes de este cambio se guardaron a medianoche UTC (el frontend enviaba `YYYY-MM-DD`). Una pausa nueva que termine el día en que empieza una antigua puede rechazarse como `PAUSA_SOLAPADA` por 5 horas. ¿Se migran esas pausas a medianoche de Bogotá? | Samuel | Abierta | 2026-11-30 |
+| A-092 | RF-41 | `GET /diario/guias` no existe ni hay almacenamiento de guías. ¿Se acepta la propuesta y quién la implementa? ¿La semana se identifica con `id_semana` (entero, RF-41) o con `id_unidad_temporal` (UUID, contrato de Taiga)? Provisional: la interfaz sigue la forma propuesta y oculta el panel ante cualquier error. | Leandro (backend) | Abierta | 2026-12-03 |
+| A-093 | RF-41 | Ningún RF revisado define cómo se carga el banco de guías. ¿Quién lo carga y quién entrega los textos? La migración del diario comenta que las guías «las sirve M-04»: ¿qué módulo es dueño del banco? Provisional: solo textos ficticios en pruebas. | Samuel y psicología | Abierta | 2026-12-03 |
 
 ---
 
@@ -1007,3 +1015,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.13 | 2026-11-26 | RF-142 y RF-128: listado de seguimiento y ficha individual integrados con los endpoints reales; ruta de la ficha por código del participante, comprobación de pertenencia activa a la cohorte antes de pedir el perfil, demostración con las formas del contrato real, y RF-38 y RF-145 habilitados con el código confirmado por la API. |
 | v0.14 | 2026-11-26 | Cierre de RF-142: debounce de 300 ms, filtros, orden y página en la URL (canónica, con atrás y adelante), tabla accesible con columnas ordenables en pantallas anchas, prueba de contrato de la proyección y medición de rendimiento del frontend con 500 participantes y transporte simulado; se conserva la ruta contextual de la ficha. |
 | v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
+| v0.16 | 2026-12-03 | RF-41: panel de guías de escritura opcionales en Nueva entrada; nota de RF-41 y aclaraciones A-092 y A-093. |
