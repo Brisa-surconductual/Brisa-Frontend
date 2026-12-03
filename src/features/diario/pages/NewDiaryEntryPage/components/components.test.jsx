@@ -6,6 +6,7 @@ import { ACCION_ERROR } from '../../../services/entradaDiario.js';
 import { CravingScale } from './CravingScale.jsx';
 import { EntryTextArea } from './EntryTextArea.jsx';
 import { ErrorNotice } from './ErrorNotice.jsx';
+import { GuiasOpcionales } from './GuiasOpcionales.jsx';
 
 const noop = () => {};
 
@@ -106,5 +107,34 @@ describe('ErrorNotice', () => {
 
   it('otro error: sin enlace', () => {
     expect(aviso(undefined)).not.toContain('/registro/consentimiento');
+  });
+});
+
+describe('GuiasOpcionales', () => {
+  const guias = [{ texto: 'Guía de prueba 1' }, { texto: 'Guía de prueba 2' }];
+  const panel = (props) =>
+    renderToStaticMarkup(
+      <GuiasOpcionales guias={guias} abiertoAlInicio {...props} />,
+    );
+
+  it('sin guías no pinta nada', () => {
+    expect(panel({ guias: [] })).toBe('');
+  });
+
+  it('pinta el título y la lista, abierto con el campo vacío', () => {
+    const html = panel();
+
+    expect(html).toContain('<details open=""');
+    expect(html).toContain('Guías opcionales');
+    expect(html).toContain('<li>Guía de prueba 1</li>');
+    expect(html).toContain('<li>Guía de prueba 2</li>');
+  });
+
+  it('nace colapsado si ya había texto', () => {
+    expect(panel({ abiertoAlInicio: false })).not.toContain('open=""');
+  });
+
+  it('es solo referencia: sin botones, enlaces ni alertas', () => {
+    expect(panel()).not.toMatch(/<button|<a |<input|role="alert"|aria-live/);
   });
 });
