@@ -466,6 +466,8 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-26 a RF-29 | Mensajes, entradas estructuradas, validación, transición | `chat` (`types/`, `services/`) | Pendiente |
 | RF-30 a RF-35 | Persistencia, estado, recuperación, multimedia, offline, sincronización | `chat` | Pendiente |
 | RF-43 | Botón SOS Craving | `chat` · `SosButton` (global en `StudentLayout`), `SosInterventionPage` (`/app/estudiante/sos`), `services/sos/` | Parcial: MVP frontend implementado y probado con HTTP simulado; integración contra el backend desplegado y medición de < 300 ms en navegador pendientes (ver nota) |
+| RF-47 | Consulta cronológica de entradas del diario | `diario` · `DiaryHistoryPage` (`/app/estudiante/diario`), `api/historial/`, `services/historialDiario.js` | Parcial: implementado y probado en local (API y pantalla); depende de BE #97 y #106, sin fusionar (ver nota) |
+| RF-48 | Filtrado de entradas por usuario (contexto estudiante) | `diario` · `api/historial/listarHistorial.js` (nunca envía `id_usuario`) | Parcial: lado del frontend; el aislamiento lo aplica el backend (BE #97) |
 | RF-40 a RF-52, RF-103 | Diario | `diario` (por crear) | Pendiente |
 | RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
@@ -875,6 +877,16 @@ Nota RF-41 (guías de escritura opcionales, HU #401; rama `feat/m02-401-guias-op
 - **Panel «Guías opcionales»** en Nueva entrada: es solo referencia (no inserta texto ni viaja en el envío). Aparece abierto si las guías llegan con el campo vacío y colapsado si ya hay texto. Sin guías o ante cualquier error no se muestra, y guardar no depende de él.
 - **Textos:** las pruebas usan solo textos ficticios; los reales los define psicología (A-093).
 
+Nota RF-47 y RF-48 (historial del diario, HU #409; rama `feat/m02-409-historial-diario`):
+
+- **Contrato:** `GET /diario/entradas` de BE #97 (`784fdc03`) y catálogo de estados de BE #106 (`e5359d76`), ninguno en `develop`. Parámetros: `offset` y, si tienen valor, `fecha_inicio`, `fecha_fin`, `codigo_estado` y `nivel_deseo_consumo`. No envía `limit` (lo fija el servidor y se lee de la respuesta) ni `id_usuario`.
+- **Consentimiento:** el historial no depende de la configuración ni del catálogo; el titular sin consentimiento lo lee. Si el catálogo falla, se oculta solo el filtro de estado (A-096).
+- **Fechas:** los filtros viajan como día de Colombia (`AAAA-MM-DD`) y se aplican solo completos y con rango válido; las marcas UTC se muestran en `America/Bogota`.
+- **Errores:** con `codigo`, el `mensaje` del backend; sin él, el texto de carga de RF-47.
+- **Probado en local (2026-12-04):** la API de la unión de #97 y #106 contra una base local (aislamiento, orden, filtros, titular sin consentimiento y A-101). No cubre la regla de consentimiento al escribir: la semilla apaga los disparadores.
+- **Prueba visual (2026-12-04):** 360 y 1440 px, claro y oscuro, con Chrome sin ventana contra la misma base local.
+- **Pendiente:** navegación hacia el diario (A-088) y prueba en dispositivo real con lector de pantalla.
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
@@ -891,6 +903,12 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 | A-082 | RF-22B | Las pausas registradas antes de este cambio se guardaron a medianoche UTC (el frontend enviaba `YYYY-MM-DD`). Una pausa nueva que termine el día en que empieza una antigua puede rechazarse como `PAUSA_SOLAPADA` por 5 horas. ¿Se migran esas pausas a medianoche de Bogotá? | Samuel | Abierta | 2026-11-30 |
 | A-092 | RF-41 | `GET /diario/guias` no existe ni hay almacenamiento de guías. ¿Se acepta la propuesta y quién la implementa? ¿La semana se identifica con `id_semana` (entero, RF-41) o con `id_unidad_temporal` (UUID, contrato de Taiga)? Provisional: la interfaz sigue la forma propuesta y oculta el panel ante cualquier error. | Leandro (backend) | Abierta | 2026-12-03 |
 | A-093 | RF-41 | Ningún RF revisado define cómo se carga el banco de guías. ¿Quién lo carga y quién entrega los textos? La migración del diario comenta que las guías «las sirve M-04»: ¿qué módulo es dueño del banco? Provisional: solo textos ficticios en pruebas. | Samuel y psicología | Abierta | 2026-12-03 |
+| A-096 | RF-47, RF-52 | El titular sin consentimiento vigente lee su historial, pero el catálogo de estados emocionales (BE #106) exige consentimiento. ¿Puede el titular leer el catálogo para filtrar? Provisional: se oculta solo el filtro de estado, sin aviso. | Leandro (backend) | Abierta | 2026-12-04 |
+| A-097 | RF-47, RF-155 | El catálogo solo entrega estados vigentes, así que no se puede filtrar por un estado desactivado; RF-155 pide ofrecer solo valores activos. ¿El filtro del historial debe incluir los desactivados? Provisional: solo vigentes. | Samuel y Leandro | Abierta | 2026-12-04 |
+| A-098 | RF-47 | La entrada `filtro_fecha_fin` dice que se ajusta a las 23:59:59 UTC; la HU #409 y BE #97 filtran por día de Colombia. ¿Se corrige el RF? Provisional: día de Colombia. | Samuel | Abierta | 2026-12-04 |
+| A-099 | RF-47, RF-48 | El RF da mensajes distintos para rango y filtro inválidos y otros textos de 403; BE #97 responde un mensaje genérico para el 400 y otro texto para el 403 (relacionada con A-083). ¿Qué textos valen? Provisional: el rango se valida en la interfaz con el texto del RF; lo demás muestra el mensaje del backend. | Samuel | Abierta | 2026-12-04 |
+| A-100 | RF-47, RF-48 | La auditoría del 403 por consultar otro usuario registra al actor, pero no el usuario que se intentó consultar. ¿Se agrega en el backend? Provisional: sin efecto en el frontend. | Leandro (backend) | Abierta | 2026-12-04 |
+| A-101 | RF-47 | Un fallo de base en el historial responde 500 genérico, sin `codigo` ni el texto del RF (el 503 frente a 500 del registro es A-089). ¿Se agrega un `codigo` propio? Provisional: la interfaz muestra el texto de carga de RF-47 ante cualquier fallo sin `codigo`. | Leandro (backend) | Abierta | 2026-12-04 |
 
 ---
 
@@ -1016,3 +1034,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.14 | 2026-11-26 | Cierre de RF-142: debounce de 300 ms, filtros, orden y página en la URL (canónica, con atrás y adelante), tabla accesible con columnas ordenables en pantallas anchas, prueba de contrato de la proyección y medición de rendimiento del frontend con 500 participantes y transporte simulado; se conserva la ruta contextual de la ficha. |
 | v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
 | v0.16 | 2026-12-03 | RF-41: panel de guías de escritura opcionales en Nueva entrada; nota de RF-41 y aclaraciones A-092 y A-093. |
+| v0.17 | 2026-12-04 | RF-47 y RF-48: historial del diario; filas y nota en la sección 6 y aclaraciones A-096 a A-101. |
