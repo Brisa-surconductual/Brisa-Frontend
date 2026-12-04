@@ -35,13 +35,12 @@ export function useDiaryHistoryPage() {
       .then((datos) => {
         if (cancelado) return;
 
-        setConsulta(({ enfocar }) => ({
+        setConsulta({
           estado: 'listo',
-          enfocar,
           items: datos.items,
           lista: estadoDeLista(datos, hayFiltros(filtros)),
           pagina: paginacion(datos),
-        }));
+        });
       })
       .catch((error) => {
         if (cancelado) return;
@@ -63,19 +62,24 @@ export function useDiaryHistoryPage() {
   }, [filtros, offset, intento, navigate]);
 
   // Mientras carga se conserva la paginación, deshabilitada.
-  const cargar = (enfocar = false) =>
-    setConsulta(({ pagina }) => ({ estado: 'cargando', pagina, enfocar }));
+  const cargar = () =>
+    setConsulta(({ pagina }) => ({ estado: 'cargando', pagina }));
 
   // Cambiar un filtro vuelve a la página 1. Las fechas solo se aplican
-  // completas y con un rango válido.
+  // completas y con un rango válido; mientras una está a medias, los demás
+  // filtros se consultan con las fechas ya aplicadas.
   function aplicar(siguiente) {
     setBorrador(siguiente);
 
-    if (!fechasCompletas(siguiente) || rangoInvalido(siguiente)) return;
-    if (mismosFiltros(siguiente, filtros)) return;
+    const { fechaInicio, fechaFin } = filtros;
+    const efectivos = fechasCompletas(siguiente)
+      ? siguiente
+      : { ...siguiente, fechaInicio, fechaFin };
+
+    if (rangoInvalido(efectivos) || mismosFiltros(efectivos, filtros)) return;
 
     cargar();
-    setFiltros(siguiente);
+    setFiltros(efectivos);
     setOffset(0);
   }
 
@@ -87,7 +91,7 @@ export function useDiaryHistoryPage() {
     cambiarFiltro: (campo, valor) => aplicar({ ...borrador, [campo]: valor }),
     limpiarFiltros: () => aplicar(FILTROS_VACIOS),
     irAPagina: (numero) => {
-      cargar(true);
+      cargar();
       setOffset((numero - 1) * consulta.pagina.limit);
     },
     reintentar: () => {

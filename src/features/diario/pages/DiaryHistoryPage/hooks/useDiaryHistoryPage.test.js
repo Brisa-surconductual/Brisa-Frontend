@@ -53,6 +53,7 @@ vi.mock('../../../api/registroDiario.js', () => ({
 const BORRADOR = 0;
 const FILTROS = 1;
 const OFFSET = 2;
+const INTENTO = 3;
 const CONSULTA = 4;
 
 function montar(hook, values = {}) {
@@ -111,6 +112,67 @@ describe('useDiaryHistoryPage (RF-47)', () => {
     expect(react.setters[OFFSET]).not.toHaveBeenCalled();
   });
 
+  it('una fecha a medias no retiene los demás filtros', () => {
+    const aplicados = { ...FILTROS_VACIOS, fechaFin: '2026-11-28' };
+    const page = montar(useDiaryHistoryPage, {
+      [BORRADOR]: { ...FILTROS_VACIOS, fechaFin: '0026-11-28' },
+      [FILTROS]: aplicados,
+    });
+    page.cambiarFiltro('nivel', '2');
+
+    expect(fijado(FILTROS)).toEqual({ ...aplicados, nivel: '2' });
+  });
+
+  it.each([
+    ['con entradas', [{ id: 'e1' }], FILTROS_VACIOS, 'LISTA'],
+    ['sin entradas', [], FILTROS_VACIOS, 'VACIO'],
+    [
+      'filtrada sin entradas',
+      [],
+      { ...FILTROS_VACIOS, nivel: '1' },
+      'SIN_RESULTADOS',
+    ],
+  ])('una consulta %s queda lista', async (_, items, filtros, lista) => {
+    const total = items.length;
+    listarHistorial.mockResolvedValue({ items, total, offset: 0, limit: 20 });
+    montar(useDiaryHistoryPage, { [FILTROS]: filtros });
+    react.effects[0]();
+    await esperar();
+
+    expect(fijado(CONSULTA)).toMatchObject({ estado: 'listo', lista, items });
+  });
+
+  it('un error tardío se ignora', async () => {
+    listarHistorial.mockRejectedValue(
+      toApiError({ response: { status: 401, data: {} } }),
+    );
+    montar(useDiaryHistoryPage);
+    react.effects[0]()();
+    await esperar();
+
+    expect(react.setters[CONSULTA]).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('limpiar vuelve a los filtros vacíos y a la página 1', () => {
+    const aplicados = { ...FILTROS_VACIOS, nivel: '3' };
+    const page = montar(useDiaryHistoryPage, {
+      [BORRADOR]: aplicados,
+      [FILTROS]: aplicados,
+      [OFFSET]: 20,
+    });
+    page.limpiarFiltros();
+
+    expect(fijado(FILTROS)).toEqual(FILTROS_VACIOS);
+    expect(fijado(OFFSET)).toBe(0);
+  });
+
+  it('reintentar repite la consulta', () => {
+    montar(useDiaryHistoryPage).reintentar();
+
+    expect(fijado(INTENTO)(0)).toBe(1);
+  });
+
   it('el offset de otra página sale del limit del servidor', () => {
     const page = montar(useDiaryHistoryPage, {
       [CONSULTA]: { estado: 'listo', pagina: { limit: 20 } },
@@ -147,6 +209,16 @@ describe('useDiaryHistoryPage (RF-47)', () => {
 });
 
 describe('useEstadosFiltro (A-096)', () => {
+  it('fija los estados del catálogo', async () => {
+    const estados = [{ codigo: 'NEUTRO', etiqueta: 'Neutro' }];
+    obtenerEstadosEmocionales.mockResolvedValue(estados);
+    montar(useEstadosFiltro);
+    react.effects[0]();
+    await esperar();
+
+    expect(fijado(0)).toEqual(estados);
+  });
+
   it('con 403 o caído no fija estados ni navega', async () => {
     obtenerEstadosEmocionales.mockRejectedValue(
       toApiError({ response: { status: 403, data: {} } }),

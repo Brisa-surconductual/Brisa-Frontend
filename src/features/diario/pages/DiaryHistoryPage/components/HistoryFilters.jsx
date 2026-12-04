@@ -67,7 +67,11 @@ export function HistoryFilters({
         size="large"
         className="self-start"
         disabled={!hayFiltros}
-        onClick={onLimpiar}
+        onClick={() => {
+          onLimpiar();
+          // El botón queda deshabilitado: el foco vuelve al primer filtro.
+          document.getElementById('historial-desde')?.focus();
+        }}
       >
         Limpiar filtros
       </Button>

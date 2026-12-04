@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { toApiError } from '@/shared/utils/apiError.js';
 
@@ -15,6 +15,11 @@ import {
   rangoInvalido,
   vistaDeErrorHistorial,
 } from './historialDiario.js';
+
+// Zona distinta de Bogotá: sin `timeZone` en el formato, la prueba falla.
+vi.hoisted(() => {
+  globalThis.process.env.TZ = 'Asia/Tokyo';
+});
 
 const rango = (fechaInicio, fechaFin) => ({ fechaInicio, fechaFin });
 

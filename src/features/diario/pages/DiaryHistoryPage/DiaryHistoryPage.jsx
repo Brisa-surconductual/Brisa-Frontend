@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/index.js';
@@ -16,8 +17,6 @@ import { useDiaryHistoryPage } from './hooks/useDiaryHistoryPage.js';
 import { useEstadosFiltro } from './hooks/useEstadosFiltro.js';
 
 const NUEVA_PATH = '/app/estudiante/diario/nueva';
-
-const enfocar = (nodo) => nodo?.focus();
 
 function EnlaceNuevaEntrada() {
   return (
@@ -43,6 +42,14 @@ export function DiaryHistoryPage() {
   const { consulta, rangoInvalido } = page;
   const listo = !rangoInvalido && consulta.estado === 'listo';
   const vacio = listo && consulta.lista === ESTADO_LISTA.VACIO;
+  const resultados = useRef(null);
+
+  // El botón se deshabilita al cargar: el foco pasa a la zona de resultados,
+  // que sigue montada también si la página falla o llega vacía.
+  function irAPagina(numero) {
+    resultados.current?.focus();
+    page.irAPagina(numero);
+  }
 
   return (
     <section
@@ -67,42 +74,54 @@ export function DiaryHistoryPage() {
         onLimpiar={page.limpiarFiltros}
       />
 
-      {/* Siempre montada: así se anuncia cada cambio de resultados. */}
-      <div role="status" className="text-pretty text-[var(--text-secondary)]">
-        {listo && <p className="m-0">{anuncio(consulta)}</p>}
+      <div
+        ref={resultados}
+        tabIndex={-1}
+        role="group"
+        aria-labelledby="historial-titulo"
+        className="flex flex-col gap-[var(--space-5)]"
+      >
+        {/* Siempre montada: así se anuncia cada cambio de resultados. */}
+        <div role="status" className="text-pretty text-[var(--text-secondary)]">
+          {listo && <p className="m-0">{anuncio(consulta)}</p>}
+        </div>
+
+        {vacio && <EnlaceNuevaEntrada />}
+
+        {!rangoInvalido && (
+          <LoadingRegion
+            loading={consulta.estado === 'cargando'}
+            label="Cargando el diario"
+            skeleton={<SkeletonCard height={200} />}
+          >
+            {consulta.estado === 'error' && (
+              <ApiErrorMessage
+                error={consulta.error}
+                onRetry={page.reintentar}
+              />
+            )}
+
+            {listo && consulta.items.length > 0 && (
+              <ul
+                aria-labelledby="historial-titulo"
+                className="m-0 flex list-none flex-col gap-[var(--space-3)] p-0"
+              >
+                {consulta.items.map((entrada) => (
+                  <li key={entrada.id}>
+                    <HistoryEntryCard entrada={entrada} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </LoadingRegion>
+        )}
       </div>
-
-      {vacio && <EnlaceNuevaEntrada />}
-
-      {!rangoInvalido && (
-        <LoadingRegion
-          loading={consulta.estado === 'cargando'}
-          label="Cargando el diario"
-          skeleton={<SkeletonCard height={200} />}
-        >
-          {consulta.estado === 'error' && (
-            <ApiErrorMessage error={consulta.error} onRetry={page.reintentar} />
-          )}
-
-          {listo && consulta.items.length > 0 && (
-            <div
-              ref={consulta.enfocar ? enfocar : undefined}
-              tabIndex={-1}
-              className="flex flex-col gap-[var(--space-3)]"
-            >
-              {consulta.items.map((entrada) => (
-                <HistoryEntryCard key={entrada.id} entrada={entrada} />
-              ))}
-            </div>
-          )}
-        </LoadingRegion>
-      )}
 
       {!rangoInvalido && consulta.estado !== 'error' && (
         <HistoryPagination
           pagina={consulta.pagina}
           cargando={consulta.estado === 'cargando'}
-          onIr={page.irAPagina}
+          onIr={irAPagina}
         />
       )}
     </section>
