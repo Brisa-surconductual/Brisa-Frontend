@@ -25,3 +25,17 @@ export const TEXTO_DIARIO = Object.freeze({
 });
 
 export const ESCALA_DESEO = Object.freeze([1, 2, 3, 4, 5]);
+
+// RF-47: textos del historial, verbatim.
+export const TEXTO_HISTORIAL = Object.freeze({
+  VACIO:
+    'Aún no tienes entradas registradas en tu diario. Puedes crear tu primera entrada cuando lo desees.',
+  SIN_RESULTADOS:
+    'No se encontraron entradas que coincidan con los filtros seleccionados.',
+  FUERA_DE_RANGO:
+    'No hay más entradas disponibles para los criterios de consulta actuales.',
+  RANGO_INVALIDO:
+    'El rango de fechas es inválido. La fecha de inicio debe ser igual o anterior a la fecha de fin.',
+  FALLO_CARGA:
+    'No fue posible cargar el historial del diario en este momento. Intente nuevamente más tarde.',
+});
