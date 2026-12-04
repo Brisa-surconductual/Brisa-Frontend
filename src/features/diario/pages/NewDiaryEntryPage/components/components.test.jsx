@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { ACCION_ERROR } from '../../../services/entradaDiario.js';
 import { CravingScale } from './CravingScale.jsx';
+import { EntrySaved } from './EntrySaved.jsx';
 import { EntryTextArea } from './EntryTextArea.jsx';
 import { ErrorNotice } from './ErrorNotice.jsx';
 import { GuiasOpcionales } from './GuiasOpcionales.jsx';
@@ -136,5 +137,21 @@ describe('GuiasOpcionales', () => {
 
   it('es solo referencia: sin botones, enlaces ni alertas', () => {
     expect(panel()).not.toMatch(/<button|<a |<input|role="alert"|aria-live/);
+  });
+});
+
+describe('EntrySaved', () => {
+  it('ofrece escribir otra, ir al historial y volver al inicio', () => {
+    const html = renderToStaticMarkup(
+      <EntrySaved fechaHoraRegistro="2026-11-29T04:30:00.000Z" />,
+    );
+
+    for (const accion of [
+      'Escribir otra entrada',
+      'Volver al historial',
+      'Volver al inicio',
+    ]) {
+      expect(html).toContain(accion);
+    }
   });
 });

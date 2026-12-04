@@ -11,7 +11,12 @@ function formatearFecha(iso) {
 }
 
 // RF-46: la confirmación no ofrece editar ni eliminar.
-export function EntrySaved({ fechaHoraRegistro, onOtra, onInicio }) {
+export function EntrySaved({
+  fechaHoraRegistro,
+  onOtra,
+  onHistorial,
+  onInicio,
+}) {
   const fecha = formatearFecha(fechaHoraRegistro);
 
   return (
@@ -47,6 +52,9 @@ export function EntrySaved({ fechaHoraRegistro, onOtra, onInicio }) {
       <div className="flex flex-col gap-[var(--space-2)] sm:flex-row">
         <Button size="large" onClick={onOtra}>
           Escribir otra entrada
+        </Button>
+        <Button variant="secondary" size="large" onClick={onHistorial}>
+          Volver al historial
         </Button>
         <Button variant="secondary" size="large" onClick={onInicio}>
           Volver al inicio

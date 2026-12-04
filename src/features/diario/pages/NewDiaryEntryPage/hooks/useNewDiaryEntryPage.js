@@ -19,6 +19,7 @@ import { crearEnvioUnico } from '../../../utils/envioUnico.js';
 
 const LOGIN_PATH = '/login';
 const HOME_PATH = '/app/estudiante';
+const HISTORY_PATH = '/app/estudiante/diario';
 
 // D6: el borrador (texto y selecciones) vive solo en este estado. Nada en
 // localStorage, sessionStorage ni consola: es un dato de salud.
@@ -183,6 +184,7 @@ export function useNewDiaryEntryPage() {
     alternarNoSeguro,
     enviar,
     escribirOtra,
+    irAlHistorial: () => navigate(HISTORY_PATH),
     irAlInicio: () => navigate(HOME_PATH),
   };
 }
