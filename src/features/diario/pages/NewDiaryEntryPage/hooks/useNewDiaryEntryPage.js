@@ -13,6 +13,8 @@ import {
   validarEntrada,
   vistaDeError,
 } from '../../../services/entradaDiario.js';
+import { leerPrecarga } from '../../../services/sugerenciaDiario.js';
+import { CODIGO_DIARIO } from '../../../types/diario.js';
 import { crearEnvioUnico } from '../../../utils/envioUnico.js';
 
 const LOGIN_PATH = '/login';
@@ -27,14 +29,15 @@ export function useNewDiaryEntryPage() {
   // D5: objeto estable con la marca síncrona (equivale al useRef del brief,
   // sin leer refs durante el render).
   const [guarda] = useState(crearEnvioUnico);
-  // D4: la sugerencia llega por estado de ruta; hoy no hay quien la envíe.
-  const [idSugerencia] = useState(state?.idSugerencia ?? null);
+  // RF-49: palabras e id llegan por estado de ruta y se leen una sola vez.
+  const [precarga] = useState(() => leerPrecarga(state));
+  const [idSugerencia, setIdSugerencia] = useState(precarga.idSugerencia);
 
   // Para no navegar ni cambiar estado si el estudiante sale con el POST en vuelo.
   const montado = useRef(false);
   const [intentoCarga, setIntentoCarga] = useState(0);
   const [carga, setCarga] = useState({ estado: 'cargando' });
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(precarga.texto);
   const [pegadoRechazado, setPegadoRechazado] = useState(false);
   const [codigoEstado, setCodigoEstado] = useState(null);
   const [nivel, setNivel] = useState(null);
@@ -51,6 +54,11 @@ export function useNewDiaryEntryPage() {
       montado.current = false;
     };
   }, []);
+
+  // Dato de salud: no queda en history.state al recargar ni al volver atrás.
+  useEffect(() => {
+    if (state != null) navigate(pathname, { replace: true, state: null });
+  }, [state, pathname, navigate]);
 
   useEffect(() => {
     let cancelado = false;
@@ -131,8 +139,8 @@ export function useNewDiaryEntryPage() {
         if (!montado.current) return;
 
         setGuardada(registro);
-        // La sugerencia es de un solo uso: no se reutiliza al recargar.
-        navigate(pathname, { replace: true, state: null });
+        // La sugerencia es de un solo uso.
+        setIdSugerencia(null);
       } catch (error) {
         if (!montado.current) return;
 
@@ -141,6 +149,11 @@ export function useNewDiaryEntryPage() {
         if (vista.accion === ACCION_ERROR.LOGIN) {
           navigate(LOGIN_PATH, { replace: true });
         } else {
+          // Un id que el backend ya no acepta dejaría la entrada sin poder
+          // guardarse: el siguiente «Guardar» va sin vínculo.
+          if (error.codigo === CODIGO_DIARIO.SUGERENCIA_INVALIDA) {
+            setIdSugerencia(null);
+          }
           setErrorEnvio(vista);
         }
       } finally {
@@ -151,6 +164,7 @@ export function useNewDiaryEntryPage() {
 
   function escribirOtra() {
     setTexto('');
+    setIdSugerencia(null);
     setCodigoEstado(null);
     setNivel(null);
     setNoSeguro(false);
