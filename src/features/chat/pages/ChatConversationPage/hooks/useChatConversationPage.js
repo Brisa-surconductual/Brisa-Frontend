@@ -45,6 +45,8 @@ import {
   crearCuerpo,
 } from '../utils/envio.js';
 
+import { useAvisoSalidaCompletada } from './useAvisoSalidaCompletada.js';
+
 const STUDENT_HOME_PATH = '/app/estudiante';
 const CHAT_ENTRY_PATH = '/app/estudiante/chat';
 const CHAT_SESION_PATH = '/app/estudiante/chat/sesion';
@@ -98,6 +100,8 @@ export function useChatConversationPage() {
   const idUltimo = items.at(-1)?.id;
   // Solo el avance en vivo mueve el foco; cargar el historial no lo roba.
   const huboAvance = state.paso > 0;
+
+  useAvisoSalidaCompletada(state.estado);
 
   useEffect(() => {
     vivoRef.current = true;
