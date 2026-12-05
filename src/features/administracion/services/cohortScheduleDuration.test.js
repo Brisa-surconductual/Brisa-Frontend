@@ -7,17 +7,17 @@ import {
   validateCohortDuration,
 } from './cohortScheduleDuration.js';
 
-// Plantilla del 2027-01-01 al 2027-01-29: 28 días.
+// Plantilla del 2027-01-01 al 2027-01-28, ambos incluidos: 28 días.
 const SCHEDULE = Object.freeze({
   id: 's-1',
   name: 'Cuatro semanas',
   templateStart: '2027-01-01',
-  templateEnd: '2027-01-29',
+  templateEnd: '2027-01-28',
 });
 
 describe('Duración de la plantilla del cronograma', () => {
-  it('cuenta los días de la primera a la última unidad', () => {
-    expect(getTemplateDurationDays(SCHEDULE)).toBe(28);
+  it('mide la distancia de la primera a la última fecha de la plantilla', () => {
+    expect(getTemplateDurationDays(SCHEDULE)).toBe(27);
   });
 
   it('sin plantilla legible no hay duración', () => {
@@ -32,14 +32,15 @@ describe('Duración de la plantilla del cronograma', () => {
   });
 
   it('describe la duración y si el periodo coincide', () => {
-    expect(describeCohortDuration({ startDate: '2027-03-01', endDate: '2027-03-29' }, SCHEDULE)).toEqual({
+    // Se muestran los días contando el primero y el último (fin inclusivo).
+    expect(describeCohortDuration({ startDate: '2027-03-01', endDate: '2027-03-28' }, SCHEDULE)).toEqual({
       scheduleName: 'Cuatro semanas',
       days: 28,
-      expectedEndDate: '2027-03-29',
+      expectedEndDate: '2027-03-28',
       matches: true,
     });
     expect(describeCohortDuration({ startDate: '2027-03-01', endDate: '' }, SCHEDULE)).toMatchObject({
-      expectedEndDate: '2027-03-29',
+      expectedEndDate: '2027-03-28',
       matches: null,
     });
     expect(describeCohortDuration({ startDate: '', endDate: '' }, SCHEDULE)).toMatchObject({
@@ -49,10 +50,10 @@ describe('Duración de la plantilla del cronograma', () => {
   });
 
   it('avisa en la fecha de fin con la fecha esperada si no coincide', () => {
-    expect(validateCohortDuration({ startDate: '2027-03-01', endDate: '2027-03-29' }, SCHEDULE)).toEqual({});
+    expect(validateCohortDuration({ startDate: '2027-03-01', endDate: '2027-03-28' }, SCHEDULE)).toEqual({});
 
     const { endDate } = validateCohortDuration({ startDate: '2027-03-01', endDate: '2027-03-31' }, SCHEDULE);
     expect(endDate).toMatch(/^Las fechas no coinciden con el cronograma «Cuatro semanas», que dura 28 días: /);
-    expect(endDate).toMatch(/debe terminar el 29 .*2027\.$/);
+    expect(endDate).toMatch(/debe terminar el 28 .*2027\.$/);
   });
 });

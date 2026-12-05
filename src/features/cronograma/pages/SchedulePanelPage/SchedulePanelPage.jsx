@@ -25,6 +25,13 @@ import { ScheduleActivationAction } from '../../components/ScheduleActivationAct
 import { getUnitTemporalByShulde } from '../../api/unidadTemporal/getUnitTemporalByShulde';
 import { listSchedule } from '../../api/cronograma/listSchedule.jsx';
 import { getScheduleCohort } from '../../utils/scheduleCohort.js';
+import {
+  describeContinuityIssue,
+  findUnitContinuityIssues,
+  getNextUnitStartDate,
+} from '../../utils/temporalUnitContinuity.js';
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function SchedulePanelPage() {
   const navigate = useNavigate();
@@ -62,11 +69,13 @@ export function SchedulePanelPage() {
         const formattedUnits = dataArray.map((unit) => {
           const now = new Date();
           const start = new Date(unit.fechaInicio);
-          const end = new Date(unit.fechaFin);
+          // La fecha de fin es el último día de la unidad: termina
+          // al acabar ese día.
+          const end = new Date(new Date(unit.fechaFin).getTime() + MS_PER_DAY);
 
           let currentStatus = 'POR_DEFINIR';
-          if (now >= start && now <= end) currentStatus = 'ACTIVA';
-          else if (now > end) currentStatus = 'COMPLETADA';
+          if (now >= start && now < end) currentStatus = 'ACTIVA';
+          else if (now >= end) currentStatus = 'COMPLETADA';
           else if (now < start) currentStatus = 'BLOQUEADA';
 
           return {
@@ -123,7 +132,10 @@ export function SchedulePanelPage() {
     navigate(
       `/app/administrativo/cronograma/${encodeURIComponent(idSchedule)}/crear-unidad`,
       {
-        state: { schedule },
+        state: {
+          schedule,
+          suggestedStartDate: getNextUnitStartDate(units),
+        },
       },
     );
   }
@@ -143,6 +155,9 @@ export function SchedulePanelPage() {
   const scheduleCohort = getScheduleCohort(schedule);
   const canCreateUnit =
     !isLoading && !loadError && schedule?.estado === 'INACTIVO';
+  // Días sin unidad (o compartidos): el backend no deja activar así.
+  const continuityIssues =
+    schedule?.estado === 'INACTIVO' ? findUnitContinuityIssues(units) : [];
   // unit.status es el estado temporal de la unidad; editar depende del cronograma.
   const canAssociateContent = canCreateUnit;
   let associationLockedReason = null;
@@ -275,7 +290,10 @@ export function SchedulePanelPage() {
           <ScheduleActivationAction
             schedule={schedule}
             disabled={
-              isLoading || Boolean(loadError) || units.length === 0
+              isLoading ||
+              Boolean(loadError) ||
+              units.length === 0 ||
+              continuityIssues.length > 0
             }
             onActivated={(activeSchedule) => {
               setSchedule(activeSchedule);
@@ -320,6 +338,28 @@ export function SchedulePanelPage() {
         <PanelNotice tone="info" icon={Info} role="status">
           Añade las unidades temporales y asocia sus contenidos antes de activar
           el cronograma. Sin unidades no se puede activar.
+        </PanelNotice>
+      )}
+
+      {!loadError && continuityIssues.length > 0 && (
+        <PanelNotice
+          tone="warning"
+          icon={AlertTriangle}
+          title="Hay días sin unidad entre las unidades"
+          role="status"
+        >
+          {continuityIssues.map((issue) => (
+            <span
+              key={`${issue.previousName}-${issue.nextStart}`}
+              className="block"
+            >
+              {describeContinuityIssue(issue)}
+            </span>
+          ))}
+          <span className="mt-[var(--space-2)] block">
+            Cada unidad debe empezar el día siguiente a la fecha de fin de la
+            anterior. Ajusta las fechas para poder activar el cronograma.
+          </span>
         </PanelNotice>
       )}
 

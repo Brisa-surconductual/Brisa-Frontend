@@ -206,3 +206,33 @@ describe('Crear unidad temporal', () => {
     expect(html).not.toContain('<main');
   });
 });
+
+describe('Crear unidad temporal · unidades continuas', () => {
+  it('propone como inicio el día siguiente al fin de la última unidad', () => {
+    mocks.location = {
+      state: { schedule: SCHEDULE, suggestedStartDate: '2026-11-09' },
+    };
+    renderDirect(CreateTemporalUnitPage, {});
+
+    // useState 0 es isSuccess de la página; 1 es el formulario del hook.
+    expect(hookStub.initials[1]).toEqual({
+      name: '',
+      startDate: '2026-11-09',
+      endDate: '',
+    });
+  });
+
+  it('sin unidades previas deja el inicio vacío', () => {
+    renderDirect(CreateTemporalUnitPage, {});
+
+    expect(hookStub.initials[1].startDate).toBe('');
+  });
+
+  it('explica que la fecha de fin es el último día de la unidad', () => {
+    const html = renderToStaticMarkup(<CreateTemporalUnitPage />);
+
+    expect(html).toContain(
+      'Es el último día de la unidad: la siguiente empieza el día después.',
+    );
+  });
+});

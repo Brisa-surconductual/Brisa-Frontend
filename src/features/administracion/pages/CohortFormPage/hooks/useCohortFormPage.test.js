@@ -225,12 +225,12 @@ describe('Cronograma por cohorte', () => {
   const CATALOG = Object.freeze([
     Object.freeze({
       id: 's-libre', name: 'Cuatro semanas', status: 'ACTIVO', isBase: false, cohort: null,
-      templateStart: '2027-01-01', templateEnd: '2027-01-29',
+      templateStart: '2027-01-01', templateEnd: '2027-01-28',
     }),
     Object.freeze({ id: 's-base', name: 'Base Brisa', status: 'ACTIVO', isBase: true, cohort: null }),
     Object.freeze({ id: 's-ocupado', name: 'Ocupado', status: 'ACTIVO', isBase: false, cohort: OWNER }),
   ]);
-  const FORM = Object.freeze({ name: 'Nueva', startDate: '2027-03-01', endDate: '2027-03-29', scheduleId: 's-libre' });
+  const FORM = Object.freeze({ name: 'Nueva', startDate: '2027-03-01', endDate: '2027-03-28', scheduleId: 's-libre' });
 
   it('CA-F3-1: solo ofrece los libres y expone el base y los ocupados con su motivo', () => {
     const result = run({ source: makeSource() }, { [S.SCHEDULES]: CATALOG });
@@ -256,7 +256,7 @@ describe('Cronograma por cohorte', () => {
 
   it('expone la duración de la plantilla del cronograma elegido', () => {
     expect(run({ source: makeSource() }, { [S.FORM]: FORM, [S.SCHEDULES]: CATALOG }).scheduleDuration).toEqual({
-      scheduleName: 'Cuatro semanas', days: 28, expectedEndDate: '2027-03-29', matches: true,
+      scheduleName: 'Cuatro semanas', days: 28, expectedEndDate: '2027-03-28', matches: true,
     });
   });
 
