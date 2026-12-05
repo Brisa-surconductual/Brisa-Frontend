@@ -471,6 +471,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-75, RF-84 a RF-102 | Notificaciones | `notificaciones` (por crear) | Pendiente / mayormente backend |
 | RF-122 a RF-151 | Módulo administrativo | Pantallas en la feature dueña del dato | Parcial (cronograma y chat) |
+| RF-123 | Bitácora de auditoría administrativa (consulta) | `administracion` · `AuditLogPage` (`/app/administrativo/auditoria`), `AuditEntryCard`, `AuditActor` | Integrada con `GET /administrativo/auditoria`. Cambio 2026-11-30: actor visible (quién realizó cada acción); implementado con pruebas automatizadas (HTTP simulado), verificación manual contra el backend pendiente (ver nota) |
 | RF-132 | Vista agregada de la cohorte activa | `administracion` · `CohortAggregatePage` (`/app/administrativo/cohortes/:idCohorte/vista-agregada`) | Parcial: solo frontend con datos de demostración (ver nota) |
 | RF-133 | Vista agregada de progresión narrativa y gamificación | `administracion` · `CohortNarrativePage` (`/app/administrativo/cohortes/:idCohorte/vista-narrativa`) | Parcial: solo frontend con datos de demostración (ver nota) |
 | RF-134 | Vista agregada de efectividad de notificaciones | `administracion` · `CohortNotificationsPage` (`/app/administrativo/cohortes/:idCohorte/vista-notificaciones`) | Parcial: solo frontend con datos de demostración (ver nota) |
@@ -607,6 +608,14 @@ Nota RF-38 (trazabilidad administrativa de sesiones del chat; rama `feat/m03-rf3
   - **PWA:** sin `runtimeCaching`, solo precachea el app shell (C-PWA-2), y el backend responde `no-store`.
   - **Sin escritura ni descarga:** no hay edición, eliminación, reenvío, descarga ni exportación.
 - **Dependencia del código A7 (M08):**
+Nota RF-123, actor visible (rama `feat/administracion-actor-bitacora-rf123`; backend `feat/administrativo-actor-bitacora-rf123`).
+
+- **Contrato:** cada entrada de `GET /administrativo/auditoria` trae `actor`. Para el personal llega `{ rol: ADMINISTRATIVO | COORDINADOR_PSI, correo_electronico }`; para el estudiante, `{ rol: ESTUDIANTE, codigo_participante }`, sin correo. Llega `null` si el intento no tuvo identidad válida o si el usuario ya no existe.
+- **Interfaz:** `AuditActor` muestra «Realizado por:» (solo para lector de pantalla), el correo y el rol en texto («Administrativo», «Coordinación de psicología»). Del participante muestra su seudónimo y «Participante». Sin actor muestra «Sin identidad: intento sin sesión válida». También cubre al personal sin correo, al participante sin seudónimo y un rol no reconocido, que se muestra tal cual.
+- **Privacidad:** `services/auditEntry.js` agrega `actor` a la lista explícita de campos y descarta el correo de un estudiante aunque llegue. La IP, la sesión y el identificador del recurso siguen fuera.
+- **Acciones de todos los módulos (2026-12-01):** el backend registra toda escritura con sesión de cualquier módulo como `REGISTRO`, `MODIFICACION` o `ELIMINACION`, con la plantilla de la ruta como recurso. El frontend solo agrega sus etiquetas («Registro», «Modificación», «Eliminación») en `types/auditAction.js` y `AuditEntryCard`; la integración no cambia.
+- **Pendiente:** verificación manual contra el backend con ADMINISTRATIVO y COORDINADOR_PSI (acceso propio, intento denegado de un estudiante, 401 sin sesión), a 360 px y con teclado.
+
   - **Actualización (v0.13):** la ficha RF-128 ya está integrada con el backend (ver «Nota RF-142 y RF-128»). El código A7 sale del listado RF-142, se comprueba su pertenencia activa a la cohorte y lo confirma la respuesta del perfil (200 con el mismo `codigo_participante`, o 204).
   - `ParticipantSessionsLink` aparece en la ficha con un participante confirmado por la API real (perfil o sin perfil) y un código con formato `P-` y 8 hexadecimales. En la demostración no aparece: sus códigos `PART-XXXX` son ficticios.
   - Ya no existe la referencia opaca `seg-…`: la ruta de la ficha lleva el código del participante.
@@ -1007,3 +1016,5 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.13 | 2026-11-26 | RF-142 y RF-128: listado de seguimiento y ficha individual integrados con los endpoints reales; ruta de la ficha por código del participante, comprobación de pertenencia activa a la cohorte antes de pedir el perfil, demostración con las formas del contrato real, y RF-38 y RF-145 habilitados con el código confirmado por la API. |
 | v0.14 | 2026-11-26 | Cierre de RF-142: debounce de 300 ms, filtros, orden y página en la URL (canónica, con atrás y adelante), tabla accesible con columnas ordenables en pantallas anchas, prueba de contrato de la proyección y medición de rendimiento del frontend con 500 participantes y transporte simulado; se conserva la ruta contextual de la ficha. |
 | v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
+| v0.16 | 2026-11-30 | RF-123: actor visible en la bitácora. Fila en la matriz y «Nota RF-123, actor visible». |
+| v0.17 | 2026-12-01 | RF-123: etiquetas de las acciones generales `REGISTRO`, `MODIFICACION` y `ELIMINACION` registradas por el backend para cualquier módulo. |

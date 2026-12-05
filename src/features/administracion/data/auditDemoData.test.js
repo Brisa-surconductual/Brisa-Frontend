@@ -9,14 +9,16 @@ import {
 import { DEMO_AUDIT_RECORDS } from './auditDemoData.js';
 
 describe('Catálogos de auditoría (RF-123)', () => {
-  it('reconoce las acciones de RF-123 y el bloqueo de RF-148', () => {
-    expect(Object.values(AUDIT_ACTION)).toEqual([
-      'ACCESO_MODULO',
-      'CONSULTA_PARTICIPANTE',
-      'EXPORTACION_DATOS',
-      'CONFIGURACION_UMBRALES',
-      'INTENTO_ESCRITURA_BLOQUEADO',
-    ]);
+  it('es el espejo de accion_admin_enum del backend', () => {
+    expect(new Set(Object.values(AUDIT_ACTION))).toEqual(new Set([
+      'ACCESO_MODULO', 'CONSULTA_PARTICIPANTE', 'CONSULTA_AGREGADA', 'EXPORTACION_DATOS',
+      'CONFIGURACION_UMBRALES', 'CONFIGURACION_NOTIFICACIONES', 'GESTION_MENSAJES_NOTIFICACION',
+      'GESTION_CONTENIDO_NARRATIVO', 'GESTION_COHORTE', 'GESTION_PARTICIPANTE_COHORTE', 'GESTION_PAUSA',
+      'AUTORIZACION_TRANSICION', 'GESTION_PERMISO_INDIVIDUAL', 'GESTION_ALERTA', 'VALIDACION_MAPEO_NARRATIVO',
+      'DESCARGA_REPORTE', 'INTENTO_ACCESO_NO_AUTORIZADO', 'INTENTO_ESCRITURA_BLOQUEADO',
+      'INTENTO_EXTRACCION_RESTRINGIDA', 'REGISTRO', 'MODIFICACION', 'ELIMINACION',
+    ]));
+    expect(Object.values(AUDIT_ACTION)).toHaveLength(22);
     expect(Object.isFrozen(AUDIT_ACTION)).toBe(true);
   });
 
@@ -26,12 +28,17 @@ describe('Catálogos de auditoría (RF-123)', () => {
 });
 
 describe('Registros ficticios de auditoría', () => {
-  it('cubren las acciones conocidas, una no clasificada y los tres estados', () => {
+  it('usan acciones del catálogo, una no clasificada y los tres estados', () => {
     const actions = new Set(DEMO_AUDIT_RECORDS.map(({ action }) => action));
 
-    for (const action of Object.values(AUDIT_ACTION)) expect(actions.has(action)).toBe(true);
     expect([...actions].filter((action) => !Object.values(AUDIT_ACTION).includes(action))).toEqual(['ACCION_NO_DEFINIDA']);
     expect(new Set(DEMO_AUDIT_RECORDS.map(({ status }) => status))).toEqual(new Set(Object.values(AUDIT_STATUS)));
+  });
+
+  it('cubren personal, estudiante, rol no reconocido e intento sin identidad', () => {
+    const roles = DEMO_AUDIT_RECORDS.map(({ actor }) => actor?.role ?? null);
+
+    expect(new Set(roles)).toEqual(new Set(['ADMINISTRATIVO', 'COORDINADOR_PSI', 'ESTUDIANTE', 'ROL_NO_DEFINIDO', null]));
   });
 
   it('tienen marcas temporales distintas e identificadores únicos', () => {
@@ -41,7 +48,7 @@ describe('Registros ficticios de auditoría', () => {
 
   it('incluyen campos adicionales que la interfaz debe descartar', () => {
     const extra = DEMO_AUDIT_RECORDS.flatMap((record) =>
-      Object.keys(record).filter((key) => !['id', 'action', 'resource', 'timestamp', 'status'].includes(key)),
+      Object.keys(record).filter((key) => !['id', 'action', 'resource', 'timestamp', 'status', 'actor'].includes(key)),
     );
 
     expect(extra).toEqual(expect.arrayContaining(['ipAddress', 'userId', 'sessionId', 'resourceId', 'userEmail', 'requestBody', 'userAgent']));
