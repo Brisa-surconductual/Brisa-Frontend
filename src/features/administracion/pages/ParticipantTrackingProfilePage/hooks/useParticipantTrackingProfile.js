@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getCohort } from '../../../data/cohortSource.js';
 import { getParticipantTrackingProfile, getTrackingSourceMode } from '../../../data/trackingSource.js';
 import { CURRENT_FRESHNESS, freshnessBlockingStatus, interpretFreshness } from '../../../services/dataFreshness.js';
-import { PROFILE_STATUS, classifyProfileError } from '../../../services/trackingErrors.js';
+import { PROFILE_STATUS, classifyProfileError, toFailure } from '../../../services/trackingErrors.js';
 import { interpretProfileResponse } from '../../../services/trackingProfileResponse.js';
 import { PROFILE_OUTCOME, TRACKING_SOURCE_MODE } from '../../../types/participantTracking.js';
 
@@ -49,6 +49,8 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
   const [attempt, setAttempt] = useState(0);
   // RF-149: marca de modo degradado de la respuesta mostrada.
   const [freshness, setFreshness] = useState(CURRENT_FRESHNESS);
+  // Estado nuevo al final: las pruebas simulan `useState` por posición.
+  const [failure, setFailure] = useState(null);
   const headingRef = useRef(null);
 
   useEffect(() => {
@@ -79,6 +81,7 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
       setCode(null);
       setProfile(null);
       setFreshness(CURRENT_FRESHNESS);
+      setFailure(null);
 
       try {
         const response = await source.getProfile(cohortId, participantCode, { signal: controller.signal });
@@ -100,6 +103,7 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
         setCode(null);
         setProfile(null);
         setFreshness(CURRENT_FRESHNESS);
+        setFailure(toFailure(error));
         setStatus(classifyProfileError(error));
       }
 
@@ -120,6 +124,7 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
     profile,
     status,
     freshness,
+    failure,
     isLoading,
     isDemo: mode === TRACKING_SOURCE_MODE.DEMO,
     headingRef,

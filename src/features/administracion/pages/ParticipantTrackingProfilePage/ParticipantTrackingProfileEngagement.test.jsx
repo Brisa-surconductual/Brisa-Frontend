@@ -93,7 +93,7 @@ const between = (html, from, to) => {
   return start < 0 ? '' : html.slice(start, end < 0 ? undefined : end);
 };
 const narrativeOf = (html) => between(html, 'aria-labelledby="progresion-narrativa"', 'aria-labelledby="interaccion-notificaciones"');
-const notificationsOf = (html) => between(html, 'aria-labelledby="interaccion-notificaciones"');
+const notificationsOf = (html) => between(html, 'aria-labelledby="interaccion-notificaciones"', 'id="ficha-panel-alertas"');
 
 function render({ profile = {}, history = {}, narrative = {}, notifications = {} } = {}) {
   hooks.profile = { ...PROFILE_STATE, ...profile };
@@ -101,7 +101,7 @@ function render({ profile = {}, history = {}, narrative = {}, notifications = {}
   hooks.narrative = section(NARRATIVE, 'narrative', narrative);
   hooks.notifications = section(INTERACTION, 'interaction', notifications);
   return clean(renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001']}>
+    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001?pestana=alertas']}>
       <Routes>
         <Route path="/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante" element={<ParticipantTrackingProfilePage />} />
       </Routes>
@@ -118,9 +118,9 @@ afterEach(() => {
 });
 
 describe('Integración con la ficha', () => {
-  it('añade ambas secciones después del historial, conservando las de RF-128 y RF-129', () => {
+  it('añade ambas secciones al panel «Seguimiento»; el historial de RF-129 va en el panel «Alertas»', () => {
     const html = render();
-    const order = ['id="indicadores-principales"', 'id="alertas-activas"', 'id="historial-alertas"', 'id="progresion-narrativa"', 'id="interaccion-notificaciones"'];
+    const order = ['id="indicadores-principales"', 'id="alertas-activas"', 'id="progresion-narrativa"', 'id="interaccion-notificaciones"', 'id="historial-alertas"'];
 
     const positions = order.map((marker) => html.indexOf(marker));
     expect(positions.every((position) => position >= 0)).toBe(true);
@@ -310,8 +310,8 @@ describe('Solo lectura y privacidad', () => {
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
-    expect((html.match(/<button[\s\S]*?<\/button>/g) ?? []).map((button) => textOf(button).trim()))
-      .toEqual(['Exportar CSV del historial de seguimiento']);
+    const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
+    expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(textOf(html)).not.toMatch(/Editar|Eliminar|Desbloquear|Reenviar|Enviar notificación|Cambiar fase|Avanzar|Marcar/);
   });

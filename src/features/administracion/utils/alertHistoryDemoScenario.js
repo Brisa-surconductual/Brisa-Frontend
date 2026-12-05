@@ -7,13 +7,12 @@
  *
  * - historial (predeterminado): resultado según los datos ficticios;
  * - carga: la consulta no termina;
- * - error: la consulta falla (equivale al 500 de RF-129);
- * - denegado: la fuente responde DENEGADO e incluye alertas, para
- *   comprobar que no se muestran (simulado, no es seguridad real);
+ * - error: la consulta falla (500 de RF-129);
+ * - denegado: 403 SIN_PERMISO_INDIVIDUAL con su mensaje (simulado, no es
+ *   seguridad real);
  * - vacio: sin alertas registradas (204 de RF-129);
  * - inexistente: la referencia no existe (404 de RF-129);
- * - otro-participante: una alerta pertenece a otro participante (409);
- * - otra-cohorte: la respuesta declara otra cohorte;
+ * - otro-participante y otra-cohorte: 409 INCONSISTENCIA_PARTICIPANTE;
  * - no-disponible: M05 no disponible (503 de RF-129);
  * - desfase: el historial trae una alerta activa que el resumen de la
  *   ficha no tiene, para comprobar el aviso de diferencia;

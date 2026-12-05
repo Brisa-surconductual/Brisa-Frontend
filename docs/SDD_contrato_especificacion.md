@@ -482,7 +482,8 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-141 | Evolución temporal de indicadores por unidad del cronograma | `administracion` · `CohortEvolutionPage` (`/app/administrativo/cohortes/:idCohorte/evolucion`) | Integrada con el backend. Proveedor M05 y filtros RF-135 pendientes (ver nota). |
 | RF-144 | Exportación CSV de indicadores agregados de la cohorte activa | `administracion` · `CohortExportButton` en `CohortDetailPage` | Integrado con el endpoint de RF-144 (ver nota) |
 | RF-142 | Listado de participantes de una cohorte con sus indicadores | `administracion` · `ParticipantTrackingPage` (`/app/administrativo/cohortes/:idCohorte/seguimiento`) | Integrado con el endpoint real y probado con HTTP simulado; tabla ordenable, consulta en la URL y debounce de 300 ms (v0.14). Pendiente: rendimiento HTTP y de extremo a extremo; M05 todavía simulado en el backend (ver notas) |
-| RF-128 | Ficha individual de seguimiento de un participante | `administracion` · `ParticipantTrackingProfilePage` (`/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante`) | Integrada con el endpoint real y probada con HTTP simulado; secciones RF-129 a RF-131 y M04 solo en demostración (ver nota) |
+| RF-128 | Ficha individual de seguimiento de un participante | `administracion` · `ParticipantTrackingProfilePage` (`/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante`) | Integrada con el endpoint real y probada con HTTP simulado. Cambio 2026-11-30: pestañas «Seguimiento» y «Alertas» y errores con el `mensaje` del backend; RF-130, RF-131 y M04 siguen solo en demostración (ver «Nota RF-128 y RF-129, pestañas»). Prueba manual pendiente |
+| RF-129 | Historial de alertas de un participante | `administracion` · pestaña «Alertas» de `ParticipantTrackingProfilePage` (`?pestana=alertas`), `AlertHistorySection` | Integrado con el endpoint real y probado con HTTP simulado; solo lectura, paginado de 20 (ver «Nota RF-128 y RF-129, pestañas»). Prueba manual pendiente |
 | RF-145 | Exportación CSV individual del historial cuantitativo de un participante | `administracion` · `ParticipantExportButton` y `ParticipantExportDialog` en `ParticipantTrackingProfilePage` | Implementada contra el endpoint real y probada con HTTP simulado; deshabilitada hasta que la ficha (RF-128) tenga una fuente real con el seudónimo A7 (ver nota) |
 | RF-146 | Bandeja de alertas pendientes por cohorte | `administracion` · `PendingAlertsPage` (`/app/administrativo/cohortes/:idCohorte/alertas/pendientes`) | Integrada con el endpoint real, probada con HTTP simulado; M05 todavía simulado en el backend (ver nota) |
 | RF-147 | Marcar alerta como atendida (irreversible, con motivo) | `administracion` · `AttendAlertDialog` en `PendingAlertsPage` | Integrada con el endpoint real, probada con HTTP simulado; prueba contra backend de integración pendiente (ver nota) |
@@ -905,6 +906,23 @@ Nota de cierre RF-142 (v0.14; rama `feat/m08-etapa4-juan`, sobre `bfe5efb`). Aud
   - Más las pruebas de contrato y de rendimiento.
 - **Pendiente:** las mediciones HTTP y de extremo a extremo y la auditoría real (Samuel, entorno de integración); la revisión visual en navegador de la tabla (1024 a 1440 px) y de las tarjetas (360 a 1023 px), en claro y oscuro.
 
+Nota RF-128 y RF-129, pestañas (M08; INT-M08-342, rama `feat/m08-342-ficha-pestanas-alertas`). Contrato: `Brisa-Backend/docs/CONTRATO_RF128_RF129_SEGUIMIENTO_INDIVIDUAL.md` v1.0. Sustituye a las fichas `docs/specs/M08/RF-128.md` y `RF-129.md`, que no se conservan (C-DOC-3).
+
+- **RF-128 · ficha:** la cabecera queda fuera de las pestañas; «Seguimiento» conserva indicadores, alertas activas y fecha de actualización. Solo lectura.
+  - 403 `SIN_PERMISO_INDIVIDUAL`: `mensaje` del backend y «Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.», sin enlace (A-088). 403 sin `codigo`: «Sin permiso» genérico. 401: `/login`.
+  - 409, 404, `OUTSIDE_COHORT`, `COHORT_NOT_FOUND` e `INVALID_CODE`: solo el aviso, sin pestañas.
+  - 503, 500 y datos desactualizados sin fecha: aviso con «Reintentar» y las pestañas visibles.
+- **RF-129 · `GET /admin/participantes/{codigo_participante}/alertas?offset&limit`:** 200 con `{ modo_consulta: 'SOLO_LECTURA', total, offset, limit, items: [{ id_alerta, tipo_alerta, fuente_alerta, fecha_generacion, estado_resolucion, fecha_resolucion }] }`; 204 sin alertas; errores como en RF-128. `limit` 20 por omisión (máx. 100).
+  - `?pestana=alertas` abre la pestaña; un valor ausente o desconocido abre «Seguimiento».
+  - El historial solo se consulta si «Alertas» se abrió y el perfil está confirmado (`READY` o `NO_PROFILE`); si no, aviso neutro «El historial se consulta cuando la ficha esté disponible», sin petición.
+  - Orden de la más reciente a la más antigua por `fecha_generacion` (sin fecha, al final). El orden del backend solo vale dentro de cada página.
+  - Seis estados con etiqueta (`ACTIVA`, `PENDIENTE`, `EN_REVISION`, `RESUELTA`, `DESCARTADA`, `ATENDIDA`; A-089); uno desconocido muestra «Estado no reconocido». `ATENDIDA` sin fecha de resolución: «No registrada».
+  - Paginación de 20 con `TrackingPagination`, solo si `total > limit`. Un 204 con `offset > 0` vuelve una vez a la página 1.
+  - Respuesta mal formada (`modo_consulta` distinto de `SOLO_LECTURA`, `items` no arreglo, elemento sin campos obligatorios): sin registros.
+  - 204: «Sin alertas registradas» · «El participante no cuenta con alertas registradas.»
+- **Fuera de alcance:** motivo de consulta (A-074), pantalla de solicitud de permiso, marcar alertas como atendidas desde la ficha (RF-147 vive en la bandeja), RF-130, RF-131 y ubicación temporal.
+- **Pendiente:** prueba manual contra el backend real.
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
@@ -924,6 +942,8 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 | A-085 | RF-124 | El orden del recorrido pedía crear la cohorte antes de activar el cronograma, pero RF-124 exige un cronograma activo para crear la cohorte (`CRONOGRAMA_NO_ACTIVO`). En el recorrido se activó primero el cronograma. ¿Se mantiene la regla? | Samuel | Abierta | 2026-12-05 |
 | A-086 | RF-24 | Según R5 de RF-24, un contenido que no está programado en el cronograma del estudiante no bloquea el nodo. En el recorrido, un estudiante en el cronograma base pudo ver el nodo ligado a un contenido del piloto. Con cronogramas por cohorte, ¿los árboles deben ligarse solo a contenidos del cronograma de la cohorte, o R5 debe bloquear? | Samuel | Abierta | 2026-12-05 |
 | A-087 | RF-09 a RF-20 | Con la fecha de fin inclusiva, un cronograma activo creado antes del cambio con más de un día libre entre unidades sigue funcionando: la regla solo actúa al activar, editar o borrar. ¿Se revisan los cronogramas activos con huecos y se corrigen a mano? | Samuel | Abierta | 2026-12-05 |
+| A-088 | RF-128, RF-129 (HU-13) | Con 403 `SIN_PERMISO_INDIVIDUAL` la ficha indica «Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.», pero no existe una pantalla ni un flujo de solicitud (HU-13). ¿Cómo se solicita el permiso y a dónde debe llevar el enlace? **Decisión provisional del frontend (2026-11-30), mientras no haya respuesta:** texto sin enlace. Se retira cuando exista el flujo. No bloquea. | Samuel (@SamuelPR21) | Abierta | 2026-11-30 |
+| A-089 | RF-129 | RF-129 enumera cuatro estados de resolución (`ACTIVA`, `EN_REVISION`, `RESUELTA`, `DESCARTADA`), pero el backend devuelve seis: agrega `PENDIENTE` y `ATENDIDA` (este último viene de la gestión de la bandeja, RF-147). ¿Se aceptan esos dos estados o el RF debe actualizarse? **Decisión provisional del frontend (2026-11-30), mientras no haya respuesta:** se muestran los seis con etiqueta y uno desconocido como «Estado no reconocido». No bloquea. | Samuel (@SamuelPR21) | Abierta | 2026-11-30 |
 
 ---
 
@@ -1050,3 +1070,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
 | v0.16 | 2026-11-30 | RF-123: actor visible en la bitácora. Fila en la matriz y «Nota RF-123, actor visible». |
 | v0.17 | 2026-12-01 | RF-123: etiquetas de las acciones generales `REGISTRO`, `MODIFICACION` y `ELIMINACION` registradas por el backend para cualquier módulo. |
+| v0.18 | 2026-12-05 | RF-128 y RF-129: pestañas «Seguimiento» y «Alertas» en la ficha, historial de alertas integrado con el endpoint real y errores con el `mensaje` del backend. Fila de RF-129, «Nota RF-128 y RF-129, pestañas» y aclaraciones A-088 y A-089 (antes A-081 y A-082 en `ACLARACIONES.md`, renumeradas porque esos números ya estaban en uso). |

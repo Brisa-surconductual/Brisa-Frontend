@@ -73,11 +73,11 @@ const clean = (html) => html.replaceAll('<!-- -->', '');
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const sectionOf = (html) => html.slice(html.indexOf('aria-labelledby="historial-alertas"'));
 
-function render(profile = {}, history = {}) {
+function render(profile = {}, history = {}, search = '?pestana=alertas') {
   hooks.profile = { ...PROFILE_STATE, ...profile };
   hooks.history = { ...HISTORY_STATE, ...history };
   return clean(renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001']}>
+    <MemoryRouter initialEntries={[`/app/administrativo/cohortes/c-1/seguimiento/PART-0001${search}`]}>
       <Routes>
         <Route path="/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante" element={<ParticipantTrackingProfilePage />} />
       </Routes>
@@ -103,7 +103,7 @@ describe('Integración con la ficha (RF-128)', () => {
   it('consulta el historial de la misma cohorte y referencia, con el resumen para compararlo', () => {
     render();
 
-    expect(hooks.historyArgs).toEqual({ cohortId: 'c-1', reference: 'PART-0001', enabled: true, activeAlerts: ACTIVE });
+    expect(hooks.historyArgs).toEqual({ cohortId: 'c-1', code: 'PART-0001', enabled: true, activeAlerts: ACTIVE });
   });
 
   it('diferencia el resumen de activas del historial: este incluye resueltas, descartadas y en revisión', () => {
@@ -134,7 +134,6 @@ describe('Integración con la ficha (RF-128)', () => {
     ['inexistente', { status: PROFILE_STATUS.NOT_FOUND, profile: null, code: null }],
     ['fuera de la cohorte', { status: PROFILE_STATUS.OUTSIDE_COHORT, profile: null, code: null }],
     ['inconsistente', { status: PROFILE_STATUS.INCONSISTENT, profile: null, code: null }],
-    ['en la API real (secciones aún no integradas)', { isDemo: false }],
   ])('ficha %s: no consulta el historial ni deja ningún registro visible', (_, profile) => {
     const html = render(profile);
 
@@ -143,11 +142,166 @@ describe('Integración con la ficha (RF-128)', () => {
   });
 });
 
+describe('Pestañas y consulta diferida (RF-129)', () => {
+  it('sin ?pestana=alertas no consulta el historial, aunque la ficha esté confirmada', () => {
+    const html = render({}, {}, '');
+
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(html).toContain('role="tablist"');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it('con ?pestana=alertas consulta el historial con la ficha confirmada', () => {
+    render({}, {}, '?pestana=alertas');
+
+    expect(hooks.historyArgs.enabled).toBe(true);
+  });
+
+  it('un valor desconocido de ?pestana= abre «Seguimiento» y no consulta', () => {
+    const html = render({}, {}, '?pestana=otra');
+
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(html).toMatch(/id="ficha-pestana-seguimiento"[^>]*aria-selected="true"|aria-selected="true"[^>]*id="ficha-pestana-seguimiento"/);
+  });
+
+  it('con «Alertas» abierta el panel de seguimiento queda montado y oculto, y viceversa', () => {
+    const alerts = render({}, {}, '?pestana=alertas');
+    const tracking = render({}, {}, '');
+
+    expect(alerts).toMatch(/id="ficha-panel-seguimiento"[^>]*hidden|hidden[^>]*id="ficha-panel-seguimiento"/);
+    expect(alerts).not.toMatch(/id="ficha-panel-alertas"[^>]*hidden/);
+    expect(tracking).toMatch(/id="ficha-panel-alertas"[^>]*hidden|hidden[^>]*id="ficha-panel-alertas"/);
+    expect(tracking).toContain('id="alertas-activas"');
+  });
+
+  it('en la API real también consulta el historial con la ficha confirmada', () => {
+    render({ isDemo: false });
+
+    expect(hooks.historyArgs.enabled).toBe(true);
+  });
+
+  it.each([
+    ['503', PROFILE_STATUS.UNAVAILABLE],
+    ['500', PROFILE_STATUS.ERROR],
+    ['desactualizada sin fecha', PROFILE_STATUS.STALE_UNDATED],
+  ])('ficha %s: hay pestañas, pero «Alertas» no consulta y explica por qué (D5)', (_, status) => {
+    const html = render({ status, profile: null, code: null });
+
+    expect(html).toContain('role="tablist"');
+    expect(hooks.historyArgs.enabled).toBe(false);
+    expect(textOf(html)).toContain('El historial se consulta cuando la ficha esté disponible.');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it.each([
+    ['403', PROFILE_STATUS.DENIED],
+    ['404', PROFILE_STATUS.NOT_FOUND],
+    ['409', PROFILE_STATUS.INCONSISTENT],
+    ['fuera de cohorte', PROFILE_STATUS.OUTSIDE_COHORT],
+    ['cohorte inexistente', PROFILE_STATUS.COHORT_NOT_FOUND],
+    ['código inválido', PROFILE_STATUS.INVALID_CODE],
+  ])('ficha %s: solo el aviso, sin pestañas', (_, status) => {
+    const html = render({ status, profile: null, code: null });
+
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('role="tabpanel"');
+    expect(hooks.historyArgs.enabled).toBe(false);
+  });
+
+  it('el historial pagina por el hook: controles solo si hay más de una página', () => {
+    const page = { total: 45, offset: 0, limit: 20, count: 5 };
+    const many = render({}, { page, goTo: () => {} });
+    const one = render({}, { page: { total: 5, offset: 0, limit: 20, count: 5 } });
+
+    expect(many).toContain('aria-label="Paginación del historial de alertas"');
+    expect(textOf(many)).toMatch(/1–5 de 45 alertas · página 1 de 3/);
+    expect(one).not.toContain('Paginación del historial de alertas');
+  });
+
+  it('el texto indica el orden de la más reciente a la más antigua', () => {
+    expect(textOf(render())).toContain('de la más reciente a la más antigua');
+  });
+});
+
+describe('Estados con el mensaje del backend (ADR-0004)', () => {
+  const HINT = 'Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.';
+  const failure = (status, codigo, mensaje) => ({ status, codigo, mensaje });
+  const noProfile = { profile: null, code: null };
+
+  it.each([
+    ['503', PROFILE_STATUS.UNAVAILABLE, failure(503, 'M05_NO_DISPONIBLE', 'Texto 503 del backend.')],
+    ['500', PROFILE_STATUS.ERROR, failure(500, 'ERROR_CONSULTA_SEGUIMIENTO', 'Texto 500 del backend.')],
+    ['409', PROFILE_STATUS.INCONSISTENT, failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409 del backend.')],
+    ['404', PROFILE_STATUS.NOT_FOUND, failure(404, 'PARTICIPANTE_NO_ENCONTRADO', 'Texto 404 del backend.')],
+  ])('ficha %s: muestra el mensaje del backend y no el local', (_, status, failureOfProfile) => {
+    const html = render({ status, ...noProfile, failure: failureOfProfile });
+
+    expect(textOf(html)).toContain(failureOfProfile.mensaje);
+  });
+
+  it('ficha sin mensaje: usa el texto local', () => {
+    const html = render({ status: PROFILE_STATUS.ERROR, ...noProfile, failure: failure(500, null, null) });
+
+    expect(textOf(html)).toContain('No fue posible cargar el perfil de seguimiento individual.');
+  });
+
+  it('403 SIN_PERMISO_INDIVIDUAL: «Sin permiso», mensaje del backend y la línea de solicitud, sin enlace', () => {
+    const html = render({ status: PROFILE_STATUS.DENIED, ...noProfile, failure: failure(403, 'SIN_PERMISO_INDIVIDUAL', 'Texto 403 del backend.') });
+
+    expect(textOf(html)).toMatch(/Sin permiso/);
+    expect(textOf(html)).toContain('Texto 403 del backend.');
+    expect(textOf(html)).toContain(HINT);
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
+
+  it('403 sin codigo (rol): «Sin permiso» genérico, sin la línea de solicitud', () => {
+    const html = render({ status: PROFILE_STATUS.DENIED, ...noProfile, failure: failure(403, null, null) });
+
+    expect(textOf(html)).toMatch(/Sin permiso/);
+    expect(textOf(html)).not.toContain(HINT);
+  });
+
+  it('409 de la ficha: solo el aviso, sin pestañas ni historial', () => {
+    const html = render({ status: PROFILE_STATUS.INCONSISTENT, ...noProfile, failure: failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409.') });
+
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain('id="historial-alertas"');
+  });
+
+  it.each([
+    ['503', ALERT_HISTORY_STATUS.UNAVAILABLE, failure(503, 'M05_NO_DISPONIBLE', 'Texto 503 del historial.'), true],
+    ['500', ALERT_HISTORY_STATUS.ERROR, failure(500, 'ERROR_CONSULTA_SEGUIMIENTO', 'Texto 500 del historial.'), true],
+    ['409', ALERT_HISTORY_STATUS.INCONSISTENT, failure(409, 'INCONSISTENCIA_PARTICIPANTE', 'Texto 409 del historial.'), true],
+    ['404', ALERT_HISTORY_STATUS.NOT_FOUND, failure(404, 'PARTICIPANTE_NO_ENCONTRADO', 'Texto 404 del historial.'), false],
+  ])('historial %s: mensaje del backend en el panel, sin registros', (_, status, historyFailure, retry) => {
+    const html = render({}, { status, alerts: null, failure: historyFailure });
+
+    expect(textOf(sectionOf(html))).toContain(historyFailure.mensaje);
+    expect(sectionOf(html)).not.toContain('<li');
+    expect(sectionOf(html).includes('Reintentar historial')).toBe(retry);
+  });
+
+  it('historial 403 SIN_PERMISO_INDIVIDUAL: mensaje y línea de solicitud en el panel', () => {
+    const html = render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null, failure: failure(403, 'SIN_PERMISO_INDIVIDUAL', 'Texto 403 del historial.') });
+
+    expect(textOf(sectionOf(html))).toContain('Texto 403 del historial.');
+    expect(textOf(sectionOf(html))).toContain(HINT);
+  });
+
+  it('historial 403 sin codigo: «Sin permiso» genérico, sin la línea', () => {
+    const html = render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null, failure: failure(403, null, null) });
+
+    expect(textOf(sectionOf(html))).toContain('Sin permiso');
+    expect(textOf(sectionOf(html))).not.toContain(HINT);
+  });
+});
+
 describe('Estados de la sección', () => {
   it('cargando: aviso accesible sin registros, y los indicadores siguen visibles', () => {
     const html = render({}, { isLoading: true, status: null, alerts: null });
 
-    expect(sectionOf(html)).toMatch(/aria-busy="true"[\s\S]*role="status"[^>]*>Cargando el historial de alertas/);
+    expect(sectionOf(html)).toContain('aria-busy="true"');
+    expect(sectionOf(html)).toMatch(/role="status"[^>]*>Cargando el historial de alertas/);
     expect(sectionOf(html)).not.toMatch(/<li\b/);
     expect(html).toContain('id="indicadores-principales"');
   });
@@ -196,8 +350,8 @@ describe('Estados de la sección', () => {
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
-    expect((html.match(/<button[\s\S]*?<\/button>/g) ?? []).map((button) => textOf(button).trim()))
-      .toEqual(['Exportar CSV del historial de seguimiento']);
+    const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
+    expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(textOf(html)).not.toMatch(/Marcar como atendida|Atender|Resolver|Descartar\b|Eliminar|Editar|Reabrir/);
   });

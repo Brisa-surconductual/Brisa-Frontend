@@ -35,6 +35,7 @@ const PROFILE = 3;
 const STATUS = 4;
 const LOADING = 5;
 const ATTEMPT = 6;
+const FAILURE = 8;
 const FOCUS_EFFECT = 0;
 const COHORT_EFFECT = 1;
 const PROFILE_EFFECT = 2;
@@ -106,6 +107,14 @@ describe('useParticipantTrackingProfile (RF-128, contrato real)', () => {
       updatedAt: '2026-11-22T05:00:00Z',
     });
     expect(JSON.stringify(lastValue(PROFILE))).not.toContain('@');
+  });
+
+  it('un error conserva status, codigo y mensaje del backend; un éxito, ninguno', async () => {
+    await loadWith(source({ getProfile: vi.fn().mockRejectedValue(http(403, 'SIN_PERMISO_INDIVIDUAL')) }));
+    expect(lastValue(FAILURE)).toEqual({ status: 403, codigo: 'SIN_PERMISO_INDIVIDUAL', mensaje: 'Mensaje.' });
+
+    await loadWith(source());
+    expect(lastValue(FAILURE)).toBeNull();
   });
 
   it('204 sin perfil: conserva el código pedido, sin indicadores', async () => {

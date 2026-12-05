@@ -1,4 +1,5 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -31,12 +32,15 @@ import { NotificationInteractionSection } from '../../components/NotificationInt
 import { ParticipantExportButton } from '../../components/ParticipantExportButton/index.js';
 import { ParticipantSessionsLink } from '../../components/ParticipantSessionsLink/index.js';
 import { ProfileIndicator } from '../../components/ProfileIndicator/index.js';
+import { ProfileTabs, panelId, tabId } from '../../components/ProfileTabs/index.js';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice/index.js';
 import { SectionErrorBoundary } from '../../components/SectionErrorBoundary/index.js';
 import { StaleBadge, StaleDataNotice } from '../../components/StaleDataNotice/index.js';
 import { TemporalLocationSection } from '../../components/TemporalLocationSection/index.js';
 import { isStale } from '../../services/dataFreshness.js';
 import { allowsDependentSections } from '../../services/profileSectionGate.js';
+import { PERMISSION_REQUEST_HINT, errorMessage, isIndividualPermissionDenial } from '../../services/trackingErrors.js';
+import { PROFILE_TAB } from '../../types/participantTracking.js';
 import { getCohortTrackingPath, getParticipantTrackingPath } from '../../utils/cohortRoutes.js';
 import { formatAuditTimestamp } from '../../utils/formatAuditTimestamp.js';
 import { adherenceLabel, progressLevelLabel } from '../../utils/trackingLabels.js';
@@ -85,7 +89,7 @@ const STATUS_NOTICE = Object.freeze({
     message: 'No existe perfil de seguimiento disponible para el participante consultado.',
   }),
   [PROFILE_STATUS.DENIED]: Object.freeze({
-    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Acceso denegado',
+    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Sin permiso',
     message: 'No tiene permisos para consultar perfiles de seguimiento individuales.',
   }),
   [PROFILE_STATUS.INVALID_CODE]: Object.freeze({
@@ -143,8 +147,13 @@ export function ParticipantTrackingProfilePage() {
   );
 }
 
+const TABS = Object.freeze([
+  Object.freeze({ key: PROFILE_TAB.TRACKING, label: 'Seguimiento' }),
+  Object.freeze({ key: PROFILE_TAB.ALERTS, label: 'Alertas' }),
+]);
+
 function ParticipantTrackingProfile({ cohortId, participantCode }) {
-  const { cohort, code, profile, status, freshness, isLoading, isDemo, headingRef, retry } =
+  const { cohort, code, profile, status, freshness, failure, isLoading, isDemo, headingRef, retry } =
     useParticipantTrackingProfile({ cohortId, participantCode });
 
   const cohortName = cohort?.name?.trim();
@@ -164,10 +173,31 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
   const sectionsEnabled = isDemo && allowsDependentSections({ status, isLoading });
   const sectionsPending = !isDemo && participantConfirmed;
   const reference = participantCode;
+
+  // Pestañas: `?pestana=alertas` abre «Alertas»; cualquier otro valor, «Seguimiento».
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('pestana') === PROFILE_TAB.ALERTS ? PROFILE_TAB.ALERTS : PROFILE_TAB.TRACKING;
+  // Con la ficha en 503, 500 o desactualizada sin fecha también hay pestañas;
+  // con problemas de acceso o de identidad, solo el aviso.
+  const showTabs = allowsDependentSections({ status, isLoading });
+  // Consulta diferida: el historial se pide solo si «Alertas» se abrió alguna
+  // vez y la ficha confirmó al participante.
+  const [alertsOpened, setAlertsOpened] = useState(activeTab === PROFILE_TAB.ALERTS);
+  const historyEnabled = participantConfirmed && (alertsOpened || activeTab === PROFILE_TAB.ALERTS);
+
+  function selectTab(key) {
+    if (key === PROFILE_TAB.ALERTS) setAlertsOpened(true);
+
+    const next = new URLSearchParams(searchParams);
+    if (key === PROFILE_TAB.ALERTS) next.set('pestana', key);
+    else next.delete('pestana');
+    setSearchParams(next, { replace: true });
+  }
+
   const history = useAlertHistory({
     cohortId,
-    reference,
-    enabled: sectionsEnabled,
+    code: reference,
+    enabled: historyEnabled,
     activeAlerts: showProfile ? profile.activeAlerts : null,
   });
   // Cada sección con su propia autorización explícita.
@@ -271,7 +301,11 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
             ) : null
           }
         >
-          {notice.message}
+          {/* ADR-0004: el texto del backend; el local solo si no llegó. */}
+          {errorMessage(failure) ?? notice.message}
+          {status === PROFILE_STATUS.DENIED && isIndividualPermissionDenial(failure) && (
+            <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
+          )}
           {status === PROFILE_STATUS.DENIED && isDemo &&
             ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>
@@ -279,129 +313,159 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
 
       {profileStale && <StaleDataNotice moduleLabel="seguimiento" lastAvailableAt={freshness.lastAvailableAt} />}
 
-      {showProfile && (
-        <>
-          <section aria-labelledby="indicadores-principales" className="flex flex-col gap-[var(--space-4)]">
-            <div className="flex flex-wrap items-baseline justify-between gap-[var(--space-2)]">
-              <h2 id="indicadores-principales" className="m-0 inline-flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
-                Indicadores principales
+      {showTabs && <ProfileTabs tabs={TABS} activeKey={activeTab} onSelect={selectTab} />}
+
+      <div
+        role={showTabs ? 'tabpanel' : undefined}
+        tabIndex={showTabs ? 0 : undefined}
+        id={showTabs ? panelId(PROFILE_TAB.TRACKING) : undefined}
+        aria-labelledby={showTabs ? tabId(PROFILE_TAB.TRACKING) : undefined}
+        hidden={showTabs && activeTab !== PROFILE_TAB.TRACKING}
+        className="flex flex-col gap-[var(--space-6)]"
+      >
+        {showProfile && (
+          <>
+            <section aria-labelledby="indicadores-principales" className="flex flex-col gap-[var(--space-4)]">
+              <div className="flex flex-wrap items-baseline justify-between gap-[var(--space-2)]">
+                <h2 id="indicadores-principales" className="m-0 inline-flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
+                  Indicadores principales
+                  {profileStale && <StaleBadge />}
+                </h2>
+                <p className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--text-muted)]">
+                  <CalendarClock size={16} strokeWidth={1.8} aria-hidden="true" />
+                  {updatedLabel ? (
+                    <span>
+                      Actualizado el <time dateTime={profile.updatedAt}>{updatedLabel}</time>
+                      <span className="sr-only"> (hora de Colombia)</span>
+                    </span>
+                  ) : (
+                    <span>Fecha de actualización no disponible</span>
+                  )}
+                </p>
+              </div>
+
+              <dl className="m-0 grid grid-cols-1 gap-[var(--space-4)] md:grid-cols-3">
+                <ProfileIndicator
+                  icon={Gauge}
+                  label="Nivel de progreso"
+                  value={profile.progressLevel === null ? null : progressLevelLabel(profile.progressLevel)}
+                  detail={unitsLabel(profile.completedUnits)}
+                  description="Categoría reportada por el módulo de seguimiento."
+                />
+                <ProfileIndicator
+                  icon={Activity}
+                  label="Tasa de adherencia"
+                  value={profile.adherence === null ? null : adherenceLabel(profile.adherence)}
+                  detail={daysLabel(profile.daysWithRecord)}
+                  description="Reportada por el módulo de seguimiento."
+                />
+                <div className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-[var(--space-5)] shadow-[var(--shadow-sm)]">
+                  <dt className="inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--text-secondary)]">
+                    <ChartLine size={18} strokeWidth={1.8} className="shrink-0 text-[var(--brand-600)]" aria-hidden="true" />
+                    Tendencia de consumo
+                  </dt>
+                  <dd className="m-0">
+                    <ConsumptionTrendBadge trend={profile.trend} />
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section aria-labelledby="alertas-activas" className="flex flex-col gap-[var(--space-3)]">
+              <h2 id="alertas-activas" className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
+                <BellRing size={20} strokeWidth={1.8} aria-hidden="true" />
+                Alertas activas
+                {Array.isArray(profile.activeAlerts) && (
+                  <span className="text-[length:var(--font-size-sm)] font-semibold text-[var(--text-muted)]">
+                    ({profile.activeAlerts.length})
+                  </span>
+                )}
                 {profileStale && <StaleBadge />}
               </h2>
-              <p className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--text-muted)]">
-                <CalendarClock size={16} strokeWidth={1.8} aria-hidden="true" />
-                {updatedLabel ? (
-                  <span>
-                    Actualizado el <time dateTime={profile.updatedAt}>{updatedLabel}</time>
-                    <span className="sr-only"> (hora de Colombia)</span>
-                  </span>
-                ) : (
-                  <span>Fecha de actualización no disponible</span>
-                )}
-              </p>
-            </div>
+              <ActiveAlertList alerts={profile.activeAlerts} />
+            </section>
+          </>
+        )}
 
-            <dl className="m-0 grid grid-cols-1 gap-[var(--space-4)] md:grid-cols-3">
-              <ProfileIndicator
-                icon={Gauge}
-                label="Nivel de progreso"
-                value={profile.progressLevel === null ? null : progressLevelLabel(profile.progressLevel)}
-                detail={unitsLabel(profile.completedUnits)}
-                description="Categoría reportada por el módulo de seguimiento."
+        {sectionsPending && (
+          <CohortNotice tone="info" icon={Hourglass} title="Otras secciones aún no disponibles" role="note">
+            La progresión narrativa, la interacción con notificaciones y la
+            ubicación temporal todavía no están disponibles en esta ficha.
+          </CohortNotice>
+        )}
+
+        {sectionsEnabled && (
+          <SectionErrorBoundary label="Progresión narrativa">
+            <NarrativeProgressSection
+              narrative={narrative.narrative}
+              status={narrative.status}
+              freshness={narrative.freshness}
+              isLoading={narrative.isLoading}
+              isDemo={isDemo}
+              retry={narrative.retry}
+            />
+          </SectionErrorBoundary>
+        )}
+
+        {sectionsEnabled && (
+          <SectionErrorBoundary label="Interacción con notificaciones">
+            <NotificationInteractionSection
+              interaction={notifications.interaction}
+              status={notifications.status}
+              freshness={notifications.freshness}
+              isLoading={notifications.isLoading}
+              isDemo={isDemo}
+              retry={notifications.retry}
+            />
+          </SectionErrorBoundary>
+        )}
+
+        {sectionsEnabled && (
+          <SectionErrorBoundary label="Ubicación temporal en el programa">
+            <TemporalLocationSection
+              temporal={temporal.temporal}
+              status={temporal.status}
+              freshness={temporal.freshness}
+              isLoading={temporal.isLoading}
+              isDemo={isDemo}
+              retry={temporal.retry}
+            />
+          </SectionErrorBoundary>
+        )}
+      </div>
+
+      {showTabs && (
+        <div
+          role="tabpanel"
+          tabIndex={0}
+          id={panelId(PROFILE_TAB.ALERTS)}
+          aria-labelledby={tabId(PROFILE_TAB.ALERTS)}
+          hidden={activeTab !== PROFILE_TAB.ALERTS}
+          className="flex flex-col gap-[var(--space-6)]"
+        >
+          {historyEnabled && (
+            <SectionErrorBoundary label="Historial de alertas">
+              <AlertHistorySection
+                alerts={history.alerts}
+                status={history.status}
+                freshness={history.freshness}
+                isLoading={history.isLoading}
+                hasSummaryMismatch={history.hasSummaryMismatch}
+                isDemo={isDemo}
+                retry={history.retry}
+                failure={history.failure}
+                page={history.page}
+                goTo={history.goTo}
               />
-              <ProfileIndicator
-                icon={Activity}
-                label="Tasa de adherencia"
-                value={profile.adherence === null ? null : adherenceLabel(profile.adherence)}
-                detail={daysLabel(profile.daysWithRecord)}
-                description="Reportada por el módulo de seguimiento."
-              />
-              <div className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-[var(--space-5)] shadow-[var(--shadow-sm)]">
-                <dt className="inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--text-secondary)]">
-                  <ChartLine size={18} strokeWidth={1.8} className="shrink-0 text-[var(--brand-600)]" aria-hidden="true" />
-                  Tendencia de consumo
-                </dt>
-                <dd className="m-0">
-                  <ConsumptionTrendBadge trend={profile.trend} />
-                </dd>
-              </div>
-            </dl>
-          </section>
+            </SectionErrorBoundary>
+          )}
 
-          <section aria-labelledby="alertas-activas" className="flex flex-col gap-[var(--space-3)]">
-            <h2 id="alertas-activas" className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
-              <BellRing size={20} strokeWidth={1.8} aria-hidden="true" />
-              Alertas activas
-              {Array.isArray(profile.activeAlerts) && (
-                <span className="text-[length:var(--font-size-sm)] font-semibold text-[var(--text-muted)]">
-                  ({profile.activeAlerts.length})
-                </span>
-              )}
-              {profileStale && <StaleBadge />}
-            </h2>
-            <ActiveAlertList alerts={profile.activeAlerts} />
-          </section>
-        </>
-      )}
-
-      {sectionsPending && (
-        <CohortNotice tone="info" icon={Hourglass} title="Otras secciones aún no disponibles" role="note">
-          El historial de alertas, la progresión narrativa, la interacción con
-          notificaciones y la ubicación temporal todavía no están disponibles
-          en esta ficha.
-        </CohortNotice>
-      )}
-
-      {sectionsEnabled && (
-        <SectionErrorBoundary label="Historial de alertas">
-          <AlertHistorySection
-            alerts={history.alerts}
-            status={history.status}
-            freshness={history.freshness}
-            isLoading={history.isLoading}
-            hasSummaryMismatch={history.hasSummaryMismatch}
-            isDemo={isDemo}
-            retry={history.retry}
-          />
-        </SectionErrorBoundary>
-      )}
-
-      {sectionsEnabled && (
-        <SectionErrorBoundary label="Progresión narrativa">
-          <NarrativeProgressSection
-            narrative={narrative.narrative}
-            status={narrative.status}
-            freshness={narrative.freshness}
-            isLoading={narrative.isLoading}
-            isDemo={isDemo}
-            retry={narrative.retry}
-          />
-        </SectionErrorBoundary>
-      )}
-
-      {sectionsEnabled && (
-        <SectionErrorBoundary label="Interacción con notificaciones">
-          <NotificationInteractionSection
-            interaction={notifications.interaction}
-            status={notifications.status}
-            freshness={notifications.freshness}
-            isLoading={notifications.isLoading}
-            isDemo={isDemo}
-            retry={notifications.retry}
-          />
-        </SectionErrorBoundary>
-      )}
-
-      {sectionsEnabled && (
-        <SectionErrorBoundary label="Ubicación temporal en el programa">
-          <TemporalLocationSection
-            temporal={temporal.temporal}
-            status={temporal.status}
-            freshness={temporal.freshness}
-            isLoading={temporal.isLoading}
-            isDemo={isDemo}
-            retry={temporal.retry}
-          />
-        </SectionErrorBoundary>
+          {!participantConfirmed && (
+            <CohortNotice tone="neutral" icon={Hourglass} title="Historial no consultado" role="status">
+              El historial se consulta cuando la ficha esté disponible.
+            </CohortNotice>
+          )}
+        </div>
       )}
     </div>
   );

@@ -136,8 +136,8 @@ describe('Ficha individual (RF-128): presentación', () => {
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
-    expect((html.match(/<button[\s\S]*?<\/button>/g) ?? []).map((button) => textOf(button).trim()))
-      .toEqual(['Exportar CSV del historial de seguimiento']);
+    const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
+    expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
     expect(html.match(/<a /g)).toHaveLength(2);
     expect(textOf(html)).not.toMatch(/Editar|Eliminar|Marcar como atendida|Resolver|Descartar\b|Atender/);
   });

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   ClockAlert,
@@ -15,10 +16,13 @@ import {
 import { Button } from '@/shared/components/ui/Button/index.js';
 
 import { isStale } from '../../services/dataFreshness.js';
+import { pageInfo } from '../../services/pendingAlerts.js';
+import { PERMISSION_REQUEST_HINT, errorMessage, isIndividualPermissionDenial } from '../../services/trackingErrors.js';
 import { ALERT_HISTORY_STATUS } from '../../types/participantTracking.js';
 import { AlertHistoryList } from '../AlertHistoryList/index.js';
 import { CohortNotice } from '../CohortNotice/index.js';
 import { StaleBadge, StaleDataNotice } from '../StaleDataNotice/index.js';
+import { TrackingPagination } from '../TrackingPagination/index.js';
 
 /*
  * Sección «Historial de alertas» de la ficha (RF-129). Solo presenta el
@@ -36,7 +40,7 @@ const STATUS_NOTICE = Object.freeze({
     message: 'El participante no cuenta con alertas registradas.',
   }),
   [STATUS.DENIED]: Object.freeze({
-    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Acceso denegado al historial',
+    tone: 'warning', icon: ShieldX, role: 'alert', title: 'Sin permiso',
     message: 'No tiene permisos para consultar el historial de alertas del participante.',
   }),
   [STATUS.NOT_FOUND]: Object.freeze({
@@ -69,27 +73,56 @@ const STATUS_NOTICE = Object.freeze({
   }),
 });
 
-export function AlertHistorySection({ alerts, status, freshness, isLoading, hasSummaryMismatch, isDemo, retry }) {
+export function AlertHistorySection({
+  alerts,
+  status,
+  freshness,
+  isLoading,
+  hasSummaryMismatch,
+  isDemo,
+  retry,
+  failure = null,
+  page = null,
+  goTo = () => {},
+}) {
+  // Al paginar, la lista y los controles se desmontan: el foco vuelve al título al terminar.
+  const headingRef = useRef(null);
+  const pagedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLoading && pagedRef.current) {
+      pagedRef.current = false;
+      headingRef.current?.focus();
+    }
+  }, [isLoading]);
+
+  const changePage = (offset) => {
+    pagedRef.current = true;
+    goTo(offset);
+  };
+
   const notice = !isLoading ? STATUS_NOTICE[status] : null;
   const stale = !isLoading && (status === STATUS.READY || status === STATUS.EMPTY) && isStale(freshness);
   const showList = !isLoading && status === STATUS.READY && Array.isArray(alerts) && alerts.length > 0;
+  // Los controles solo existen si el historial no cabe en una página.
+  const pagination = showList && page && page.total > page.limit ? pageInfo({ ...page, items: alerts }) : null;
 
   return (
     <section aria-labelledby="historial-alertas" className="flex flex-col gap-[var(--space-3)]">
       <div className="flex flex-col gap-[var(--space-1)]">
-        <h2 id="historial-alertas" className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
+        <h2 id="historial-alertas" ref={headingRef} tabIndex={-1} className="m-0 inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">
           <History size={20} strokeWidth={1.8} aria-hidden="true" />
           Historial de alertas
           {stale && <StaleBadge />}
           {showList && (
             <span className="text-[length:var(--font-size-sm)] font-semibold text-[var(--text-muted)]">
-              ({alerts.length})
+              ({page?.total ?? alerts.length})
             </span>
           )}
         </h2>
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
           Alertas de craving elevado e inactividad registradas por el módulo de
-          seguimiento, de la más antigua a la más reciente, con su estado de
+          seguimiento, de la más reciente a la más antigua, con su estado de
           resolución. Solo las que figuran como «Activa» forman parte del
           resumen de alertas activas.
         </p>
@@ -97,11 +130,15 @@ export function AlertHistorySection({ alerts, status, freshness, isLoading, hasS
 
       {stale && <StaleDataNotice moduleLabel="seguimiento" lastAvailableAt={freshness.lastAvailableAt} />}
 
+      {/* Región persistente: un aviso insertado junto con su contenido no se anuncia. */}
+      <p role="status" className="sr-only">
+        {isLoading
+          ? 'Cargando el historial de alertas...'
+          : pagination && `Página ${pagination.pageNumber} de ${pagination.pageCount}`}
+      </p>
+
       {isLoading && (
         <div aria-busy="true" className="flex flex-col gap-[var(--space-3)]">
-          <p role="status" className="sr-only">
-            Cargando el historial de alertas...
-          </p>
           {[0, 1].map((index) => (
             <div
               key={index}
@@ -127,7 +164,11 @@ export function AlertHistorySection({ alerts, status, freshness, isLoading, hasS
             ) : null
           }
         >
-          {notice.message}
+          {/* ADR-0004: el texto del backend; el local solo si no llegó. */}
+          {errorMessage(failure) ?? notice.message}
+          {status === STATUS.DENIED && isIndividualPermissionDenial(failure) && (
+            <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
+          )}
           {status === STATUS.DENIED && isDemo &&
             ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>
@@ -142,6 +183,21 @@ export function AlertHistorySection({ alerts, status, freshness, isLoading, hasS
       )}
 
       {showList && <AlertHistoryList alerts={alerts} />}
+
+      {pagination && (
+        <TrackingPagination
+          label="Paginación del historial de alertas"
+          unit={['alerta', 'alertas']}
+          range={pagination.range}
+          total={page.total}
+          pageNumber={pagination.pageNumber}
+          pageCount={pagination.pageCount}
+          canGoBack={pagination.canGoBack}
+          canGoForward={pagination.canGoForward}
+          onBack={() => changePage(Math.max(0, page.offset - page.limit))}
+          onForward={() => changePage(page.offset + page.limit)}
+        />
+      )}
     </section>
   );
 }
