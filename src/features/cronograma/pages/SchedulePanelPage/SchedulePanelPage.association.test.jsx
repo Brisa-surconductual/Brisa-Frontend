@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { findAll, hookStub, renderDirect } from '../../test-utils/directRender.js';
+import { findAll, hookStub, renderDirect, textOf } from '../../test-utils/directRender.js';
 import { getUnitTemporalByShulde } from '../../api/unidadTemporal/getUnitTemporalByShulde';
 import { listSchedule } from '../../api/cronograma/listSchedule.jsx';
+import { PanelNotice } from '../../components/PanelNotice/index.js';
+import { ScheduleActivationAction } from '../../components/ScheduleActivationAction/ScheduleActivationAction.jsx';
 import { TemporalUnitList } from '../../components/TemporalUnitList/TemporalUnitList.jsx';
 import { SchedulePanelPage } from './SchedulePanelPage.jsx';
 
@@ -163,6 +165,63 @@ describe('Panel del cronograma · contador de contenidos', () => {
     expect(setters[S.units]).not.toHaveBeenCalled();
     expect(setters[S.loadError]).toHaveBeenLastCalledWith(
       'No pudimos actualizar el cronograma. Recarga la página para reintentar.',
+    );
+  });
+});
+
+describe('Panel del cronograma · unidades continuas', () => {
+  const WEEK_2 = Object.freeze({
+    ...UNIT,
+    idUnidadTemporal: 'u-2',
+    nombreUnidadTemporal: 'Semana 2',
+    orden: 2,
+  });
+
+  function renderWith(units, estado = 'INACTIVO') {
+    return renderDirect(SchedulePanelPage, {
+      [S.schedule]: { idCronograma: 'qa-1', nombreCronograma: 'Cronograma QA', estado },
+      [S.units]: units,
+      [S.isLoading]: false,
+      [S.loadError]: '',
+    });
+  }
+
+  const gapNotice = (tree) =>
+    findAll(tree, (el) => el.type === PanelNotice && el.props.title === 'Hay días sin unidad entre las unidades')[0];
+  const activation = (tree) => findAll(tree, (el) => el.type === ScheduleActivationAction)[0];
+
+  it('con días libres entre unidades lo explica con nombres y fechas y no deja activar', () => {
+    const tree = renderWith([
+      UNIT,
+      { ...WEEK_2, fechaInicio: '2026-11-12T00:00:00.000Z', fechaFin: '2026-11-18T00:00:00.000Z' },
+    ]);
+
+    expect(textOf(gapNotice(tree))).toContain(
+      'Entre «Semana QA» (termina el 2026-11-08) y «Semana 2» (empieza el 2026-11-12) quedan 3 días sin unidad.',
+    );
+    expect(activation(tree).props.disabled).toBe(true);
+  });
+
+  it('con unidades continuas no avisa y deja activar', () => {
+    const tree = renderWith([
+      UNIT,
+      { ...WEEK_2, fechaInicio: '2026-11-09T00:00:00.000Z', fechaFin: '2026-11-15T00:00:00.000Z' },
+    ]);
+
+    expect(gapNotice(tree)).toBeUndefined();
+    expect(activation(tree).props.disabled).toBe(false);
+  });
+
+  it('al crear una unidad propone como inicio el día siguiente al último fin', () => {
+    mocks.navigate.mockReset();
+    const tree = renderWith([UNIT]);
+    const create = findAll(tree, (el) => el.props?.onClick && textOf(el).includes('Crear unidad temporal'))[0];
+
+    create.props.onClick();
+
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      '/app/administrativo/cronograma/qa-1/crear-unidad',
+      { state: expect.objectContaining({ suggestedStartDate: '2026-11-09' }) },
     );
   });
 });

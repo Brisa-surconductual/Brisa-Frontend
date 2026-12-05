@@ -38,7 +38,9 @@ export function TemporalUnitForm({
           </h2>
           <p className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
             Los campos con * son obligatorios. La fecha de finalización no
-            puede ser anterior a la de inicio.
+            puede ser anterior a la de inicio. Para que los estudiantes no
+            tengan días sin unidad, cada unidad empieza el día siguiente al
+            fin de la anterior.
           </p>
         </div>
       </div>
@@ -71,6 +73,7 @@ export function TemporalUnitForm({
           name="endDate"
           type="date"
           label="Fecha de finalización"
+          hint="Es el último día de la unidad: la siguiente empieza el día después."
           value={form.endDate}
           error={errors.endDate}
           onChange={onChange}

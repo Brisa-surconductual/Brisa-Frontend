@@ -455,7 +455,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-06 | Revisión y confirmación de datos de registro | `users` · `ReviewPage`, `RegistrationCompletedPage` | Por auditar |
 | RF-07 | Recuperación de contraseña | `users` · `RecoverRequestPage`, `RecoverResetPage` | Por auditar |
 | RF-08 | Cierre de sesión (incluye inactividad) | `app/providers` + `users` | Por auditar |
-| RF-09 a RF-20 | Estructura temporal, contenido, disponibilidad, reprogramación, unidades | `cronograma` · páginas `/app/administrativo/cronograma/*` | Por auditar |
+| RF-09 a RF-20 | Estructura temporal, contenido, disponibilidad, reprogramación, unidades | `cronograma` · páginas `/app/administrativo/cronograma/*` | Por auditar. Cambio 2026-12-05: unidades continuas (ver nota «Unidades continuas»): el panel avisa de los días sin unidad y no deja activar, y crear unidad propone el día siguiente al último fin; probado con HTTP simulado |
 | RF-21 | Consulta del contenido vigente por usuario | `cronograma` · `CurrentContentPage` | Por auditar |
 | RF-17 | Inicialización del cronograma por usuario | Backend (sin pantalla propia). Cambio 2026-12-05: el cronograma lo fija la cohorte; se retiró `AssignSchedulePage` (`/cronograma/assignar`) | Cubierto en backend y verificado contra el backend real (ver nota «Cronograma por cohorte»). El Excel aún describe solo el cronograma base (A-083) |
 | RF-22, RF-23 | Ubicación temporal, información temporal | `cronograma` · `TemporalInformationPage`, `ParticipantProgressPage` | Por auditar. Cambio 2026-12-05: verificado contra el backend real que la ubicación y el cronograma mostrados son los de la cohorte desde `fecha_inicio_programa`; la cohorte no se muestra en estas vistas (A-084) |
@@ -503,6 +503,14 @@ Nota «Cronograma por cohorte» (HU «El cronograma se asocia a la cohorte, no a
   - El estudiante sin cohorte sigue en el base (CA-I2).
   - La asignación individual responde 409 `ASIGNACION_POR_COHORTE`.
   - La interfaz no se recorrió en un navegador; sus piezas tienen pruebas con HTTP simulado que usan el JSON real.
+
+Nota «Unidades continuas» (HU «Unidades temporales continuas, sin días libres»; RF-09 a RF-24; rama `feat/cronograma-unidades-continuas`; contrato del backend `docs/CONTRATO_HU_UNIDADES_TEMPORALES_CONTINUAS.md`):
+
+- **Regla:** la fecha de fin de una unidad es su último día (inclusivo), y cada unidad empieza el día siguiente al fin de la anterior. Antes el cálculo del estudiante dejaba fuera el día de fin, y en cada cambio de unidad había un día sin unidad vigente.
+- **Panel:** en un cronograma inactivo, `utils/temporalUnitContinuity.js` detecta los días sin unidad (o compartidos) con la misma regla que el backend. El panel los lista con nombres y fechas y deshabilita «Validar y activar». La unidad cuenta como «activa» hasta el final de su último día.
+- **Crear unidad:** el inicio llega prellenado con el día siguiente al último fin (`suggestedStartDate` en el `state` de la navegación), y el campo de fin explica que es el último día de la unidad.
+- **Duración de la cohorte:** la regla de fechas no cambia, pero el texto «El cronograma «X» dura N días» cuenta el primer y el último día (una plantilla del 4 al 17 dura 14 días), igual que el mensaje de `FECHAS_COHORTE_NO_COINCIDEN_CRONOGRAMA`.
+- **Errores:** si el backend rechaza la activación con `UNIDADES_TEMPORALES_NO_CONTINUAS` (422), el diálogo de activación muestra su `message` tal cual, igual que el resto de rechazos de activación.
 
 Nota RF-24 / RF-31 (terapia completada): un estudiante completa una sola vez cada árbol publicado (flujo y versión). Si `POST /chat/sesiones/iniciar` responde con `sesion.estado_actual = 'COMPLETADA'` (con `reanudada: false`), el backend no creó otra sesión: devuelve la sesión completada del árbol vigente con su nodo final e `historial_reciente`. `ChatEntryPage` muestra entonces «¡Has terminado tu terapia!», indica que las respuestas quedaron guardadas y que podrá comenzar otra conversación cuando se publique un nuevo árbol para su modalidad y perfil; no ofrece «Comenzar» ni «Continuar», solo «Ver conversación» (consulta de solo lectura en `ChatConversationPage`) y «Volver al inicio». El estado `COMPLETADA` prevalece sobre `reanudada`.
 
@@ -915,6 +923,7 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 | A-084 | RF-22, RF-23 | La tarea de integración da por hecho que la cohorte ya aparece en el progreso de participantes y en la información temporal «por la HU anterior». En `develop` ninguna de esas respuestas trae la cohorte y la interfaz no la muestra; solo muestran `nombre_cronograma`, que ahora es el de la cohorte. ¿Hay una rama de esa HU pendiente de integrar, o se agrega la cohorte a esas respuestas? | Samuel | Abierta | 2026-12-05 |
 | A-085 | RF-124 | El orden del recorrido pedía crear la cohorte antes de activar el cronograma, pero RF-124 exige un cronograma activo para crear la cohorte (`CRONOGRAMA_NO_ACTIVO`). En el recorrido se activó primero el cronograma. ¿Se mantiene la regla? | Samuel | Abierta | 2026-12-05 |
 | A-086 | RF-24 | Según R5 de RF-24, un contenido que no está programado en el cronograma del estudiante no bloquea el nodo. En el recorrido, un estudiante en el cronograma base pudo ver el nodo ligado a un contenido del piloto. Con cronogramas por cohorte, ¿los árboles deben ligarse solo a contenidos del cronograma de la cohorte, o R5 debe bloquear? | Samuel | Abierta | 2026-12-05 |
+| A-087 | RF-09 a RF-20 | Con la fecha de fin inclusiva, un cronograma activo creado antes del cambio con más de un día libre entre unidades sigue funcionando: la regla solo actúa al activar, editar o borrar. ¿Se revisan los cronogramas activos con huecos y se corrigen a mano? | Samuel | Abierta | 2026-12-05 |
 
 ---
 
