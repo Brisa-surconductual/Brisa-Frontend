@@ -3,10 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toApiError } from '@/shared/utils/apiError.js';
 
 import { listarHistorial } from '../../../api/historial/listarHistorial.js';
-import {
-  obtenerConfiguracion,
-  obtenerEstadosEmocionales,
-} from '../../../api/registroDiario.js';
+import { obtenerEstadosEmocionales } from '../../../api/catalogos/obtenerEstadosEmocionales.js';
+import { obtenerConfiguracion } from '../../../api/configuracion/obtenerConfiguracion.js';
 import { FILTROS_VACIOS } from '../../../services/historialDiario.js';
 import { TEXTO_HISTORIAL } from '../../../types/diario.js';
 
@@ -44,9 +42,11 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('../../../api/historial/listarHistorial.js', () => ({
   listarHistorial: vi.fn(),
 }));
-vi.mock('../../../api/registroDiario.js', () => ({
-  obtenerConfiguracion: vi.fn(),
+vi.mock('../../../api/catalogos/obtenerEstadosEmocionales.js', () => ({
   obtenerEstadosEmocionales: vi.fn(),
+}));
+vi.mock('../../../api/configuracion/obtenerConfiguracion.js', () => ({
+  obtenerConfiguracion: vi.fn(),
 }));
 
 // Orden de los useState del hook.

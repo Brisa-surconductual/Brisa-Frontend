@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { obtenerEstadosEmocionales } from '../../../api/registroDiario.js';
+import { obtenerEstadosEmocionales } from '../../../api/catalogos/obtenerEstadosEmocionales.js';
 
 // Opciones del filtro de estado, aparte de la consulta del historial: sin
 // consentimiento el catálogo responde 403 y solo se oculta ese filtro (A-096).
