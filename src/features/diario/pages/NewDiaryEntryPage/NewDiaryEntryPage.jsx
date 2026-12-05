@@ -47,6 +47,7 @@ export function NewDiaryEntryPage() {
           <EntrySaved
             fechaHoraRegistro={page.guardada.fechaHoraRegistro}
             onOtra={page.escribirOtra}
+            onHistorial={page.irAlHistorial}
             onInicio={page.irAlInicio}
           />
         )}

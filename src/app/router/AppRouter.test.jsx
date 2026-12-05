@@ -17,6 +17,11 @@ import {
   ParticipantSessionsPage,
   SessionTraceabilityPage,
 } from '@/features/administracion/index.js';
+import {
+  DiaryHistoryPage,
+  NewDiaryEntryPage,
+} from '@/features/diario/index.js';
+import { ConsentPage } from '@/features/users/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
 
@@ -380,6 +385,9 @@ describe('Layout del estudiante en el router', () => {
     '/app/estudiante/cronograma/contenido-vigente',
     // RF-43: la intervención SOS solo existe para el estudiante.
     '/app/estudiante/sos',
+    // RF-47/52: solo sesión y rol; ninguna guarda de consentimiento.
+    '/app/estudiante/diario',
+    '/app/estudiante/diario/nueva',
   ];
 
   function chain(pathname) {
@@ -476,6 +484,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/chat/demo-sin-conexion',
         '/app/estudiante/cronograma/contenido-vigente',
         '/app/estudiante/sos',
+        '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
         ...ADMIN_PATHS.map((path) =>
           path
@@ -492,4 +501,14 @@ describe('Rutas sin cambios', () => {
         '*',
       ].sort(),
     ));
+});
+
+describe('RF-47: rutas del diario', () => {
+  const pantalla = (pathname) => match(pathname).at(-1).route.element.type;
+
+  it('historial, nueva entrada y consentimiento no chocan (A-087)', () => {
+    expect(pantalla('/app/estudiante/diario')).toBe(DiaryHistoryPage);
+    expect(pantalla('/app/estudiante/diario/nueva')).toBe(NewDiaryEntryPage);
+    expect(pantalla('/registro/consentimiento')).toBe(ConsentPage);
+  });
 });
