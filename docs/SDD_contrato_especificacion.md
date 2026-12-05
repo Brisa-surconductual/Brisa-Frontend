@@ -86,7 +86,7 @@ La arquitectura basada en componentes y organizada por dominio (Feature-Based + 
 | M01 · Gestión de Usuario (RF-01 a RF-08) | `users` | Presente |
 | M03 · Chat (RF-24 a RF-43) | `chat` | Presente (parcial, ver sección 6) |
 | M04 · Cronograma (RF-09 a RF-23, RF-152 a RF-154) | `cronograma` | Presente |
-| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Sin crear |
+| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Presente (parcial, ver sección 6) |
 | M05 · Seguimiento (RF-53 a RF-83) | `seguimiento` | Sin crear |
 | M06 · Gamificación y Storytelling (RF-104 a RF-121) | `gamificacion` | Sin crear |
 | M07 · Notificaciones (RF-75, RF-84 a RF-102) | `notificaciones` | Sin crear |
@@ -467,7 +467,13 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-26 a RF-29 | Mensajes, entradas estructuradas, validación, transición | `chat` (`types/`, `services/`) | Pendiente |
 | RF-30 a RF-35 | Persistencia, estado, recuperación, multimedia, offline, sincronización | `chat` | Pendiente |
 | RF-43 | Botón SOS Craving | `chat` · `SosButton` (global en `StudentLayout`), `SosInterventionPage` (`/app/estudiante/sos`), `services/sos/` | Parcial: MVP frontend implementado y probado con HTTP simulado; integración contra el backend desplegado y medición de < 300 ms en navegador pendientes (ver nota) |
-| RF-40 a RF-52, RF-103 | Diario | `diario` (por crear) | Pendiente |
+| RF-40 | Creación de entradas de diario | `diario` · `api/configuracion/`, `api/entradas/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-42 | Registro de estado emocional en la entrada | `diario` · `api/catalogos/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-44 | Captura automática de contexto temporal | `diario` · `api/entradas/`, `services/` (nunca envía fecha ni hora), `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-45 | Control de extensión de la entrada | `diario` · `api/configuracion/`, `services/conteoPalabras.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-46 | Almacenamiento inmutable de entradas | `diario` · `api/entradas/` (solo crea; sin edición ni borrado), `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-103 | Registro del nivel de deseo de consumo en la entrada del diario | `diario` · `services/entradaDiario.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-41, RF-47 a RF-52 | Diario | `diario` | Pendiente |
 | RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-75, RF-84 a RF-102 | Notificaciones | `notificaciones` (por crear) | Pendiente / mayormente backend |
@@ -906,22 +912,12 @@ Nota de cierre RF-142 (v0.14; rama `feat/m08-etapa4-juan`, sobre `bfe5efb`). Aud
   - Más las pruebas de contrato y de rendimiento.
 - **Pendiente:** las mediciones HTTP y de extremo a extremo y la auditoría real (Samuel, entorno de integración); la revisión visual en navegador de la tabla (1024 a 1440 px) y de las tarjetas (360 a 1023 px), en claro y oscuro.
 
-Nota RF-128 y RF-129, pestañas (M08; INT-M08-342, rama `feat/m08-342-ficha-pestanas-alertas`). Contrato: `Brisa-Backend/docs/CONTRATO_RF128_RF129_SEGUIMIENTO_INDIVIDUAL.md` v1.0. Sustituye a las fichas `docs/specs/M08/RF-128.md` y `RF-129.md`, que no se conservan (C-DOC-3).
+Nota RF-40, RF-42, RF-44, RF-45, RF-46 y RF-103 (registrar entrada del diario, HU #395; rama `feat/m02-395-registrar-entrada-diario`):
 
-- **RF-128 · ficha:** la cabecera queda fuera de las pestañas; «Seguimiento» conserva indicadores, alertas activas y fecha de actualización. Solo lectura.
-  - 403 `SIN_PERMISO_INDIVIDUAL`: `mensaje` del backend y «Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.», sin enlace (A-088). 403 sin `codigo`: «Sin permiso» genérico. 401: `/login`.
-  - 409, 404, `OUTSIDE_COHORT`, `COHORT_NOT_FOUND` e `INVALID_CODE`: solo el aviso, sin pestañas.
-  - 503, 500 y datos desactualizados sin fecha: aviso con «Reintentar» y las pestañas visibles.
-- **RF-129 · `GET /admin/participantes/{codigo_participante}/alertas?offset&limit`:** 200 con `{ modo_consulta: 'SOLO_LECTURA', total, offset, limit, items: [{ id_alerta, tipo_alerta, fuente_alerta, fecha_generacion, estado_resolucion, fecha_resolucion }] }`; 204 sin alertas; errores como en RF-128. `limit` 20 por omisión (máx. 100).
-  - `?pestana=alertas` abre la pestaña; un valor ausente o desconocido abre «Seguimiento».
-  - El historial solo se consulta si «Alertas» se abrió y el perfil está confirmado (`READY` o `NO_PROFILE`); si no, aviso neutro «El historial se consulta cuando la ficha esté disponible», sin petición.
-  - Orden de la más reciente a la más antigua por `fecha_generacion` (sin fecha, al final). El orden del backend solo vale dentro de cada página.
-  - Seis estados con etiqueta (`ACTIVA`, `PENDIENTE`, `EN_REVISION`, `RESUELTA`, `DESCARTADA`, `ATENDIDA`; A-089); uno desconocido muestra «Estado no reconocido». `ATENDIDA` sin fecha de resolución: «No registrada».
-  - Paginación de 20 con `TrackingPagination`, solo si `total > limit`. Un 204 con `offset > 0` vuelve una vez a la página 1.
-  - Respuesta mal formada (`modo_consulta` distinto de `SOLO_LECTURA`, `items` no arreglo, elemento sin campos obligatorios): sin registros.
-  - 204: «Sin alertas registradas» · «El participante no cuenta con alertas registradas.»
-- **Fuera de alcance:** motivo de consulta (A-074), pantalla de solicitud de permiso, marcar alertas como atendidas desde la ficha (RF-147 vive en la bandeja), RF-130, RF-131 y ubicación temporal.
-- **Pendiente:** prueba manual contra el backend real.
+- **Contrato:** `GET /diario/configuracion`, `GET /diario/catalogos/estados-emocionales` y `POST /diario/entradas` de BE #106 (`e5359d76`), sin fusionar. El JSON de éxito y de error está en la descripción de #114.
+- **Datos:** la petición nunca lleva fecha, hora ni `id_usuario`; la fecha y la hora las pone el servidor (RF-44). El conteo de palabras usa los vectores compartidos y el del servidor es la fuente de verdad (RF-45).
+- **Errores:** se decide por `codigo` y se muestra el `mensaje` del backend; los textos del RF, antes de enviar o sin respuesta.
+- **Pendiente:** merge de BE #106 y las aclaraciones A-083 a A-091.
 
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
@@ -937,6 +933,15 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 |---|---|---|---|---|---|
 | A-081 | RF-22B | El frontend envía cada día elegido como medianoche de Bogotá y el backend compara instantes. Si `fecha_inicio_usuario` trae hora (se asigna con `now()`), el primer día permitido en el formulario es el siguiente. ¿Se acepta así, o el backend debe comparar por día calendario de Bogotá? | Samuel (backend y frontend) | Abierta | 2026-11-30 |
 | A-082 | RF-22B | Las pausas registradas antes de este cambio se guardaron a medianoche UTC (el frontend enviaba `YYYY-MM-DD`). Una pausa nueva que termine el día en que empieza una antigua puede rechazarse como `PAUSA_SOLAPADA` por 5 horas. ¿Se migran esas pausas a medianoche de Bogotá? | Samuel | Abierta | 2026-11-30 |
+| A-083 | RF-40, RF-42, RF-45 | BE #106 (`e5359d76`) responde `DIARIO_TEXTO_FUERA_DE_LIMITE` con mensajes distintos de los de RF-40, RF-44 y RF-45 para el mismo caso (por ejemplo, texto vacío). Con un estado inválido (`DIARIO_ESTADO_EMOCIONAL_INVALIDO`), el RF dice «El estado emocional seleccionado no es válido.» y el backend «El estado emocional seleccionado no está disponible.». ¿Cuál texto vale? Provisional: se muestra el `mensaje` del backend; los textos del RF, solo antes de enviar o sin respuesta. Contrato: descripción de #114. | Samuel | Abierta | 2026-12-02 |
+| A-084 | RF-46 | BE #106 no expone PUT, PATCH ni DELETE y responde 404; RF-46 pide 405, un texto para editar, otro para eliminar y, al administrador, «No tiene permisos para modificar o eliminar entradas del diario.», además de auditar cada intento (sin ruta, la API no audita). ¿Se corrige el RF o el backend? Provisional: 404 (comprobado en local el 2026-12-03); la interfaz no ofrece editar ni eliminar. Contrato: descripción de #114. | Leandro | Abierta | 2026-12-02 |
+| A-085 | RF-40 | El contrato de Taiga está desactualizado frente a BE #106: códigos adicionales (400 `DIARIO_ESTADO_EMOCIONAL_INVALIDO` y `DIARIO_DESEO_INVALIDO`, 503 `DIARIO_NO_DISPONIBLE`, 401), 403 también en los dos GET, CSRF, `conteo_cliente_palabras` y un 400 de validación sin `codigo`. ¿Se actualiza Taiga? Provisional: el frontend sigue el contrato real, que va en la descripción de #114. | Samuel y Leandro | Abierta | 2026-12-02 |
+| A-086 | RF-42, RF-103 | Hay dos «No estoy seguro» en la misma pantalla: el estado `NO_SEGURO` del catálogo y la casilla del deseo. ¿Se mantienen los dos textos? Requiere consulta a psicología. Provisional: textos literales de RF-103 y del catálogo. Detalle: descripción de #114. | Samuel | Abierta | 2026-12-02 |
+| A-087 | RF-05 | Sin consentimiento vigente, ¿el destino es confirmar o reconsentir? Además, `ConsentPage` vuelve a `/app` y no al diario. Provisional: el botón «Ir al consentimiento informado» enlaza la ruta a la que el guard ya redirige (`/registro/consentimiento`). Detalle: descripción de #114. | Juan Esteban | Abierta | 2026-12-02 |
+| A-088 | RF-40 | No hay enlace de navegación hacia el diario (`studentNavigation.js` y la tarjeta de Inicio quedan fuera de esta HU). ¿Quién lo agrega y dónde? Provisional: se entra solo por la dirección. Detalle: descripción de #114. | Juan Esteban | Abierta | 2026-12-02 |
+| A-089 | RF-40, RF-44, RF-45 | Ante un fallo de persistencia, el RF pide 500 y BE #106 responde 503 `DIARIO_NO_DISPONIBLE`. RF-40, RF-44 y RF-45 piden además textos distintos entre sí, y el backend responde «El diario no está disponible temporalmente.». ¿Se corrige el RF o el backend? Provisional: 503, tratado como reintentable. Contrato: descripción de #114. | Leandro | Abierta | 2026-12-02 |
+| A-090 | RF-42, RF-103 | El RF define textos distintos para estado faltante y deseo faltante o inválido (RF-42; RF-103 FA-1 y FA-2); BE #106 usa un solo `DIARIO_DESEO_INVALIDO` y, sin estado, un 400 de validación sin `codigo`. FA-2 incluye «ninguno», que FA-1 trata como sin respuesta. ¿Se separan los códigos o se ajusta el RF? Provisional: el frontend valida antes de enviar con los textos del RF; el servidor es la red de seguridad. Contrato: descripción de #114. | Leandro | Abierta | 2026-12-02 |
+| A-091 | RF-40 | Textos que ve el estudiante y no salen del RF: «Cuéntanos qué pasó», el texto de ayuda «Este espacio es solo para ti. Escribe con honestidad…» (ambos del prototipo M02) y el botón «Ir al consentimiento informado». ¿Se validan o se cambian? Requiere psicología. Provisional: se mantienen. Detalle: descripción de #114. | Samuel | Abierta | 2026-12-03 |
 | A-083 | RF-17 | El Excel describe RF-17 como la asignación automática del cronograma base. Con la HU «cronograma por cohorte», el base solo aplica a quien no tiene cohorte, y el miembro `ACTIVO` sigue el cronograma de su cohorte. ¿Se propone el ajuste de RF-17 (y de RF-124 y RF-125) sobre el Excel? | Samuel | Abierta | 2026-12-05 |
 | A-084 | RF-22, RF-23 | La tarea de integración da por hecho que la cohorte ya aparece en el progreso de participantes y en la información temporal «por la HU anterior». En `develop` ninguna de esas respuestas trae la cohorte y la interfaz no la muestra; solo muestran `nombre_cronograma`, que ahora es el de la cohorte. ¿Hay una rama de esa HU pendiente de integrar, o se agrega la cohorte a esas respuestas? | Samuel | Abierta | 2026-12-05 |
 | A-085 | RF-124 | El orden del recorrido pedía crear la cohorte antes de activar el cronograma, pero RF-124 exige un cronograma activo para crear la cohorte (`CRONOGRAMA_NO_ACTIVO`). En el recorrido se activó primero el cronograma. ¿Se mantiene la regla? | Samuel | Abierta | 2026-12-05 |
@@ -1068,6 +1073,7 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.13 | 2026-11-26 | RF-142 y RF-128: listado de seguimiento y ficha individual integrados con los endpoints reales; ruta de la ficha por código del participante, comprobación de pertenencia activa a la cohorte antes de pedir el perfil, demostración con las formas del contrato real, y RF-38 y RF-145 habilitados con el código confirmado por la API. |
 | v0.14 | 2026-11-26 | Cierre de RF-142: debounce de 300 ms, filtros, orden y página en la URL (canónica, con atrás y adelante), tabla accesible con columnas ordenables en pantallas anchas, prueba de contrato de la proyección y medición de rendimiento del frontend con 500 participantes y transporte simulado; se conserva la ruta contextual de la ficha. |
 | v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
+| v0.16 | 2026-12-05 | RF-40, RF-42, RF-44, RF-45, RF-46 y RF-103: registro de entrada del diario; filas y nota en la sección 6 y aclaraciones A-083 a A-091. Se retira la ficha de RF-40 (C-DOC-3). |
 | v0.16 | 2026-11-30 | RF-123: actor visible en la bitácora. Fila en la matriz y «Nota RF-123, actor visible». |
 | v0.17 | 2026-12-01 | RF-123: etiquetas de las acciones generales `REGISTRO`, `MODIFICACION` y `ELIMINACION` registradas por el backend para cualquier módulo. |
 | v0.18 | 2026-12-05 | RF-128 y RF-129: pestañas «Seguimiento» y «Alertas» en la ficha, historial de alertas integrado con el endpoint real y errores con el `mensaje` del backend. Fila de RF-129, «Nota RF-128 y RF-129, pestañas» y aclaraciones A-088 y A-089 (antes A-081 y A-082 en `ACLARACIONES.md`, renumeradas porque esos números ya estaban en uso). |

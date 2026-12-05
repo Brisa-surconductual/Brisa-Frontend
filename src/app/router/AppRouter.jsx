@@ -15,6 +15,7 @@ import {
   PersonalizedTreesScreen,
   SosInterventionPage,
 } from '@/features/chat/index.js';
+import { NewDiaryEntryPage } from '@/features/diario/index.js';
 import {
   BaselinePage,
   ConsentPage,
@@ -207,6 +208,12 @@ export function AppRouter() {
                 <Route
                   path="estudiante/sos"
                   element={<SosInterventionPage />}
+                />
+
+                {/* RF-40: nueva entrada del diario. Sin enlace de navegación aún (A-088). */}
+                <Route
+                  path="estudiante/diario/nueva"
+                  element={<NewDiaryEntryPage />}
                 />
               </Route>
             </Route>

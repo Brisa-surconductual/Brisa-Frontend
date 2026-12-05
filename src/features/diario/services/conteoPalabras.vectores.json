@@ -1,0 +1,77 @@
+[
+  {
+    "nombre": "guion interno",
+    "texto": "dejarlo-todo",
+    "palabras": 1
+  },
+  {
+    "nombre": "apóstrofe recto",
+    "texto": "d'accord",
+    "palabras": 1
+  },
+  {
+    "nombre": "apóstrofe tipográfico",
+    "texto": "d’accord",
+    "palabras": 1
+  },
+  {
+    "nombre": "ñ en NFC",
+    "texto": "niño",
+    "palabras": 1
+  },
+  {
+    "nombre": "ñ descompuesta (n + U+0303)",
+    "texto": "niño",
+    "palabras": 1
+  },
+  {
+    "nombre": "marca combinante no componible",
+    "texto": "x́y",
+    "palabras": 2
+  },
+  {
+    "nombre": "emojis solos",
+    "texto": "☀️ ⚡️",
+    "palabras": 0
+  },
+  {
+    "nombre": "espacios y emoji",
+    "texto": "  \n ⚡️ \t",
+    "palabras": 0
+  },
+  {
+    "nombre": "vacío",
+    "texto": "",
+    "palabras": 0
+  },
+  {
+    "nombre": "solo puntuación",
+    "texto": "¿...?! -- ''",
+    "palabras": 0
+  },
+  {
+    "nombre": "dígito",
+    "texto": "3",
+    "palabras": 1
+  },
+  {
+    "nombre": "guion al borde no une",
+    "texto": "-hola- mundo",
+    "palabras": 2
+  },
+  {
+    "nombre": "mezcla del e2e del backend",
+    "texto": "niño cantó d’accord dejarlo-todo 3 ☀️\nd'accord",
+    "palabras": 6
+  },
+  {
+    "nombre": "100 palabras",
+    "texto": "palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra",
+    "palabras": 100
+  },
+  {
+    "nombre": "101 palabras",
+    "texto": "palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra palabra",
+    "palabras": 101
+  }
+]
