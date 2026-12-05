@@ -83,7 +83,7 @@ describe('useAuditLog', () => {
 
     const [entries] = react.setters[SET_ENTRIES].mock.lastCall;
     expect(entries.map(({ id }) => id)).toEqual(['b', 'a']);
-    for (const entry of entries) expect(Object.keys(entry).sort()).toEqual(['action', 'id', 'resource', 'status', 'timestamp']);
+    for (const entry of entries) expect(Object.keys(entry).sort()).toEqual(['action', 'actor', 'id', 'resource', 'status', 'timestamp']);
   });
 
   it('un acceso denegado se identifica por código, sin mensaje de error genérico', async () => {

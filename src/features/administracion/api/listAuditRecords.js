@@ -34,6 +34,13 @@ export async function fetchAuditRecords({ cursor = null, signal } = {}) {
       resource: row.recurso_afectado,
       timestamp: row.marca_temporal,
       status: row.estado_accion,
+      actor: row.actor
+        ? {
+          role: row.actor.rol,
+          email: row.actor.correo_electronico,
+          participantCode: row.actor.codigo_participante,
+        }
+        : null,
     })),
     nextCursor: meta.hay_mas ? meta.siguiente_cursor : null,
   };
