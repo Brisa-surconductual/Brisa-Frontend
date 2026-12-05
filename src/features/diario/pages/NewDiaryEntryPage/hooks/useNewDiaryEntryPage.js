@@ -85,6 +85,16 @@ export function useNewDiaryEntryPage() {
     };
   }, [intentoCarga, navigate]);
 
+  // Al llegar desde la nube el foco quedaría en `body`: va al final del texto.
+  useEffect(() => {
+    if (carga.estado !== 'listo' || !precarga.texto) return;
+
+    const campo = document.getElementById('diario-texto');
+
+    campo?.focus();
+    campo?.setSelectionRange(precarga.texto.length, precarga.texto.length);
+  }, [carga.estado, precarga]);
+
   const limite = carga.limitePalabras ?? 0;
   const palabras = contarPalabras(texto);
   const errores = intentado

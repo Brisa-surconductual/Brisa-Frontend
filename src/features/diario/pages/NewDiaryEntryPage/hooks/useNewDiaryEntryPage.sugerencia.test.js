@@ -98,6 +98,18 @@ describe('useNewDiaryEntryPage · sugerencia (RF-49)', () => {
     );
   });
 
+  it('con precarga el foco va al final del texto', async () => {
+    const campo = { focus: vi.fn(), setSelectionRange: vi.fn() };
+    vi.stubGlobal('document', { getElementById: () => campo });
+    await montar(sugerencia);
+
+    // `montar` no repite los efectos tras cargar: se corren sobre ese render.
+    react.effects.forEach((efecto) => efecto());
+
+    expect(campo.focus).toHaveBeenCalled();
+    expect(campo.setSelectionRange).toHaveBeenCalledWith(14, 14);
+  });
+
   it('guarda con el id y «Escribir otra» queda vacía y sin id', async () => {
     registrarEntrada.mockResolvedValue({ idEntrada: 'e1' });
     await montar(sugerencia);
