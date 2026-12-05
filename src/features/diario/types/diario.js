@@ -39,3 +39,50 @@ export const TEXTO_HISTORIAL = Object.freeze({
   FALLO_CARGA:
     'No fue posible cargar el historial del diario en este momento. Intente nuevamente más tarde.',
 });
+
+// RF-49: rutas del portal que usa la nube de palabras.
+export const RUTA_NUEVA_ENTRADA = '/app/estudiante/diario/nueva';
+export const RUTA_SOS = '/app/estudiante/sos';
+export const RUTAS_CRONOGRAMA = Object.freeze([
+  '/app/estudiante',
+  '/app/estudiante/cronograma/contenido-vigente',
+]);
+// Lista de permitidas: en cualquier otra pantalla la nube no se muestra.
+export const RUTAS_CON_NUBE = Object.freeze([
+  ...RUTAS_CRONOGRAMA,
+  '/app/estudiante/diario',
+]);
+
+export const ORIGEN_EVALUACION = Object.freeze({
+  LOGIN: 'LOGIN',
+  REAPERTURA: 'REAPERTURA',
+  CHAT: 'CHAT',
+  CRONOGRAMA: 'CRONOGRAMA',
+});
+
+// Mínimo entre evaluaciones por REAPERTURA o CRONOGRAMA.
+export const INTERVALO_EVALUACION_MS = 5 * 60 * 1000;
+
+// Lo emite el chat al salir de una sesión completada. Las features no se
+// importan entre sí: el mismo texto vive en `features/chat` y una prueba en
+// cada lado lo fija.
+export const EVENTO_CHAT_COMPLETADO = 'brisa:chat-sesion-completada-salida';
+
+export const MAXIMO_PALABRAS_SUGERIDAS = 3;
+
+// Textos provisionales del prototipo M02 (aclaración para psicología).
+export const TITULO_SUGERENCIA = Object.freeze({
+  CONSUMO_REPORTADO: 'Después de una recaída, escribe sin juzgarte',
+  SESION_COMPLETADA: 'Acabas de terminar una sesión, ¿qué te llevas?',
+  NUEVA_UNIDAD_TEMPORAL: 'Empieza una semana nueva, ¿qué te propones?',
+  INACTIVIDAD_3_DIAS: 'Hace unos días que no escribes, ¿cómo has estado?',
+});
+
+export const TEXTO_SUGERENCIA = Object.freeze({
+  SUBTITULO:
+    'Elige hasta 3 palabras para empezar tu entrada, o ignora esta sugerencia.',
+  ESCRIBIR: 'Escribir',
+  IGNORAR: 'Ignorar',
+  CERRAR: 'Cerrar sugerencia',
+  limite: (maximo) => `Puedes elegir hasta ${maximo} palabras.`,
+});
