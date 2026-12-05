@@ -133,6 +133,30 @@ describe('pantallas', () => {
     expect(t.responder).not.toHaveBeenCalled();
   });
 
+  it.each([
+    CHAT,
+    `${CHAT}/sesion/1`,
+    `${CHAT}/sin-conexion/1`,
+    `${CHAT}/demo-sin-conexion`,
+  ])(
+    'arrancar en %s: se ve en Inicio aunque la respuesta llegue después',
+    async (ruta) => {
+      const t = preparar();
+      const lenta = diferida();
+      t.evaluar.mockReturnValueOnce(lenta.promesa);
+
+      const inicial = t.control.entrarEnRuta(ruta, 'REAPERTURA');
+      await t.control.entrarEnRuta(INICIO);
+      expect(t.visible()).toBe(false);
+      lenta.resolver(nube('s1'));
+      await inicial;
+
+      expect(t.visible()).toBe(true);
+      expect(t.origenes()).toEqual(['REAPERTURA']);
+      expect(t.responder).not.toHaveBeenCalled();
+    },
+  );
+
   it('navegar desde donde se veía la ignora y no reaparece', async () => {
     const t = preparar();
     await t.control.entrarEnRuta(INICIO, 'LOGIN');
