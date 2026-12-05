@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import {
-  obtenerConfiguracion,
-  obtenerEstadosEmocionales,
-  registrarEntrada,
-} from '../../../api/registroDiario.js';
+import { obtenerEstadosEmocionales } from '../../../api/catalogos/obtenerEstadosEmocionales.js';
+import { obtenerConfiguracion } from '../../../api/configuracion/obtenerConfiguracion.js';
+import { registrarEntrada } from '../../../api/entradas/registrarEntrada.js';
 import {
   aceptaCambio,
   contarPalabras,

@@ -2,17 +2,11 @@ import { CircleCheck, Lock } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 
-function formatearFecha(iso) {
-  const fecha = new Date(iso);
-
-  return Number.isNaN(fecha.getTime())
-    ? ''
-    : fecha.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
-}
+import { formatearFechaHoraBogota } from '../../../utils/formatearFechaHoraBogota.js';
 
 // RF-46: la confirmación no ofrece editar ni eliminar.
 export function EntrySaved({ fechaHoraRegistro, onOtra, onInicio }) {
-  const fecha = formatearFecha(fechaHoraRegistro);
+  const fecha = formatearFechaHoraBogota(fechaHoraRegistro);
 
   return (
     <div
