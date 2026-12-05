@@ -1,7 +1,7 @@
 // RF-45: el contador cambia de aspecto desde esta cantidad de palabras.
 export const UMBRAL_ADVERTENCIA = 80;
 
-// Códigos de error del backend del diario (CONTRATO_HU395_DIARIO_REGISTRO).
+// Códigos de error del backend del diario (contrato: descripción del PR #114).
 export const CODIGO_DIARIO = Object.freeze({
   TEXTO_FUERA_DE_LIMITE: 'DIARIO_TEXTO_FUERA_DE_LIMITE',
   ESTADO_INVALIDO: 'DIARIO_ESTADO_EMOCIONAL_INVALIDO',
