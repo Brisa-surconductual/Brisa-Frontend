@@ -44,6 +44,7 @@ import {
   clasificarErrorEnvio,
   crearCuerpo,
 } from '../utils/envio.js';
+import { avisarSalidaCompletada } from '../utils/salidaCompletada.js';
 
 const STUDENT_HOME_PATH = '/app/estudiante';
 const CHAT_ENTRY_PATH = '/app/estudiante/chat';
@@ -98,6 +99,14 @@ export function useChatConversationPage() {
   const idUltimo = items.at(-1)?.id;
   // Solo el avance en vivo mueve el foco; cargar el historial no lo roba.
   const huboAvance = state.paso > 0;
+  const estadoRef = useRef(state.estado);
+
+  useEffect(() => {
+    estadoRef.current = state.estado;
+  }, [state.estado]);
+
+  // RF-49: al salir de una sesión completada se avisa al resto de la app.
+  useEffect(() => () => avisarSalidaCompletada(estadoRef.current), []);
 
   useEffect(() => {
     vivoRef.current = true;
