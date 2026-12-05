@@ -70,6 +70,10 @@ export const EVENTO_CHAT_COMPLETADO = 'brisa:chat-sesion-completada-salida';
 
 export const MAXIMO_PALABRAS_SUGERIDAS = 3;
 
+// `apiClient` no tiene límite: una petición colgada dejaría la hoja sin cerrar
+// o impediría las evaluaciones siguientes.
+export const TIEMPO_LIMITE_SUGERENCIA_MS = 15000;
+
 // Textos provisionales del prototipo M02 (aclaración para psicología).
 export const TITULO_SUGERENCIA = Object.freeze({
   CONSUMO_REPORTADO: 'Después de una recaída, escribe sin juzgarte',

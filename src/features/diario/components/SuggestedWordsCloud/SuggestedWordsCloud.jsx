@@ -6,8 +6,13 @@ export function SuggestedWordsCloud({
   origenInicial,
   pausada = false,
   toqueExento,
+  onSesionVencida,
 }) {
-  const nube = useSuggestedWordsCloud({ origenInicial, pausada });
+  const nube = useSuggestedWordsCloud({
+    origenInicial,
+    pausada,
+    onSesionVencida,
+  });
 
   if (!nube.sugerencia) return null;
 

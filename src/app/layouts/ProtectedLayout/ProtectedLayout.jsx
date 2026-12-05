@@ -127,6 +127,7 @@ export function ProtectedLayout() {
           origenInicial={origenEntrada}
           pausada={isWarning || isClosingFromWarning}
           toqueExento={TOQUE_SOS}
+          onSesionVencida={() => endSession(SESSION_END_REASON.EXPIRED)}
         />
       )}
 

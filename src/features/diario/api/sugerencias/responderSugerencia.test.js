@@ -17,16 +17,18 @@ describe('responderSugerencia', () => {
     expect(apiClient.patch.mock.calls[0]).toStrictEqual([
       '/diario/sugerencias/a%2Fb',
       { estado: 'IGNORADA' },
+      { timeout: 15000 },
     ]);
   });
 
   it('aceptar envía las palabras en el orden elegido', async () => {
     await responderSugerencia('s1', ['claridad', 'energía']);
 
-    expect(apiClient.patch).toHaveBeenCalledWith('/diario/sugerencias/s1', {
-      estado: 'ACEPTADA',
-      palabras_seleccionadas: ['claridad', 'energía'],
-    });
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      '/diario/sugerencias/s1',
+      { estado: 'ACEPTADA', palabras_seleccionadas: ['claridad', 'energía'] },
+      { timeout: 15000 },
+    );
   });
 
   it.each([

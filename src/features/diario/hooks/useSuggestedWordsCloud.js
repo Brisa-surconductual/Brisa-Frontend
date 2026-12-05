@@ -7,9 +7,15 @@ import { crearControladorSugerencia } from '../services/controladorSugerencia.js
 import { EVENTO_CHAT_COMPLETADO } from '../types/diario.js';
 
 // Interacciones que confirman que el estudiante volvió a usar la app.
-const INTERACCIONES = Object.freeze(['pointerdown', 'keydown']);
+// `click` y no `pointerdown`: una respuesta rápida montaría la hoja antes del
+// click del mismo gesto, que la ignoraría sin haberla leído.
+const INTERACCIONES = Object.freeze(['click', 'keydown']);
 
-export function useSuggestedWordsCloud({ origenInicial, pausada }) {
+export function useSuggestedWordsCloud({
+  origenInicial,
+  pausada,
+  onSesionVencida,
+}) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [control] = useState(() =>
@@ -48,6 +54,10 @@ export function useSuggestedWordsCloud({ origenInicial, pausada }) {
       );
     };
   }, [control]);
+
+  useEffect(() => {
+    control.alVencerSesion(onSesionVencida);
+  }, [control, onSesionVencida]);
 
   useEffect(() => {
     control.pausar(pausada);

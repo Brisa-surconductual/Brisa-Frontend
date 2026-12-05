@@ -233,3 +233,56 @@ describe('respuestas', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('sesión vencida (401)', () => {
+  const vencida = { status: 401 };
+
+  it.each([
+    [401, 1],
+    [500, 0],
+  ])('evaluar con %i avisa %i vez', async (status, veces) => {
+    const t = preparar();
+    const avisar = vi.fn();
+    t.evaluar.mockRejectedValue({ status });
+    t.control.alVencerSesion(avisar);
+
+    await t.control.entrarEnRuta(INICIO, 'LOGIN');
+
+    expect(avisar).toHaveBeenCalledTimes(veces);
+    expect(t.visible()).toBe(false);
+  });
+
+  it('al ignorar o aceptar también avisa, y aceptar no navega', async () => {
+    const t = preparar();
+    const avisar = vi.fn();
+    const navegar = vi.fn();
+    t.responder.mockRejectedValue(vencida);
+    t.control.alVencerSesion(avisar);
+
+    await t.control.entrarEnRuta(INICIO, 'LOGIN');
+    await t.control.aceptar(['a'], navegar);
+    t.evaluar.mockResolvedValue(nube('s2'));
+    await t.control.alCompletarChat();
+    t.control.ignorar();
+    await Promise.resolve();
+
+    expect(avisar).toHaveBeenCalledTimes(2);
+    expect(navegar).not.toHaveBeenCalled();
+  });
+});
+
+describe('evaluación en cola', () => {
+  it('no se envía si mientras tanto apareció el aviso de inactividad', async () => {
+    const t = preparar();
+    const primera = diferida();
+    t.evaluar.mockReturnValueOnce(primera.promesa);
+
+    const enCurso = t.control.entrarEnRuta(INICIO, 'LOGIN');
+    await t.control.alCompletarChat();
+    t.control.pausar(true);
+    primera.resolver(null);
+    await enCurso;
+
+    expect(t.origenes()).toEqual(['LOGIN']);
+  });
+});

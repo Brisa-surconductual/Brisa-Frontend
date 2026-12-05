@@ -24,6 +24,7 @@ export function crearControladorSugerencia({
   let siguiente = null;
   let volvio = false;
   let activo = true;
+  let alVencer = null;
 
   function fijar(cambios) {
     estado = { ...estado, ...cambios };
@@ -50,6 +51,11 @@ export function crearControladorSugerencia({
     else fijar({ sugerencia });
   }
 
+  // Sin mensaje (HU 9 y 11), salvo la sesión vencida: la cierra la app.
+  function revisarSesion(error) {
+    if (error?.status === 401 && activo) alVencer?.();
+  }
+
   async function pedir(origen) {
     if (!debeEvaluar(origen, ahora(), ultima)) return;
 
@@ -63,14 +69,14 @@ export function crearControladorSugerencia({
 
     try {
       recibir(await evaluar(origen));
-    } catch {
-      // HU 9 y 11: sin sugerencia no hay mensaje ni se afecta la pantalla.
+    } catch (error) {
+      revisarSesion(error);
     }
 
     enCurso = false;
     const pendiente = siguiente;
     siguiente = null;
-    if (pendiente && activo) await pedir(pendiente);
+    if (pendiente && activo && !estado.pausada) await pedir(pendiente);
   }
 
   function ignorar() {
@@ -79,7 +85,7 @@ export function crearControladorSugerencia({
 
     apartar();
     // Si falla se cierra igual: puede reaparecer al recargar.
-    responder(sugerencia.idSugerencia).catch(() => {});
+    responder(sugerencia.idSugerencia).catch(revisarSesion);
   }
 
   return {
@@ -93,6 +99,9 @@ export function crearControladorSugerencia({
       return () => {
         activo = false;
       };
+    },
+    alVencerSesion(avisar) {
+      alVencer = avisar;
     },
     // La primera pantalla evalúa el origen de la sesión; repetir la misma
     // ruta (doble montaje en desarrollo) no hace nada.
@@ -148,8 +157,14 @@ export function crearControladorSugerencia({
       let vinculada = true;
       try {
         await responder(idSugerencia, palabras);
-      } catch {
+      } catch (error) {
         vinculada = false;
+        // Con la sesión vencida no se navega: manda el cierre de sesión.
+        if (error?.status === 401) {
+          fijar({ ocupada: false, sugerencia: null });
+          revisarSesion(error);
+          return;
+        }
       }
 
       fijar({ ocupada: false, sugerencia: null });

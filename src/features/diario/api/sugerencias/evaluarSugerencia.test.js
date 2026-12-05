@@ -40,9 +40,11 @@ describe('evaluarSugerencia', () => {
       palabras,
       maxSeleccion: 3,
     });
-    expect(apiClient.post).toHaveBeenCalledWith('/diario/sugerencias/evaluar', {
-      origen: 'CHAT',
-    });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/diario/sugerencias/evaluar',
+      { origen: 'CHAT' },
+      { timeout: 15000 },
+    );
   });
 
   it('204 sin cuerpo: nada que mostrar', async () => {
