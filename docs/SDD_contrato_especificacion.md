@@ -86,7 +86,7 @@ La arquitectura basada en componentes y organizada por dominio (Feature-Based + 
 | M01 · Gestión de Usuario (RF-01 a RF-08) | `users` | Presente |
 | M03 · Chat (RF-24 a RF-43) | `chat` | Presente (parcial, ver sección 6) |
 | M04 · Cronograma (RF-09 a RF-23, RF-152 a RF-154) | `cronograma` | Presente |
-| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Sin crear |
+| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Presente (parcial, ver sección 6) |
 | M05 · Seguimiento (RF-53 a RF-83) | `seguimiento` | Sin crear |
 | M06 · Gamificación y Storytelling (RF-104 a RF-121) | `gamificacion` | Sin crear |
 | M07 · Notificaciones (RF-75, RF-84 a RF-102) | `notificaciones` | Sin crear |
@@ -467,6 +467,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-30 a RF-35 | Persistencia, estado, recuperación, multimedia, offline, sincronización | `chat` | Pendiente |
 | RF-43 | Botón SOS Craving | `chat` · `SosButton` (global en `StudentLayout`), `SosInterventionPage` (`/app/estudiante/sos`), `services/sos/` | Parcial: MVP frontend implementado y probado con HTTP simulado; integración contra el backend desplegado y medición de < 300 ms en navegador pendientes (ver nota) |
 | RF-40 | Creación de entradas de diario | `diario` · `api/configuracion/`, `api/entradas/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
+| RF-41 | Guía de escritura para el diario | `diario` · `api/guias/`, `services/guiasDiario.js`, `pages/NewDiaryEntryPage/` (panel de guías) | Parcial: interfaz implementada; `GET /diario/guias` no existe (A-092) |
 | RF-42 | Registro de estado emocional en la entrada | `diario` · `api/catalogos/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-44 | Captura automática de contexto temporal | `diario` · `api/entradas/`, `services/` (nunca envía fecha ni hora), `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-45 | Control de extensión de la entrada | `diario` · `api/configuracion/`, `services/conteoPalabras.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
@@ -474,7 +475,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-103 | Registro del nivel de deseo de consumo en la entrada del diario | `diario` · `services/entradaDiario.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-47 | Consulta cronológica de entradas del diario | `diario` · `DiaryHistoryPage` (`/app/estudiante/diario`), `api/historial/`, `services/historialDiario.js` | Parcial: implementado y probado en local (API y pantalla); depende de BE #97 y #106, sin fusionar (ver nota) |
 | RF-48 | Filtrado de entradas por usuario (contexto estudiante) | `diario` · `api/historial/listarHistorial.js` (nunca envía `id_usuario`) | Parcial: lado del frontend; el aislamiento lo aplica el backend (BE #97) |
-| RF-41, RF-49 a RF-52 | Diario | `diario` | Pendiente |
+| RF-49 a RF-52 | Diario | `diario` | Pendiente |
 | RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-75, RF-84 a RF-102 | Notificaciones | `notificaciones` (por crear) | Pendiente / mayormente backend |
