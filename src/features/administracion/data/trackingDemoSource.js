@@ -1,9 +1,9 @@
+import { sortAlertsChronologically } from '../services/alertHistory.js';
 import { TRACKING_CLIENT_ERROR, trackingError } from '../services/trackingErrors.js';
 import {
   ALERT_RESOLUTION_STATUS,
   PROGRESS_LEVELS,
   READ_ONLY_MODE,
-  TRACKING_ACCESS,
   TRACKING_ALERT_SOURCE,
   TRACKING_ALERT_TYPE,
   TRACKING_QUERY_ERROR,
@@ -231,23 +231,38 @@ export async function getParticipantTrackingProfile(cohortId, code) {
   return applyDegradedScenario(body, scenario);
 }
 
-// Alerta tal como la enviaría M05, con campos que la interfaz descarta.
-function rawAlert(alert, reference, index) {
+// Textos literales del backend (contrato v1.0), para ejercitar el `mensaje`.
+const HISTORY_MESSAGE = Object.freeze({
+  DENIED: 'No tiene permisos para consultar perfiles de seguimiento individuales.',
+  NOT_FOUND: 'El participante seleccionado no existe.',
+  INCONSISTENT: 'No fue posible mostrar la información solicitada.',
+  UNAVAILABLE: 'El módulo de seguimiento no se encuentra disponible en este momento.',
+  ERROR: 'No fue posible consultar el seguimiento individual del participante.',
+});
+
+// Alerta tal como la enviaría el backend, con campos que la interfaz descarta.
+function rawAlert(alert, index) {
   return {
-    ...alert,
-    reference,
-    alertId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
-    cravingLevel: 8,
-    notes: 'Nota ficticia que nunca debe mostrarse.',
+    id_alerta: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    tipo_alerta: alert.type,
+    fuente_alerta: alert.source,
+    fecha_generacion: alert.generatedAt,
+    estado_resolucion: alert.status,
+    fecha_resolucion: alert.resolvedAt,
+    nivel_craving: 8,
+    notas: 'Nota ficticia que nunca debe mostrarse.',
   };
 }
 
 /*
- * Historial de alertas (RF-129). Mismas validaciones y orden que la
- * ficha: cohorte existente, referencia existente y pertenencia actual.
- * Las alertas ACTIVA son las mismas que el perfil expone como activas.
+ * Historial de alertas (RF-129). Devuelve el cuerpo del contrato v1.0
+ * (`modo_consulta`, `total`, `offset`, `limit`, `items`), `null` (204) o
+ * rechaza con { status, codigo, mensaje } como `toApiError`. Mismas
+ * validaciones que la ficha: cohorte existente, participante existente y
+ * pertenencia actual. Las alertas ACTIVA son las que el perfil expone
+ * como activas. Pagina como M05: ordena descendente y corta la página.
  */
-export async function getParticipantAlertHistory(cohortId, reference) {
+export async function getParticipantAlertHistory(cohortId, code, { offset = 0, limit = 20 } = {}) {
   const scenario = getAlertHistoryDemoScenario();
 
   if (scenario === ALERT_HISTORY_DEMO_SCENARIO.LOADING) return new Promise(() => {});
@@ -255,66 +270,59 @@ export async function getParticipantAlertHistory(cohortId, reference) {
   await pause();
 
   if (scenario === ALERT_HISTORY_DEMO_SCENARIO.ERROR) {
-    throw new Error('Error simulado al cargar el historial de alertas de demostración.');
+    throw trackingError(500, 'ERROR_CONSULTA_SEGUIMIENTO', HISTORY_MESSAGE.ERROR);
   }
 
   if (scenario === ALERT_HISTORY_DEMO_SCENARIO.UNAVAILABLE) {
-    throw codedError(TRACKING_QUERY_ERROR.MODULE_UNAVAILABLE, 'Seguimiento no disponible en la demostración.');
+    throw trackingError(503, 'M05_NO_DISPONIBLE', HISTORY_MESSAGE.UNAVAILABLE);
   }
 
   const members = getDemoCohortMembers(cohortId);
 
-  if (!members) {
-    throw codedError(TRACKING_QUERY_ERROR.COHORT_NOT_FOUND, 'Cohorte inexistente en la demostración.');
-  }
+  if (!members) throw trackingError(404, 'COHORTE_NO_ENCONTRADA');
 
-  const participantId = participantFor(reference, members);
+  const participantId = participantFor(code, members);
 
   if (!participantId || scenario === ALERT_HISTORY_DEMO_SCENARIO.NOT_FOUND) {
-    throw codedError(TRACKING_QUERY_ERROR.PARTICIPANT_NOT_FOUND, 'Referencia inexistente en la demostración.');
+    throw trackingError(404, 'PARTICIPANTE_NO_ENCONTRADO', HISTORY_MESSAGE.NOT_FOUND);
   }
 
   if (!members.some(({ id }) => id === participantId)) {
-    throw codedError(TRACKING_QUERY_ERROR.OUTSIDE_COHORT, 'El participante no pertenece a la cohorte en la demostración.');
+    throw trackingError(null, TRACKING_CLIENT_ERROR.OUTSIDE_COHORT);
   }
-
-  const stored = scenario === ALERT_HISTORY_DEMO_SCENARIO.EMPTY ? [] : DEMO_ALERT_HISTORY[participantId] ?? [];
-  const alerts = stored.map((alert, index) => rawAlert(alert, reference, index));
-  const response = {
-    access: TRACKING_ACCESS.GRANTED,
-    cohortId,
-    reference,
-    alerts,
-    // Campos que la interfaz debe descartar.
-    participantId,
-    email: 'participante.ficticio@example.com',
-  };
 
   if (scenario === ALERT_HISTORY_DEMO_SCENARIO.DENIED) {
-    return { ...response, access: TRACKING_ACCESS.DENIED };
+    throw trackingError(403, 'SIN_PERMISO_INDIVIDUAL', HISTORY_MESSAGE.DENIED);
   }
 
-  if (scenario === ALERT_HISTORY_DEMO_SCENARIO.OTHER_COHORT) {
-    return { ...response, cohortId: 'otra-cohorte-ficticia' };
+  if (
+    scenario === ALERT_HISTORY_DEMO_SCENARIO.OTHER_PARTICIPANT ||
+    scenario === ALERT_HISTORY_DEMO_SCENARIO.OTHER_COHORT
+  ) {
+    throw trackingError(409, 'INCONSISTENCIA_PARTICIPANTE', HISTORY_MESSAGE.INCONSISTENT);
   }
 
-  if (scenario === ALERT_HISTORY_DEMO_SCENARIO.OTHER_PARTICIPANT) {
-    const foreign = rawAlert(
-      { type: TRACKING_ALERT_TYPE.HIGH_CRAVING, source: TRACKING_ALERT_SOURCE.HIGH_CRAVING, generatedAt: '2026-03-04T20:00:00-05:00', status: ALERT_RESOLUTION_STATUS.ACTIVE, resolvedAt: null },
-      'seg-otro000',
-      alerts.length,
-    );
-    return { ...response, alerts: [...alerts, foreign] };
-  }
+  const stored = scenario === ALERT_HISTORY_DEMO_SCENARIO.EMPTY ? [] : [...(DEMO_ALERT_HISTORY[participantId] ?? [])];
 
   if (scenario === ALERT_HISTORY_DEMO_SCENARIO.OUT_OF_SYNC) {
-    const extra = rawAlert(
-      { type: TRACKING_ALERT_TYPE.INACTIVITY, source: TRACKING_ALERT_SOURCE.INACTIVITY, generatedAt: '2026-03-09T07:30:00-05:00', status: ALERT_RESOLUTION_STATUS.ACTIVE, resolvedAt: null },
-      reference,
-      alerts.length,
-    );
-    return { ...response, alerts: [...alerts, extra] };
+    stored.push({
+      type: TRACKING_ALERT_TYPE.INACTIVITY,
+      source: TRACKING_ALERT_SOURCE.INACTIVITY,
+      generatedAt: '2026-03-09T07:30:00-05:00',
+      status: ALERT_RESOLUTION_STATUS.ACTIVE,
+      resolvedAt: null,
+    });
   }
 
-  return applyDegradedScenario(response, scenario);
+  if (stored.length === 0) return null;
+
+  const items = sortAlertsChronologically(stored.map((alert, index) => ({ ...alert, index })))
+    .slice(offset, offset + limit)
+    .map(({ index, ...alert }) => rawAlert(alert, index));
+
+  if (items.length === 0) return null;
+
+  const body = { modo_consulta: READ_ONLY_MODE, total: stored.length, offset, limit, items };
+
+  return applyDegradedScenario(body, scenario);
 }

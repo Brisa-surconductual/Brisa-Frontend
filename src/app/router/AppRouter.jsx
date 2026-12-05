@@ -47,7 +47,6 @@ import {
   CurrentContentPage,
   TemporalInformationPage,
   SchedulePanelPage,
-  AssignSchedulePage,
 } from '@/features/cronograma/index.js';
 import {
   AuditLogPage,
@@ -244,10 +243,6 @@ export function AppRouter() {
                 element={<CreateSchedulePage />}
               />
 
-              <Route
-                path="administrativo/cronograma/assignar"
-                element={<AssignSchedulePage />}
-              />
 
               <Route
                 path="administrativo/cronograma/nueva"

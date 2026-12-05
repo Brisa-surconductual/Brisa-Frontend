@@ -42,14 +42,20 @@ describe('Fuente de auditoría conectada', () => {
     api.get.mockResolvedValue({
       data: {
         data: [{ id_auditoria: 'entrada', accion: 'ACCESO_MODULO', recurso_afectado: 'Bitácora',
-          marca_temporal: '2026-11-23T12:00:00Z', estado_accion: 'EXITOSA', direccion_ip: '192.0.2.1', id_recurso: 'privado' }],
+          marca_temporal: '2026-11-23T12:00:00Z', estado_accion: 'EXITOSA', direccion_ip: '192.0.2.1', id_recurso: 'privado',
+          actor: { rol: 'COORDINADOR_PSI', correo_electronico: 'coordinacion@example.com' } },
+        { id_auditoria: 'sin-identidad', accion: 'ACCESO_MODULO', recurso_afectado: 'Bitácora',
+          marca_temporal: '2026-11-23T11:00:00Z', estado_accion: 'DENEGADA', actor: null }],
         meta: { hay_mas: true, siguiente_cursor: 'siguiente' },
       },
     });
     expect(getAuditSourceMode()).toBe(AUDIT_SOURCE_MODE.API);
     await expect(listAuditRecords({ cursor: 'actual' })).resolves.toEqual({
       records: [{ id: 'entrada', action: 'ACCESO_MODULO', resource: 'Bitácora',
-        timestamp: '2026-11-23T12:00:00Z', status: 'EXITOSA' }],
+        timestamp: '2026-11-23T12:00:00Z', status: 'EXITOSA',
+        actor: { role: 'COORDINADOR_PSI', email: 'coordinacion@example.com', participantCode: undefined } },
+      { id: 'sin-identidad', action: 'ACCESO_MODULO', resource: 'Bitácora',
+        timestamp: '2026-11-23T11:00:00Z', status: 'DENEGADA', actor: null }],
       nextCursor: 'siguiente',
     });
     expect(api.get).toHaveBeenCalledWith('/administrativo/auditoria', {

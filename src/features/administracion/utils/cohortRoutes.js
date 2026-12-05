@@ -47,3 +47,9 @@ export function getCohortPendingAlertsPath(cohortId) {
 export function getParticipantTrackingPath(cohortId, participantCode) {
   return `${getCohortTrackingPath(cohortId)}/${encodeURIComponent(participantCode)}`;
 }
+
+// Panel del cronograma psicoeducativo de una cohorte (M04). El
+// cronograma pertenece a la cohorte: desde su detalle se llega a él.
+export function getSchedulePanelPath(scheduleId) {
+  return `/app/administrativo/cronograma/${encodeURIComponent(scheduleId)}/panel`;
+}

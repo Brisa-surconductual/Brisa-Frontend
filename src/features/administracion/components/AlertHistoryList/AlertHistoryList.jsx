@@ -40,7 +40,7 @@ export function AlertHistoryList({ alerts }) {
     <ol className="m-0 flex list-none flex-col gap-[var(--space-3)] p-0">
       {alerts.map((alert, index) => (
         <li
-          key={`${index}-${alert.type}-${alert.generatedAt}`}
+          key={alert.id ?? `${index}-${alert.type}-${alert.generatedAt}`}
           className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-lg)] border border-[var(--surface-border)] bg-[var(--surface-card)] px-[var(--space-4)] py-[var(--space-3)] shadow-[var(--shadow-sm)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-[var(--space-3)] gap-y-[var(--space-2)]">

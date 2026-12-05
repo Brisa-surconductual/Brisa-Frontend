@@ -33,3 +33,13 @@ export function normalizeCohortForm(form) {
 export function firstInvalidField(errors) {
   return COHORT_FORM_FIELDS.find((field) => errors[field]) ?? null;
 }
+
+/*
+ * ¿La edición toca el calendario del programa (fechas o cronograma)?
+ * Sin valores iniciales (alta) se considera que sí.
+ */
+export function changesCalendar(initial, form) {
+  if (!initial) return true;
+
+  return ['startDate', 'endDate', 'scheduleId'].some((field) => initial[field] !== form[field]);
+}

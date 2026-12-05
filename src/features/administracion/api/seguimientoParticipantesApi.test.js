@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '@/shared/utils/apiClient.jsx';
 
-import { fetchCohortParticipantIndicators, fetchParticipantTrackingProfile } from './seguimientoParticipantesApi.js';
+import {
+  fetchCohortParticipantIndicators,
+  fetchParticipantAlertHistory,
+  fetchParticipantTrackingProfile,
+} from './seguimientoParticipantesApi.js';
 
 vi.mock('@/shared/utils/apiClient.jsx', () => ({
   apiClient: { get: vi.fn() },
@@ -75,5 +79,48 @@ describe('fetchParticipantTrackingProfile (RF-128)', () => {
     apiClient.get.mockRejectedValue(httpError(status, codigo));
 
     await expect(fetchParticipantTrackingProfile(CODE)).rejects.toMatchObject({ status, codigo });
+  });
+});
+
+describe('fetchParticipantAlertHistory (RF-129)', () => {
+  it('GET por apiClient con el seudónimo, la página y el cuerpo tal cual', async () => {
+    const body = { modo_consulta: 'SOLO_LECTURA', total: 0, offset: 20, limit: 20, items: [] };
+    const controller = new AbortController();
+    apiClient.get.mockResolvedValue({ status: 200, data: body });
+
+    await expect(fetchParticipantAlertHistory(CODE, { offset: 20, limit: 20 }, { signal: controller.signal })).resolves.toBe(body);
+    expect(apiClient.get).toHaveBeenCalledWith(`/admin/participantes/${CODE}/alertas`, {
+      params: { offset: 20, limit: 20 },
+      signal: controller.signal,
+    });
+  });
+
+  it('204: sin alertas (null)', async () => {
+    apiClient.get.mockResolvedValue({ status: 204, data: '' });
+
+    await expect(fetchParticipantAlertHistory(CODE, { offset: 0, limit: 20 })).resolves.toBeNull();
+  });
+
+  it('codifica el segmento de la ruta', async () => {
+    apiClient.get.mockResolvedValue({ status: 204, data: '' });
+
+    await fetchParticipantAlertHistory('a/b', { offset: 0, limit: 20 });
+    expect(apiClient.get.mock.calls[0][0]).toBe('/admin/participantes/a%2Fb/alertas');
+  });
+
+  it.each([400, 401, 403, 404, 409, 500, 503])('%i: error normalizado { status, codigo, mensaje }', async (status) => {
+    apiClient.get.mockRejectedValue(httpError(status, 'CODIGO'));
+
+    await expect(fetchParticipantAlertHistory(CODE, { offset: 0, limit: 20 })).rejects.toMatchObject({
+      status,
+      codigo: 'CODIGO',
+      mensaje: 'Mensaje del servidor.',
+    });
+  });
+
+  it('sin respuesta: SIN_CONEXION', async () => {
+    apiClient.get.mockRejectedValue(new Error('Network Error'));
+
+    await expect(fetchParticipantAlertHistory(CODE, { offset: 0, limit: 20 })).rejects.toMatchObject({ status: null, codigo: 'SIN_CONEXION' });
   });
 });

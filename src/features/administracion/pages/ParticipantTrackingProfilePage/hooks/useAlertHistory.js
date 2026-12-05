@@ -4,28 +4,19 @@ import { getParticipantAlertHistory } from '../../../data/trackingSource.js';
 import { hasActiveSummaryMismatch } from '../../../services/alertHistory.js';
 import { interpretAlertHistoryResponse } from '../../../services/alertHistoryResponse.js';
 import { CURRENT_FRESHNESS, freshnessBlockingStatus, interpretFreshness } from '../../../services/dataFreshness.js';
+import { classifyAlertHistoryError, toFailure } from '../../../services/trackingErrors.js';
 import {
   ALERT_HISTORY_OUTCOME,
+  ALERT_HISTORY_PAGE_SIZE,
   ALERT_HISTORY_STATUS as HISTORY_STATUS,
-  TRACKING_QUERY_ERROR,
 } from '../../../types/participantTracking.js';
 
 // Fuente actual; estable entre renders para no repetir la consulta.
 const DEFAULT_SOURCE = Object.freeze({ getHistory: getParticipantAlertHistory });
 
-const STATUS_BY_CODE = Object.freeze({
-  [TRACKING_QUERY_ERROR.ACCESS_DENIED]: HISTORY_STATUS.DENIED,
-  [TRACKING_QUERY_ERROR.PARTICIPANT_NOT_FOUND]: HISTORY_STATUS.NOT_FOUND,
-  [TRACKING_QUERY_ERROR.COHORT_NOT_FOUND]: HISTORY_STATUS.COHORT_NOT_FOUND,
-  [TRACKING_QUERY_ERROR.OUTSIDE_COHORT]: HISTORY_STATUS.OUTSIDE_COHORT,
-  [TRACKING_QUERY_ERROR.MODULE_UNAVAILABLE]: HISTORY_STATUS.UNAVAILABLE,
-});
-
 const STATUS_BY_OUTCOME = Object.freeze({
   [ALERT_HISTORY_OUTCOME.OK]: HISTORY_STATUS.READY,
   [ALERT_HISTORY_OUTCOME.EMPTY]: HISTORY_STATUS.EMPTY,
-  [ALERT_HISTORY_OUTCOME.DENIED]: HISTORY_STATUS.DENIED,
-  [ALERT_HISTORY_OUTCOME.INCONSISTENT]: HISTORY_STATUS.INCONSISTENT,
   [ALERT_HISTORY_OUTCOME.MALFORMED]: HISTORY_STATUS.ERROR,
 });
 
@@ -39,47 +30,70 @@ const STATUS_BY_OUTCOME = Object.freeze({
  * un fallo del historial no oculta los indicadores de la ficha.
  *
  * `activeAlerts` (resumen de RF-128) solo sirve para detectar si difiere
- * de las alertas ACTIVA del historial; no se corrige ninguno.
+ * de las alertas ACTIVA del historial; no se corrige ninguno. Solo se
+ * compara cuando el historial cabe en una página.
+ *
+ * Pagina de 20 en 20. Un 204 con `offset > 0` (página fuera de rango)
+ * vuelve una sola vez a la primera. `failure` conserva `status`, `codigo`
+ * y `mensaje` del error para mostrar el texto del backend.
  */
-export function useAlertHistory({ cohortId, reference, enabled, activeAlerts = null, source = DEFAULT_SOURCE } = {}) {
+export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, source = DEFAULT_SOURCE } = {}) {
   const [alerts, setAlerts] = useState(null);
   const [status, setStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // RF-149: marca de modo degradado de la respuesta mostrada.
   const [freshness, setFreshness] = useState(CURRENT_FRESHNESS);
+  // Estados nuevos al final: las pruebas simulan `useState` por posición.
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState(null);
+  const [failure, setFailure] = useState(null);
 
   useEffect(() => {
     if (!enabled) return undefined;
 
     let active = true;
+    const controller = new AbortController();
 
     async function load() {
       setIsLoading(true);
       setStatus(null);
       setAlerts(null);
       setFreshness(CURRENT_FRESHNESS);
+      setPage(null);
+      setFailure(null);
 
       try {
-        const response = await source.getHistory(cohortId, reference);
-        const result = interpretAlertHistoryResponse(response, { cohortId, reference });
+        const query = (from) => ({ offset: from, limit: ALERT_HISTORY_PAGE_SIZE });
+        const response = await source.getHistory(cohortId, code, query(offset), { signal: controller.signal });
+
+        // Página fuera de rango: volver a la primera; el efecto la pide al cambiar `offset`.
+        if (response === null && offset > 0) {
+          if (active) setOffset(0);
+          return;
+        }
+
+        const result = interpretAlertHistoryResponse(response);
         if (!active) return;
 
         // La marca solo cuenta tras autorizar y aislar la respuesta (RF-149).
         const visible = result.outcome === ALERT_HISTORY_OUTCOME.OK || result.outcome === ALERT_HISTORY_OUTCOME.EMPTY;
-        const freshnessOf = visible ? interpretFreshness(response) : CURRENT_FRESHNESS;
+        const freshnessOf = visible && response ? interpretFreshness(response) : CURRENT_FRESHNESS;
         const blocked = freshnessBlockingStatus(freshnessOf);
 
         setAlerts(result.outcome === ALERT_HISTORY_OUTCOME.OK && !blocked ? result.alerts : null);
         setFreshness(blocked ? CURRENT_FRESHNESS : freshnessOf);
+        setPage(blocked ? null : result.page ?? null);
         setStatus(blocked ?? STATUS_BY_OUTCOME[result.outcome] ?? HISTORY_STATUS.ERROR);
       } catch (error) {
         if (!active) return;
 
         setAlerts(null);
         setFreshness(CURRENT_FRESHNESS);
-        setStatus(STATUS_BY_CODE[error?.code] ?? HISTORY_STATUS.ERROR);
+        setFailure(toFailure(error));
+        setStatus(classifyAlertHistoryError(error));
       } finally {
+        // Con el retorno a la primera página sigue cargando (status sigue en null).
         if (active) setIsLoading(false);
       }
     }
@@ -88,13 +102,15 @@ export function useAlertHistory({ cohortId, reference, enabled, activeAlerts = n
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [attempt, cohortId, enabled, reference, source]);
+  }, [attempt, code, cohortId, enabled, offset, source]);
 
   // Sin habilitar no se expone nada, aunque quede un resultado anterior.
   const visibleAlerts = enabled && status === HISTORY_STATUS.READY ? alerts : null;
   // Un historial vacío (204) también se compara: no tiene alertas activas.
-  const compared = enabled && status === HISTORY_STATUS.EMPTY ? [] : visibleAlerts;
+  const fitsOnePage = page === null || page.total <= visibleAlerts?.length;
+  const compared = enabled && status === HISTORY_STATUS.EMPTY ? [] : fitsOnePage ? visibleAlerts : null;
 
   return {
     alerts: visibleAlerts,
@@ -102,6 +118,9 @@ export function useAlertHistory({ cohortId, reference, enabled, activeAlerts = n
     freshness: enabled ? freshness : CURRENT_FRESHNESS,
     isLoading: Boolean(enabled) && (isLoading || status === null),
     hasSummaryMismatch: hasActiveSummaryMismatch(activeAlerts, compared),
+    page: enabled && status === HISTORY_STATUS.READY ? page : null,
+    failure: enabled ? failure : null,
+    goTo: (next) => setOffset(next),
     retry: () => setAttempt((value) => value + 1),
   };
 }

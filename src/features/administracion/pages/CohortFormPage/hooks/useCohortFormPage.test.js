@@ -161,6 +161,33 @@ describe('Creación de cohorte', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['CRONOGRAMA_YA_ASIGNADO_A_COHORTE', 'scheduleId', 'El cronograma «A» ya pertenece a la cohorte «B».'],
+    ['CRONOGRAMA_BASE_NO_ASIGNABLE', 'scheduleId', 'El cronograma «Base» es el cronograma base y no se puede asignar a una cohorte.'],
+    ['FECHAS_COHORTE_NO_COINCIDEN_CRONOGRAMA', 'endDate', 'Las fechas no coinciden con el cronograma «A»…'],
+    ['FECHA_INICIO_COHORTE_NO_EDITABLE', 'startDate', 'La cohorte «C» empezó el 2026-01-01…'],
+  ])('el rechazo %s se muestra junto a su campo, tal cual', async (codigo, field, mensaje) => {
+    const source = makeSource({ create: vi.fn().mockRejectedValue({ status: 409, codigo, mensaje }) });
+    const { handleSubmit } = run({ source }, { [S.FORM]: VALID_FORM, [S.SCHEDULES]: SCHEDULES });
+
+    await handleSubmit(submitEvent().event);
+
+    expect(react.setters[S.ERRORS]).toHaveBeenLastCalledWith({ [field]: mensaje });
+    expect(react.setters[S.SUBMIT_ERROR]).not.toHaveBeenCalledWith(mensaje);
+    expect(source.listSchedules).toHaveBeenCalledTimes(field === 'scheduleId' ? 1 : 0);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('un rechazo sin campo se muestra arriba con el mensaje del backend', async () => {
+    const source = makeSource({
+      create: vi.fn().mockRejectedValue({ status: 409, codigo: 'NOMBRE_COHORTE_DUPLICADO', mensaje: 'Ya existe.' }),
+    });
+    const { handleSubmit } = run({ source }, { [S.FORM]: VALID_FORM, [S.SCHEDULES]: SCHEDULES });
+
+    await handleSubmit(submitEvent().event);
+    expect(react.setters[S.SUBMIT_ERROR]).toHaveBeenLastCalledWith('Ya existe.');
+  });
+
   it('un doble envío solo guarda una vez', async () => {
     let resolve;
     const source = makeSource({ create: vi.fn(() => new Promise((done) => { resolve = done; })) });
@@ -193,6 +220,79 @@ describe('Creación de cohorte', () => {
   });
 });
 
+describe('Cronograma por cohorte', () => {
+  const OWNER = Object.freeze({ id: 'c-otra', name: 'Cohorte 2027-I' });
+  const CATALOG = Object.freeze([
+    Object.freeze({
+      id: 's-libre', name: 'Cuatro semanas', status: 'ACTIVO', isBase: false, cohort: null,
+      templateStart: '2027-01-01', templateEnd: '2027-01-28',
+    }),
+    Object.freeze({ id: 's-base', name: 'Base Brisa', status: 'ACTIVO', isBase: true, cohort: null }),
+    Object.freeze({ id: 's-ocupado', name: 'Ocupado', status: 'ACTIVO', isBase: false, cohort: OWNER }),
+  ]);
+  const FORM = Object.freeze({ name: 'Nueva', startDate: '2027-03-01', endDate: '2027-03-28', scheduleId: 's-libre' });
+
+  it('CA-F3-1: solo ofrece los libres y expone el base y los ocupados con su motivo', () => {
+    const result = run({ source: makeSource() }, { [S.SCHEDULES]: CATALOG });
+
+    expect(result.scheduleOptions).toEqual([{ value: 's-libre', label: 'Cuatro semanas' }]);
+    expect(result.unavailableSchedules).toEqual([
+      { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
+      { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+    ]);
+  });
+
+  it('no guarda con un cronograma ocupado aunque llegue en el formulario', async () => {
+    const source = makeSource();
+    const { handleSubmit } = run({ source }, { [S.FORM]: { ...FORM, scheduleId: 's-ocupado' }, [S.SCHEDULES]: CATALOG });
+
+    await handleSubmit(submitEvent().event);
+
+    expect(source.create).not.toHaveBeenCalled();
+    expect(react.setters[S.ERRORS]).toHaveBeenCalledWith(
+      expect.objectContaining({ scheduleId: 'El cronograma «Ocupado» ya pertenece a la cohorte «Cohorte 2027-I».' }),
+    );
+  });
+
+  it('expone la duración de la plantilla del cronograma elegido', () => {
+    expect(run({ source: makeSource() }, { [S.FORM]: FORM, [S.SCHEDULES]: CATALOG }).scheduleDuration).toEqual({
+      scheduleName: 'Cuatro semanas', days: 28, expectedEndDate: '2027-03-28', matches: true,
+    });
+  });
+
+  it('si el periodo no coincide con la plantilla, avisa en la fecha de fin y no guarda', async () => {
+    const source = makeSource();
+    const { handleSubmit } = run({ source }, { [S.FORM]: { ...FORM, endDate: '2027-03-31' }, [S.SCHEDULES]: CATALOG });
+    const { event, focus } = submitEvent();
+
+    await handleSubmit(event);
+
+    expect(source.create).not.toHaveBeenCalled();
+    expect(react.setters[S.ERRORS]).toHaveBeenCalledWith({
+      endDate: expect.stringContaining('debe terminar el') ,
+    });
+    expect(focus).toHaveBeenCalledWith('endDate');
+  });
+
+  it('con el periodo de la plantilla se guarda', async () => {
+    const source = makeSource();
+    await run({ source }, { [S.FORM]: FORM, [S.SCHEDULES]: CATALOG }).handleSubmit(submitEvent().event);
+    expect(source.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('al editar, su propio cronograma sigue disponible', async () => {
+    const source = makeSource({
+      getCohort: vi.fn().mockResolvedValue({ ...COHORT, id: 'c-otra', scheduleId: 's-ocupado' }),
+      listSchedules: vi.fn().mockResolvedValue(CATALOG),
+    });
+    run({ mode: 'edit', cohortId: 'c-otra', source });
+
+    react.effects[0]();
+    await vi.waitFor(() => expect(react.setters[S.REPLACED]).toHaveBeenCalledWith(null));
+    expect(react.setters[S.FORM]).toHaveBeenCalledWith(expect.objectContaining({ scheduleId: 's-ocupado' }));
+  });
+});
+
 describe('Edición de cohorte', () => {
   const edit = (source, values) => run({ mode: 'edit', cohortId: 'c-9', source }, values);
 
@@ -216,7 +316,9 @@ describe('Edición de cohorte', () => {
     edit(source);
 
     react.effects[0]();
-    await vi.waitFor(() => expect(react.setters[S.REPLACED]).toHaveBeenCalledWith('Inactivo'));
+    await vi.waitFor(() =>
+      expect(react.setters[S.REPLACED]).toHaveBeenCalledWith({ name: 'Inactivo', reason: 'Ya no está activo.' }),
+    );
     expect(react.setters[S.FORM]).toHaveBeenCalledWith(expect.objectContaining({ scheduleId: '' }));
   });
 

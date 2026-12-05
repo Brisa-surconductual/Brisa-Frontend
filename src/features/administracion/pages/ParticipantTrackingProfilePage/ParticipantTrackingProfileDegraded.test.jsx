@@ -99,7 +99,7 @@ function render({ profile = {}, history = {}, narrative = {}, notifications = {}
   }, notifications);
   hooks.temporal = ready('temporal', TEMPORAL, temporal);
   return clean(renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001']}>
+    <MemoryRouter initialEntries={['/app/administrativo/cohortes/c-1/seguimiento/PART-0001?pestana=alertas']}>
       <Routes>
         <Route path="/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante" element={<ParticipantTrackingProfilePage />} />
       </Routes>
@@ -173,8 +173,9 @@ describe('Consulta temporal M04 en la ficha', () => {
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
-    expect((html.match(/<button[\s\S]*?<\/button>/g) ?? []).map((button) => textOf(button).trim()))
-      .toEqual(['Exportar CSV del historial de seguimiento']);
+    // Las pestañas (role="tab") solo cambian de panel.
+    const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
+    expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(textOf(html)).not.toMatch(/Registrar pausa|Editar|Anular|Asignar|Reprogramar|Finalizar/);
   });
@@ -249,10 +250,14 @@ describe('Independencia de las secciones (RF-149)', () => {
   it.each([
     ['M05 no disponible', { status: PROFILE_STATUS.UNAVAILABLE }],
     ['M05 con error', { status: PROFILE_STATUS.ERROR }],
-  ])('%s: la ficha muestra su error y M06, M07, M04 y el historial siguen consultándose', (_, profile) => {
+  ])('%s: la ficha muestra su error y M06, M07 y M04 siguen consultándose; el historial no, sin ficha confirmada', (_, profile) => {
     const html = render({ profile: { ...profile, profile: null, code: null } });
 
-    for (const key of ['history', 'narrative', 'notifications', 'temporal']) expect(hooks.args[key].enabled).toBe(true);
+    for (const key of ['narrative', 'notifications', 'temporal']) expect(hooks.args[key].enabled).toBe(true);
+    // D5: el historial exige la ficha confirmada; con pestañas y un aviso neutro.
+    expect(hooks.args.history.enabled).toBe(false);
+    expect(html).toContain('role="tablist"');
+    expect(textOf(html)).toContain('El historial se consulta cuando la ficha esté disponible.');
     expect(textOf(headerBlock(html))).toMatch(/Módulo no disponible|Ficha no disponible/);
     expect(textOf(blockOf(html, 'progresion-narrativa'))).toContain('Fase de prueba');
     expect(textOf(blockOf(html, 'interaccion-notificaciones'))).toContain('Enviadas');
@@ -311,7 +316,9 @@ describe('Independencia de las secciones (RF-149)', () => {
   it('en la API real: ninguna sección consultada ni advertencia, con aviso de secciones no disponibles', () => {
     const html = render({ profile: { isDemo: false }, narrative: { freshness: STALE } });
 
-    for (const key of ['history', 'narrative', 'notifications', 'temporal']) expect(hooks.args[key].enabled).toBe(false);
+    // El historial sí se consulta en la API real (RF-129), con la ficha confirmada.
+    expect(hooks.args.history.enabled).toBe(true);
+    for (const key of ['narrative', 'notifications', 'temporal']) expect(hooks.args[key].enabled).toBe(false);
     expect(textOf(html)).toContain('Otras secciones aún no disponibles');
     expect(html).not.toMatch(/ubicacion-temporal|Modo degradado/);
   });

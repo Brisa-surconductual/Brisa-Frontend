@@ -8,14 +8,14 @@ import {
 } from './alertHistory.js';
 
 describe('Orden cronológico (RF-129)', () => {
-  it('de la más antigua a la más reciente, comparando instantes y no textos', () => {
+  it('de la más reciente a la más antigua, comparando instantes y no textos', () => {
     const alerts = [
       { id: 'b', generatedAt: '2026-03-01T00:30:00-05:00' },
       { id: 'a', generatedAt: '2026-03-01T04:00:00Z' },
       { id: 'c', generatedAt: '2026-02-28T23:59:00-05:00' },
     ];
 
-    expect(sortAlertsChronologically(alerts).map(({ id }) => id)).toEqual(['a', 'c', 'b']);
+    expect(sortAlertsChronologically(alerts).map(({ id }) => id)).toEqual(['b', 'c', 'a']);
   });
 
   it('las fechas ausentes, inválidas o sin zona van al final en el orden recibido', () => {
@@ -46,6 +46,7 @@ describe('Fecha de resolución: nunca se inventa', () => {
     ['con fecha sin zona', { status: 'DESCARTADA', resolvedAt: '2026-03-01 10:00' }, RESOLUTION_DISPLAY.UNAVAILABLE],
     ['resuelta sin fecha', { status: 'RESUELTA', resolvedAt: null }, RESOLUTION_DISPLAY.NOT_RECORDED],
     ['descartada sin fecha', { status: 'DESCARTADA', resolvedAt: null }, RESOLUTION_DISPLAY.NOT_RECORDED],
+    ['atendida sin fecha', { status: 'ATENDIDA', resolvedAt: null }, RESOLUTION_DISPLAY.NOT_RECORDED],
     ['activa sin fecha', { status: 'ACTIVA', resolvedAt: null }, RESOLUTION_DISPLAY.NONE],
     ['en revisión sin fecha', { status: 'EN_REVISION', resolvedAt: null }, RESOLUTION_DISPLAY.NONE],
     ['estado desconocido sin fecha', { status: 'ARCHIVADA', resolvedAt: null }, RESOLUTION_DISPLAY.NONE],

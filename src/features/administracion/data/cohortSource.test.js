@@ -87,7 +87,19 @@ describe('Fuente de cohortes conectada al backend', () => {
 
   it('consulta detalle y catálogo, y envía la creación, la edición y el cambio de estado', async () => {
     api.get.mockResolvedValueOnce({ data: API_COHORT }).mockResolvedValueOnce({
-      data: [{ idCronograma: NEW_COHORT.scheduleId, nombreCronograma: 'Cronograma vigente', estado: 'ACTIVO' }],
+      data: [
+        { idCronograma: NEW_COHORT.scheduleId, nombreCronograma: 'Cronograma vigente', estado: 'ACTIVO' },
+        {
+          idCronograma: 'ocupado',
+          nombreCronograma: 'Ocupado',
+          estado: 'ACTIVO',
+          esBase: false,
+          cohorte: { idCohorte: 'c-2', nombreCohorte: 'Cohorte 2027-I' },
+          inicioPlantilla: '2027-01-01',
+          finPlantilla: '2027-01-29',
+        },
+        { idCronograma: 'base', nombreCronograma: 'Base', estado: 'ACTIVO', esBase: true, cohorte: null },
+      ],
     });
     api.post.mockResolvedValueOnce({ data: API_COHORT });
     api.patch.mockResolvedValueOnce({ data: API_COHORT }).mockResolvedValueOnce({
@@ -95,8 +107,20 @@ describe('Fuente de cohortes conectada al backend', () => {
     });
 
     expect(await getCohort(API_COHORT.id_cohorte)).toMatchObject({ id: 'cohorte-real' });
+    // Cronograma por cohorte: base, cohorte dueña y rango de la plantilla.
     expect(await listSchedules()).toEqual([
-      { id: NEW_COHORT.scheduleId, name: 'Cronograma vigente', status: 'ACTIVO' },
+      {
+        id: NEW_COHORT.scheduleId, name: 'Cronograma vigente', status: 'ACTIVO',
+        isBase: false, cohort: null, templateStart: null, templateEnd: null,
+      },
+      {
+        id: 'ocupado', name: 'Ocupado', status: 'ACTIVO', isBase: false,
+        cohort: { id: 'c-2', name: 'Cohorte 2027-I' }, templateStart: '2027-01-01', templateEnd: '2027-01-29',
+      },
+      {
+        id: 'base', name: 'Base', status: 'ACTIVO', isBase: true,
+        cohort: null, templateStart: null, templateEnd: null,
+      },
     ]);
     expect(await createCohort(NEW_COHORT)).toMatchObject({ status: 'BORRADOR' });
     expect(await updateCohort(API_COHORT.id_cohorte, NEW_COHORT)).toMatchObject({ status: 'BORRADOR' });

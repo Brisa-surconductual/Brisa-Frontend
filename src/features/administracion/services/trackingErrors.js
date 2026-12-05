@@ -5,6 +5,10 @@
  * forma, así que ambos modos se clasifican igual.
  */
 
+import { ALERT_HISTORY_STATUS } from '../types/participantTracking.js';
+
+export const INDIVIDUAL_PERMISSION_CODE = 'SIN_PERMISO_INDIVIDUAL';
+
 // Códigos que genera el propio frontend antes de consultar la ficha.
 export const TRACKING_CLIENT_ERROR = Object.freeze({
   // El identificador de la ruta no es un seudónimo válido: no se consulta.
@@ -74,7 +78,39 @@ export function classifyProfileError(error) {
   }
 }
 
+/*
+ * Situación del panel del historial (RF-129) según el error de la
+ * consulta. Mismos códigos que la ficha; sin conexión o cualquier otro
+ * fallo es ERROR.
+ */
+export function classifyAlertHistoryError(error) {
+  // Un 400 del historial es de paginación, no un código de participante inválido.
+  if (error?.status === 400 && error.codigo !== TRACKING_CLIENT_ERROR.INVALID_CODE) return ALERT_HISTORY_STATUS.ERROR;
+
+  const status = classifyProfileError(error);
+
+  return ALERT_HISTORY_STATUS[status] ?? ALERT_HISTORY_STATUS.ERROR;
+}
+
+// Texto del backend para mostrar tal cual (ADR-0004); null si no llegó.
+export function errorMessage(error) {
+  return typeof error?.mensaje === 'string' && error.mensaje.trim() ? error.mensaje.trim() : null;
+}
+
+// Lo que se conserva de un error para mostrarlo: `status`, `codigo` y `mensaje`.
+export const toFailure = (error) =>
+  Object.freeze({ status: error?.status ?? null, codigo: error?.codigo ?? null, mensaje: error?.mensaje ?? null });
+
+// Línea que acompaña al 403 por falta del permiso de acceso individual (A-088).
+export const PERMISSION_REQUEST_HINT =
+  'Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.';
+
+// 403 por falta del permiso de acceso individual (no el de rol).
+export function isIndividualPermissionDenial(error) {
+  return error?.status === 403 && error.codigo === INDIVIDUAL_PERMISSION_CODE;
+}
+
 // Rechazo con la forma de `toApiError`, para la fuente y la demostración.
-export function trackingError(status, codigo) {
-  return Object.assign(new Error(codigo ?? `HTTP ${status}`), { status, codigo });
+export function trackingError(status, codigo, mensaje) {
+  return Object.assign(new Error(codigo ?? `HTTP ${status}`), { status, codigo, mensaje });
 }

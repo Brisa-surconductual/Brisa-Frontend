@@ -64,8 +64,19 @@ describe('Tarjeta de cronograma accesible', () => {
 
   it('indica la ausencia de fecha', () =>
     expect(render({ ...SCHEDULE, fechaCreacion: null, esBase: false })).toMatch(
-      /Cronograma estándar[\s\S]*Sin fecha/,
+      /Sin cohorte[\s\S]*Sin fecha/,
     ));
+
+  it('CA-F4-2: indica la cohorte a la que pertenece, sin anidar enlaces', () => {
+    const html = render({
+      ...SCHEDULE,
+      esBase: false,
+      cohorte: { idCohorte: 'c-1', nombreCohorte: 'Cohorte 2027-I' },
+    });
+
+    expect(html).toMatch(/Cohorte<\/dt><dd[^>]*>Cohorte 2027-I<\/dd>/);
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
 
   it('no contiene interactivos anidados', () => {
     const html = render();

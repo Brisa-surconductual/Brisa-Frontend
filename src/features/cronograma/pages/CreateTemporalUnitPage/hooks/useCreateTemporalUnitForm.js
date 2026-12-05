@@ -6,8 +6,16 @@ const INITIAL_FORM = Object.freeze({
   endDate: '',
 });
 
-export function useCreateTemporalUnitForm({ onValidSubmit } = {}) {
-  const [form, setForm] = useState(INITIAL_FORM);
+// initialStartDate: día siguiente al fin de la última unidad, para
+// que las unidades queden continuas (sin días libres).
+export function useCreateTemporalUnitForm({
+  onValidSubmit,
+  initialStartDate = '',
+} = {}) {
+  const [form, setForm] = useState(() => ({
+    ...INITIAL_FORM,
+    startDate: initialStartDate,
+  }));
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

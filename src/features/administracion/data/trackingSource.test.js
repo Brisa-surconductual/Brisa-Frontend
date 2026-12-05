@@ -8,17 +8,24 @@ import { resetDemoSource } from './cohortDemoSource.js';
 import { createCohort } from './cohortSource.js';
 import { resetDemoScenarios } from './demoScenarioTestEnv.js';
 import { assignParticipants, removeCohortParticipant } from './participantSource.js';
-import { getParticipantTrackingProfile, getTrackingSourceMode, listCohortTracking } from './trackingSource.js';
+import {
+  getParticipantAlertHistory,
+  getParticipantTrackingProfile,
+  getTrackingSourceMode,
+  listCohortTracking,
+} from './trackingSource.js';
 
 const http = vi.hoisted(() => ({
   fetchCohortParticipantIndicators: vi.fn(),
   fetchParticipantTrackingProfile: vi.fn(),
+  fetchParticipantAlertHistory: vi.fn(),
   listCohortParticipants: vi.fn(),
 }));
 
 vi.mock('../api/seguimientoParticipantesApi.js', () => ({
   fetchCohortParticipantIndicators: http.fetchCohortParticipantIndicators,
   fetchParticipantTrackingProfile: http.fetchParticipantTrackingProfile,
+  fetchParticipantAlertHistory: http.fetchParticipantAlertHistory,
 }));
 
 vi.mock('../api/participantesCohorteApi.js', async (importOriginal) => ({
@@ -174,6 +181,59 @@ describe('Ficha en la API (RF-128): identidad y pertenencia', () => {
     http.fetchParticipantTrackingProfile.mockRejectedValue({ status, codigo });
 
     await expect(getParticipantTrackingProfile(COHORT, CODE)).rejects.toEqual({ status, codigo });
+  });
+});
+
+describe('Historial en la API (RF-129)', () => {
+  const PAGE = { offset: 20, limit: 20 };
+
+  it('pide el historial por el seudónimo normalizado, con la página y sin comprobar la pertenencia', async () => {
+    useApi();
+    const body = { modo_consulta: 'SOLO_LECTURA' };
+    const options = { signal: new AbortController().signal };
+    http.fetchParticipantAlertHistory.mockResolvedValue(body);
+
+    await expect(getParticipantAlertHistory(COHORT, 'p-7f3a91c2', PAGE, options)).resolves.toBe(body);
+    expect(http.fetchParticipantAlertHistory).toHaveBeenCalledWith(CODE, PAGE, options);
+    expect(http.listCohortParticipants).not.toHaveBeenCalled();
+  });
+
+  it('204: sin alertas', async () => {
+    useApi();
+    http.fetchParticipantAlertHistory.mockResolvedValue(null);
+
+    await expect(getParticipantAlertHistory(COHORT, CODE, PAGE)).resolves.toBeNull();
+  });
+
+  it.each([
+    ['referencia ficticia', 'seg-k7m2q9'],
+    ['código de la demostración', 'PART-0004'],
+    ['UUID', 'c0000000-0000-4000-8000-000000000001'],
+    ['correo', 'persona@correo.com'],
+    ['vacío', ''],
+    ['nulo', null],
+  ])('identificador falso (%s): INVALID_CODE y ninguna petición', async (_, code) => {
+    useApi();
+
+    await expect(getParticipantAlertHistory(COHORT, code, PAGE)).rejects.toMatchObject({
+      codigo: TRACKING_CLIENT_ERROR.INVALID_CODE,
+    });
+    expect(http.fetchParticipantAlertHistory).not.toHaveBeenCalled();
+  });
+
+  it('propaga el error normalizado del API', async () => {
+    useApi();
+    const error = Object.assign(new Error('x'), { status: 409, codigo: 'INCONSISTENCIA_PARTICIPANTE', mensaje: 'Texto' });
+    http.fetchParticipantAlertHistory.mockRejectedValue(error);
+
+    await expect(getParticipantAlertHistory(COHORT, CODE, PAGE)).rejects.toBe(error);
+  });
+
+  it('en la demostración no llama al API', async () => {
+    enableDemo();
+
+    expect(await getParticipantAlertHistory('demo-cohorte-b', 'PART-0001', PAGE)).toBeNull();
+    expect(http.fetchParticipantAlertHistory).not.toHaveBeenCalled();
   });
 });
 

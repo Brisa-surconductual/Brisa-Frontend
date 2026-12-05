@@ -34,6 +34,7 @@ export function CreateTemporalUnitPage() {
     handleSubmit,
   } = useCreateTemporalUnitForm({
     onValidSubmit: handleValidSubmit,
+    initialStartDate: location.state?.suggestedStartDate ?? '',
   });
 
   async function handleValidSubmit(formValues) {

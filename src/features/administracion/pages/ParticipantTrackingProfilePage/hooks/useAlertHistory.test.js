@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ALERT_HISTORY_STATUS, TRACKING_ACCESS } from '../../../types/participantTracking.js';
+import { ALERT_HISTORY_STATUS } from '../../../types/participantTracking.js';
 import { useAlertHistory } from './useAlertHistory.js';
 
 /*
@@ -29,16 +29,20 @@ const ALERTS = 0;
 const STATUS = 1;
 const LOADING = 2;
 const ATTEMPT = 3;
+const OFFSET = 5;
+const PAGE = 6;
+const FAILURE = 7;
 
 const ALERT = Object.freeze({ type: 'CRAVING_ELEVADO', generatedAt: '2026-03-07T21:15:00-05:00' });
 
 const granted = (changes = {}) => ({
-  access: TRACKING_ACCESS.GRANTED,
-  cohortId: 'c-1',
-  reference: 'ref-1',
-  alerts: [
-    { reference: 'ref-1', ...ALERT, source: 'RF-63', status: 'ACTIVA', resolvedAt: null, alertId: 'uuid-interno', notes: 'x@example.com' },
-    { reference: 'ref-1', type: 'INACTIVIDAD', source: 'RF-68', generatedAt: '2026-02-01T10:00:00Z', status: 'RESUELTA', resolvedAt: '2026-02-02T10:00:00Z' },
+  modo_consulta: 'SOLO_LECTURA',
+  total: 2,
+  offset: 0,
+  limit: 20,
+  items: [
+    { id_alerta: 'u-1', tipo_alerta: 'CRAVING_ELEVADO', fuente_alerta: 'RF-63', fecha_generacion: '2026-03-07T21:15:00-05:00', estado_resolucion: 'ACTIVA', fecha_resolucion: null, notas: 'x@example.com' },
+    { id_alerta: 'u-2', tipo_alerta: 'INACTIVIDAD', fuente_alerta: 'RF-68', fecha_generacion: '2026-02-01T10:00:00Z', estado_resolucion: 'RESUELTA', fecha_resolucion: '2026-02-02T10:00:00Z' },
   ],
   ...changes,
 });
@@ -48,11 +52,11 @@ const source = (getHistory = vi.fn().mockResolvedValue(granted())) => ({ getHist
 function render(args = {}, hook = useAlertHistory) {
   react.setters = [];
   react.effects = [];
-  return hook({ cohortId: 'c-1', reference: 'ref-1', enabled: true, ...args });
+  return hook({ cohortId: 'c-1', code: 'A7K2Q9', enabled: true, ...args });
 }
 
-async function loadWith(src) {
-  render({ source: src });
+async function loadWith(src, args = {}) {
+  render({ source: src, ...args });
   react.effects[0]();
   await vi.waitFor(() => expect(react.setters[LOADING]).toHaveBeenLastCalledWith(false));
 }
@@ -66,13 +70,13 @@ beforeEach(() => {
 });
 
 describe('useAlertHistory', () => {
-  it('sin habilitar (ficha denegada, con error o cargando) no consulta ni expone nada', () => {
+  it('sin habilitar (ficha sin confirmar, con error o cargando) no consulta ni expone nada', () => {
     const src = source();
     const result = render({ enabled: false, source: src });
 
     expect(react.effects[0]()).toBeUndefined();
     expect(src.getHistory).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ alerts: null, status: null, isLoading: false, hasSummaryMismatch: false });
+    expect(result).toMatchObject({ alerts: null, status: null, page: null, failure: null, isLoading: false, hasSummaryMismatch: false });
   });
 
   it('al deshabilitarse oculta un resultado anterior', () => {
@@ -82,68 +86,126 @@ describe('useAlertHistory', () => {
     expect(render({ enabled: true, source: source() }).alerts).toHaveLength(1);
   });
 
-  it('habilitado: pide la cohorte y la referencia de la ruta, y cuenta como cargando hasta tener resultado', async () => {
+  it('habilitado: pide cohorte, código y primera página, y cuenta como cargando hasta tener resultado', async () => {
     const src = source();
 
     expect(render({ source: src }).isLoading).toBe(true);
     await loadWith(src);
-    expect(src.getHistory).toHaveBeenCalledWith('c-1', 'ref-1');
+    expect(src.getHistory).toHaveBeenCalledWith('c-1', 'A7K2Q9', { offset: 0, limit: 20 }, { signal: expect.any(AbortSignal) });
   });
 
-  it('autorizado: guarda solo los campos permitidos, en orden cronológico', async () => {
+  it('pide la página del desplazamiento en curso', async () => {
+    react.preset = { [OFFSET]: 40 };
+    const src = source();
+
+    await loadWith(src);
+    expect(src.getHistory).toHaveBeenCalledWith('c-1', 'A7K2Q9', { offset: 40, limit: 20 }, expect.anything());
+  });
+
+  it('autorizado: guarda solo los campos permitidos, de la más reciente a la más antigua, con su página', async () => {
     await loadWith(source());
 
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.READY);
-    expect(lastValue(ALERTS).map(({ status }) => status)).toEqual(['RESUELTA', 'ACTIVA']);
-    expect(Object.keys(lastValue(ALERTS)[0]).sort()).toEqual(['generatedAt', 'resolvedAt', 'source', 'status', 'type']);
-    expect(JSON.stringify(lastValue(ALERTS))).not.toMatch(/uuid|@/);
+    expect(lastValue(ALERTS).map(({ status }) => status)).toEqual(['ACTIVA', 'RESUELTA']);
+    expect(Object.keys(lastValue(ALERTS)[0]).sort()).toEqual(['generatedAt', 'id', 'resolvedAt', 'source', 'status', 'type']);
+    expect(JSON.stringify(lastValue(ALERTS))).not.toMatch(/@/);
+    expect(lastValue(PAGE)).toEqual({ total: 2, offset: 0, limit: 20, count: 2 });
   });
 
   it.each([
-    ['sin alertas (204)', { alerts: [] }, ALERT_HISTORY_STATUS.EMPTY],
-    ['DENEGADO', { access: TRACKING_ACCESS.DENIED }, ALERT_HISTORY_STATUS.DENIED],
-    ['sin campo de acceso', { access: undefined }, ALERT_HISTORY_STATUS.DENIED],
-    ['otra referencia', { reference: 'ref-2' }, ALERT_HISTORY_STATUS.INCONSISTENT],
-    ['otra cohorte', { cohortId: 'c-2' }, ALERT_HISTORY_STATUS.INCONSISTENT],
-    ['una alerta ajena', { alerts: [{ reference: 'ref-2', ...ALERT }] }, ALERT_HISTORY_STATUS.INCONSISTENT],
-    ['lista con forma inválida', { alerts: 'x' }, ALERT_HISTORY_STATUS.ERROR],
-  ])('%s: sin registros', async (_, changes, status) => {
-    await loadWith(source(vi.fn().mockResolvedValue(granted(changes))));
+    ['sin alertas (204)', null, ALERT_HISTORY_STATUS.EMPTY],
+    ['lista vacía', granted({ items: [] }), ALERT_HISTORY_STATUS.EMPTY],
+    ['otro modo de consulta', granted({ modo_consulta: 'ESCRITURA' }), ALERT_HISTORY_STATUS.ERROR],
+    ['items inválido', granted({ items: 'x' }), ALERT_HISTORY_STATUS.ERROR],
+  ])('%s: sin registros', async (_, response, status) => {
+    await loadWith(source(vi.fn().mockResolvedValue(response)));
 
     expect(lastValue(STATUS)).toBe(status);
     expect(lastValue(ALERTS)).toBeNull();
   });
 
   it.each([
-    ['ACCESO_DENEGADO', ALERT_HISTORY_STATUS.DENIED],
-    ['PARTICIPANTE_NO_ENCONTRADO', ALERT_HISTORY_STATUS.NOT_FOUND],
-    ['COHORTE_NO_ENCONTRADA', ALERT_HISTORY_STATUS.COHORT_NOT_FOUND],
-    ['PARTICIPANTE_FUERA_DE_COHORTE', ALERT_HISTORY_STATUS.OUTSIDE_COHORT],
-    ['MODULO_NO_DISPONIBLE', ALERT_HISTORY_STATUS.UNAVAILABLE],
-    [undefined, ALERT_HISTORY_STATUS.ERROR],
-    ['OTRO_CODIGO', ALERT_HISTORY_STATUS.ERROR],
-  ])('rechazo con código %s', async (code, status) => {
-    await loadWith(source(vi.fn().mockRejectedValue(Object.assign(new Error('x'), { code }))));
+    [401, undefined, ALERT_HISTORY_STATUS.SESSION_REQUIRED],
+    [403, 'SIN_PERMISO_INDIVIDUAL', ALERT_HISTORY_STATUS.DENIED],
+    [403, undefined, ALERT_HISTORY_STATUS.DENIED],
+    [404, 'PARTICIPANTE_NO_ENCONTRADO', ALERT_HISTORY_STATUS.NOT_FOUND],
+    [404, 'COHORTE_NO_ENCONTRADA', ALERT_HISTORY_STATUS.COHORT_NOT_FOUND],
+    [409, 'INCONSISTENCIA_PARTICIPANTE', ALERT_HISTORY_STATUS.INCONSISTENT],
+    [503, 'M05_NO_DISPONIBLE', ALERT_HISTORY_STATUS.UNAVAILABLE],
+    [500, 'ERROR_CONSULTA_SEGUIMIENTO', ALERT_HISTORY_STATUS.ERROR],
+    [undefined, 'PARTICIPANTE_FUERA_DE_COHORTE', ALERT_HISTORY_STATUS.OUTSIDE_COHORT],
+    [undefined, 'IDENTIFICADOR_INVALIDO', ALERT_HISTORY_STATUS.INVALID_CODE],
+    [undefined, undefined, ALERT_HISTORY_STATUS.ERROR],
+  ])('rechazo %s %s', async (status, codigo, expected) => {
+    await loadWith(source(vi.fn().mockRejectedValue(Object.assign(new Error('x'), { status, codigo, mensaje: 'Texto del backend' }))));
 
-    expect(lastValue(STATUS)).toBe(status);
+    expect(lastValue(STATUS)).toBe(expected);
     expect(lastValue(ALERTS)).toBeNull();
+    expect(lastValue(FAILURE)).toEqual({ status: status ?? null, codigo: codigo ?? null, mensaje: 'Texto del backend' });
   });
 
-  it('el texto del error no decide: «no disponible» sin código es un error genérico', async () => {
+  it('el texto del error no decide: «no disponible» sin status ni código es un error genérico', async () => {
     await loadWith(source(vi.fn().mockRejectedValue(new Error('El módulo de seguimiento no se encuentra disponible'))));
 
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.ERROR);
   });
 
-  it('ignora la respuesta si la ficha ya se desmontó', async () => {
+  it('204 en una página posterior: vuelve una sola vez a la primera', async () => {
+    react.preset = { [OFFSET]: 40 };
+    const getHistory = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(granted());
+
+    await loadWith(source(getHistory));
+
+    // Una sola petición: la de la página 1 la hace el efecto al cambiar `offset`.
+    expect(getHistory).toHaveBeenCalledTimes(1);
+    expect(getHistory.mock.calls[0][2]).toEqual({ offset: 40, limit: 20 });
+    expect(react.setters[OFFSET]).toHaveBeenCalledWith(0);
+    expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.EMPTY);
+
+    // Re-ejecución del efecto con el nuevo offset.
+    react.preset = { [OFFSET]: 0 };
+    await loadWith(source(getHistory));
+
+    expect(getHistory).toHaveBeenCalledTimes(2);
+    expect(getHistory.mock.calls[1][2]).toEqual({ offset: 0, limit: 20 });
+    expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.READY);
+  });
+
+  it('204 también al volver a la primera: vacío, sin más reintentos', async () => {
+    react.preset = { [OFFSET]: 0 };
+    const getHistory = vi.fn().mockResolvedValue(null);
+
+    await loadWith(source(getHistory));
+
+    expect(getHistory).toHaveBeenCalledTimes(1);
+    expect(react.setters[OFFSET]).not.toHaveBeenCalled();
+    expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.EMPTY);
+  });
+
+  it('204 en la primera página no reintenta', async () => {
+    const getHistory = vi.fn().mockResolvedValue(null);
+
+    await loadWith(source(getHistory));
+
+    expect(getHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignora la respuesta si la ficha ya se desmontó y cancela la petición', async () => {
     let resolve;
-    render({ source: source(() => new Promise((done) => { resolve = done; })) });
+    let signal;
+    const getHistory = (_cohort, _code, _page, options) => {
+      signal = options.signal;
+      return new Promise((done) => { resolve = done; });
+    };
+    render({ source: source(getHistory) });
 
     const cleanup = react.effects[0]();
     cleanup();
     resolve(granted());
     await new Promise((done) => setTimeout(done, 0));
+    expect(signal.aborted).toBe(true);
     expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.READY);
+    expect(react.setters[ALERTS].mock.calls.length).toBeGreaterThan(0);
     expect(react.setters[ALERTS].mock.calls.every(([value]) => value === null)).toBe(true);
   });
 
@@ -162,11 +224,23 @@ describe('useAlertHistory', () => {
     expect(render({ activeAlerts: [], source: source() }).hasSummaryMismatch).toBe(false);
   });
 
-  it('solo consulta: reintentar es la única operación', () => {
+  it('con más de una página no se compara el resumen con el historial', () => {
+    react.preset = {
+      [ALERTS]: [{ ...ALERT, status: 'ACTIVA' }],
+      [STATUS]: ALERT_HISTORY_STATUS.READY,
+      [PAGE]: { total: 45, offset: 0, limit: 20, count: 1 },
+    };
+
+    expect(render({ activeAlerts: [], source: source() }).hasSummaryMismatch).toBe(false);
+  });
+
+  it('solo consulta: solo cambia de página o reintenta', () => {
     const result = render({ source: source() });
 
-    expect(Object.keys(result).filter((key) => typeof result[key] === 'function')).toEqual(['retry']);
+    expect(Object.keys(result).filter((key) => typeof result[key] === 'function').sort()).toEqual(['goTo', 'retry']);
     result.retry();
     expect(react.setters[ATTEMPT]).toHaveBeenCalledTimes(1);
+    result.goTo(20);
+    expect(react.setters[OFFSET]).toHaveBeenCalledWith(20);
   });
 });

@@ -8,8 +8,8 @@ import { parseAuditTimestamp } from '../utils/formatAuditTimestamp.js';
  */
 
 /*
- * Orden cronológico por fecha de generación, de la más antigua a la más
- * reciente (RF-129 no fija el sentido: PENDIENTE de confirmar). Las
+ * Orden cronológico por fecha de generación, de la más reciente a la más
+ * antigua (el backend ordena así, pero solo dentro de cada página). Las
  * alertas sin fecha interpretable van al final, en el orden recibido.
  */
 export function sortAlertsChronologically(alerts) {
@@ -21,7 +21,7 @@ export function sortAlertsChronologically(alerts) {
         return a.time === null ? 1 : -1;
       }
 
-      return a.time - b.time || a.index - b.index;
+      return b.time - a.time || a.index - b.index;
     })
     .map(({ alert }) => alert);
 }
@@ -34,12 +34,16 @@ export const RESOLUTION_DISPLAY = Object.freeze({
   NONE: 'NONE',
 });
 
-const CLOSED_STATUSES = Object.freeze([ALERT_RESOLUTION_STATUS.RESOLVED, ALERT_RESOLUTION_STATUS.DISMISSED]);
+const CLOSED_STATUSES = Object.freeze([
+  ALERT_RESOLUTION_STATUS.RESOLVED,
+  ALERT_RESOLUTION_STATUS.DISMISSED,
+  ALERT_RESOLUTION_STATUS.ATTENDED,
+]);
 
 /*
  * - Fecha con zona: se muestra.
  * - Fecha presente pero no interpretable: «no disponible».
- * - Sin fecha en una alerta resuelta o descartada: «no registrada».
+ * - Sin fecha en una alerta resuelta, descartada o atendida: «no registrada».
  * - Sin fecha en cualquier otro estado: no aplica y no se muestra.
  */
 export function resolutionDisplay(alert) {
