@@ -24,10 +24,13 @@ export function HistoryEntryCard({ entrada }) {
         ].map(([nombre, valor]) => (
           <div
             key={nombre}
-            className="flex gap-[var(--space-1)] rounded-[var(--radius-md)] border border-[var(--surface-border)] px-[var(--space-2)] py-[var(--space-1)]"
+            className="rounded-[var(--radius-md)] border border-[var(--surface-border)] px-[var(--space-2)] py-[var(--space-1)]"
           >
-            <dt className="text-[var(--text-secondary)]">{nombre}:</dt>
-            <dd className="m-0 font-semibold">{valor}</dd>
+            {/* En línea: a 360 px el texto fluye y no se parte en columnas. */}
+            <dt className="inline text-[var(--text-secondary)]">
+              {nombre}:
+            </dt>{' '}
+            <dd className="m-0 inline font-semibold">{valor}</dd>
           </div>
         ))}
       </dl>

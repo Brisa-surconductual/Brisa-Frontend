@@ -22,7 +22,8 @@ export function HistoryFilters({
   const cambiar = (campo) => (evento) => onCambiar(campo, evento.target.value);
 
   return (
-    <div className="flex flex-col gap-[var(--space-3)]">
+    // Sin `color-scheme`, el icono nativo del calendario queda negro en oscuro.
+    <div className="flex flex-col gap-[var(--space-3)] [[data-theme=dark]_&]:scheme-dark">
       <div className="grid grid-cols-1 gap-[var(--space-3)] sm:grid-cols-2">
         <TextField
           id="historial-desde"
