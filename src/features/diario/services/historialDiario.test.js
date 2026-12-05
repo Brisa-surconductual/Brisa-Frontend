@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { toApiError } from '@/shared/utils/apiError.js';
 
@@ -9,17 +9,11 @@ import {
   ESTADO_LISTA,
   estadoDeLista,
   fechasCompletas,
-  formatearFechaHoraBogota,
   normalizeHistorial,
   paginacion,
   rangoInvalido,
   vistaDeErrorHistorial,
 } from './historialDiario.js';
-
-// Zona distinta de Bogotá: sin `timeZone` en el formato, la prueba falla.
-vi.hoisted(() => {
-  globalThis.process.env.TZ = 'Asia/Tokyo';
-});
 
 const rango = (fechaInicio, fechaFin) => ({ fechaInicio, fechaFin });
 
@@ -36,22 +30,6 @@ describe('fechas de los filtros', () => {
     expect(rangoInvalido(rango('2026-11-29', '2026-11-28'))).toBe(true);
     expect(rangoInvalido(rango('2026-11-28', '2026-11-28'))).toBe(false);
     expect(rangoInvalido(rango('2026-11-29', ''))).toBe(false);
-  });
-});
-
-describe('formatearFechaHoraBogota', () => {
-  it('la frontera de medianoche cae en días distintos', () => {
-    const antes = formatearFechaHoraBogota('2026-11-29T04:30:00.000Z');
-    const despues = formatearFechaHoraBogota('2026-11-29T05:10:00.000Z');
-
-    expect(antes).toContain('28 de noviembre');
-    expect(antes).toContain('11:30');
-    expect(despues).toContain('29 de noviembre');
-    expect(despues).toContain('12:10');
-  });
-
-  it('una marca inválida no se interpreta', () => {
-    expect(formatearFechaHoraBogota('no es fecha')).toBe('');
   });
 });
 

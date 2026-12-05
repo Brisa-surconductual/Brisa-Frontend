@@ -117,15 +117,3 @@ export function vistaDeErrorHistorial(error) {
     },
   };
 }
-
-const FORMATO_BOGOTA = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota',
-  dateStyle: 'long',
-  timeStyle: 'short',
-});
-
-export function formatearFechaHoraBogota(iso) {
-  const fecha = new Date(iso);
-
-  return Number.isNaN(fecha.getTime()) ? '' : FORMATO_BOGOTA.format(fecha);
-}

@@ -1,4 +1,4 @@
-import { formatearFechaHoraBogota } from '../../../services/historialDiario.js';
+import { formatearFechaHoraBogota } from '../../../utils/formatearFechaHoraBogota.js';
 
 // RF-46: solo lectura. El texto va como hijo de React, nunca como HTML.
 export function HistoryEntryCard({ entrada }) {
