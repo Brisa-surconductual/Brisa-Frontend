@@ -86,7 +86,7 @@ La arquitectura basada en componentes y organizada por dominio (Feature-Based + 
 | M01 · Gestión de Usuario (RF-01 a RF-08) | `users` | Presente |
 | M03 · Chat (RF-24 a RF-43) | `chat` | Presente (parcial, ver sección 6) |
 | M04 · Cronograma (RF-09 a RF-23, RF-152 a RF-154) | `cronograma` | Presente |
-| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Sin crear |
+| M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Presente (parcial, ver sección 6) |
 | M05 · Seguimiento (RF-53 a RF-83) | `seguimiento` | Sin crear |
 | M06 · Gamificación y Storytelling (RF-104 a RF-121) | `gamificacion` | Sin crear |
 | M07 · Notificaciones (RF-75, RF-84 a RF-102) | `notificaciones` | Sin crear |
