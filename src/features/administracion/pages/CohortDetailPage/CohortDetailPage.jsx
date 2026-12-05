@@ -39,6 +39,7 @@ import {
   getCohortNotificationsPath,
   getCohortPendingAlertsPath,
   getCohortTrackingPath,
+  getSchedulePanelPath,
 } from '../../utils/cohortRoutes.js';
 
 import { COHORT_LIST_PATH, useCohortDetail } from './hooks/useCohortDetail.js';
@@ -291,9 +292,23 @@ function CohortDetail() {
                 <CohortPeriod startDate={cohort.startDate} endDate={cohort.endDate} />
               </SummaryItem>
 
-              <SummaryItem icon={ListTree} label="Cronograma asociado">
-                {cohort.scheduleName?.trim() ||
-                  (cohort.scheduleId ? 'Nombre no disponible' : 'Sin cronograma asociado')}
+              <SummaryItem icon={ListTree} label="Cronograma de la cohorte">
+                <span className="flex flex-col items-start gap-[var(--space-1)]">
+                  {cohort.scheduleName?.trim() ||
+                    (cohort.scheduleId ? 'Nombre no disponible' : 'Sin cronograma asociado')}
+
+                  {/* Los cronogramas de demostración no existen en M04. */}
+                  {cohort.scheduleId && !isDemo && (
+                    <Link
+                      to={getSchedulePanelPath(cohort.scheduleId)}
+                      className="-ml-[var(--space-2)] inline-flex min-h-[44px] items-center gap-[var(--space-2)] rounded-[var(--radius-md)] px-[var(--space-2)] font-bold text-[var(--brand-600)] no-underline transition-colors duration-150 hover:bg-[var(--surface-hover)] motion-reduce:transition-none"
+                    >
+                      <CalendarRange size={16} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+                      Ver cronograma
+                      <span className="sr-only"> de {title}</span>
+                    </Link>
+                  )}
+                </span>
               </SummaryItem>
 
               <SummaryItem icon={UsersRound} label="Participantes">

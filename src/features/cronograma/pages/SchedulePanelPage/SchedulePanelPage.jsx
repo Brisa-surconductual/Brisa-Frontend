@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -8,7 +8,7 @@ import {
   CalendarRange,
   CircleCheck,
   Info,
-  Layers,
+  UsersRound,
   ListOrdered,
   Lock,
   SearchX,
@@ -24,6 +24,7 @@ import { TemporalUnitList } from '@/features/cronograma/components/TemporalUnitL
 import { ScheduleActivationAction } from '../../components/ScheduleActivationAction/ScheduleActivationAction.jsx';
 import { getUnitTemporalByShulde } from '../../api/unidadTemporal/getUnitTemporalByShulde';
 import { listSchedule } from '../../api/cronograma/listSchedule.jsx';
+import { getScheduleCohort } from '../../utils/scheduleCohort.js';
 
 export function SchedulePanelPage() {
   const navigate = useNavigate();
@@ -139,6 +140,7 @@ export function SchedulePanelPage() {
   }
 
   const isActiveSchedule = schedule?.estado === 'ACTIVO';
+  const scheduleCohort = getScheduleCohort(schedule);
   const canCreateUnit =
     !isLoading && !loadError && schedule?.estado === 'INACTIVO';
   // unit.status es el estado temporal de la unidad; editar depende del cronograma.
@@ -228,11 +230,20 @@ export function SchedulePanelPage() {
           <dl className="m-0 flex flex-wrap gap-x-[var(--space-6)] gap-y-[var(--space-2)] text-[length:var(--font-size-sm)]">
             <div className="flex items-center gap-[var(--space-2)]">
               <dt className="inline-flex items-center gap-[var(--space-2)] text-[var(--text-muted)]">
-                <Layers size={16} strokeWidth={1.8} aria-hidden="true" />
-                Tipo
+                <UsersRound size={16} strokeWidth={1.8} aria-hidden="true" />
+                Cohorte
               </dt>
-              <dd className="m-0 font-semibold text-[var(--text-primary)]">
-                {schedule.esBase ? 'Cronograma base' : 'Cronograma estándar'}
+              <dd className="m-0 min-w-0 font-semibold [overflow-wrap:anywhere] text-[var(--text-primary)]">
+                {scheduleCohort.cohortPath ? (
+                  <Link
+                    to={scheduleCohort.cohortPath}
+                    className="font-bold text-[var(--brand-600)] underline-offset-2 hover:underline"
+                  >
+                    {scheduleCohort.label}
+                  </Link>
+                ) : (
+                  scheduleCohort.label
+                )}
               </dd>
             </div>
 

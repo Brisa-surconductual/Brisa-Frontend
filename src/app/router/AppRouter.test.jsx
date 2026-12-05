@@ -75,7 +75,6 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo',
   '/app/administrativo/cronograma',
   '/app/administrativo/cronograma/crear',
-  '/app/administrativo/cronograma/assignar',
   '/app/administrativo/cronograma/nueva',
   '/app/administrativo/cronograma/pausas',
   '/app/administrativo/cronograma/pausas/nueva',

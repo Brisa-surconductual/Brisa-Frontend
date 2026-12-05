@@ -65,6 +65,18 @@ describe('Panel del cronograma', () => {
     expect(html).toContain('Sin unidades no se puede activar.');
   });
 
+  it('CA-F4-2: indica la cohorte del cronograma y enlaza a ella', () => {
+    const html = render({
+      ...BASE,
+      esBase: false,
+      estado: 'ACTIVO',
+      cohorte: { idCohorte: 'c-1', nombreCohorte: 'Cohorte 2027-I' },
+    });
+
+    expect(html).toMatch(/Cohorte<\/dt><dd[^>]*><a [^>]*href="\/app\/administrativo\/cohortes\/c-1"[^>]*>Cohorte 2027-I<\/a>/);
+    expect(render({ ...BASE, esBase: false, estado: 'ACTIVO', cohorte: null })).toContain('Sin cohorte');
+  });
+
   it('mientras carga unidades, activar y crear quedan deshabilitados', () => {
     const html = render({ ...BASE, estado: 'INACTIVO' });
 

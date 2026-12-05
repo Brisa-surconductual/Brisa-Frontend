@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COHORT_FORM_FIELDS,
   INITIAL_COHORT_FORM,
+  changesCalendar,
   firstInvalidField,
   normalizeCohortForm,
   toCohortForm,
@@ -39,5 +40,24 @@ describe('Estado del formulario de cohorte', () => {
     expect(COHORT_FORM_FIELDS).toEqual(['name', 'startDate', 'endDate', 'scheduleId']);
     expect(firstInvalidField({ scheduleId: 'x', endDate: 'y' })).toBe('endDate');
     expect(firstInvalidField({})).toBeNull();
+  });
+});
+
+describe('Cambio del calendario del programa', () => {
+  const INITIAL = Object.freeze({ name: 'A', startDate: '2027-01-01', endDate: '2027-02-01', scheduleId: 's-1' });
+
+  it('renombrar no cambia el calendario', () => {
+    expect(changesCalendar(INITIAL, { ...INITIAL, name: 'B' })).toBe(false);
+  });
+
+  it.each([['startDate', '2027-01-02'], ['endDate', '2027-02-02'], ['scheduleId', 's-2']])(
+    'cambiar %s sí lo cambia',
+    (field, value) => {
+      expect(changesCalendar(INITIAL, { ...INITIAL, [field]: value })).toBe(true);
+    },
+  );
+
+  it('sin valores iniciales (alta) cuenta como cambio', () => {
+    expect(changesCalendar(null, INITIAL)).toBe(true);
   });
 });

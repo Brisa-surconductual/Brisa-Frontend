@@ -9,13 +9,19 @@ import {
   updateCohort,
 } from '../../../data/cohortSource.js';
 import {
-  getActiveSchedules,
+  describeCohortDuration,
+  validateCohortDuration,
+} from '../../../services/cohortScheduleDuration.js';
+import {
+  getScheduleUnavailableReason,
+  partitionSchedules,
   validateCohortForm,
   validateCohortSchedule,
 } from '../../../services/cohortValidation.js';
 import { COHORT_SOURCE_MODE } from '../../../types/cohortSourceMode.js';
 import {
   INITIAL_COHORT_FORM,
+  changesCalendar,
   firstInvalidField,
   normalizeCohortForm,
   toCohortForm,
@@ -30,6 +36,19 @@ export const COHORT_FORM_LOAD_ERROR =
 export const COHORT_SAVE_ERROR =
   'No se pudieron aplicar los cambios. Intenta nuevamente.';
 
+/*
+ * Rechazos del backend que corresponden a un campo: su mensaje (con los
+ * nombres concretos) se muestra junto a ese campo. Se decide por `codigo`.
+ */
+const FIELD_BY_ERROR_CODE = Object.freeze({
+  CRONOGRAMA_NO_ENCONTRADO: 'scheduleId',
+  CRONOGRAMA_NO_ACTIVO: 'scheduleId',
+  CRONOGRAMA_BASE_NO_ASIGNABLE: 'scheduleId',
+  CRONOGRAMA_YA_ASIGNADO_A_COHORTE: 'scheduleId',
+  FECHAS_COHORTE_NO_COINCIDEN_CRONOGRAMA: 'endDate',
+  FECHA_INICIO_COHORTE_NO_EDITABLE: 'startDate',
+});
+
 const DEFAULT_SOURCE = Object.freeze({
   getMode: getCohortSourceMode,
   getCohort,
@@ -41,8 +60,13 @@ const DEFAULT_SOURCE = Object.freeze({
 /*
  * Creación y edición de cohortes (RF-124). Carga el catálogo de
  * cronogramas y, al editar, la cohorte; valida con las reglas puras
- * de E1 y del cronograma activo; evita envíos dobles y vuelve al
- * listado con un aviso. Sin integración no consulta ni guarda nada.
+ * de E1, del cronograma (activo, libre y que no sea el base) y de la
+ * duración de su plantilla; evita envíos dobles y vuelve al listado
+ * con un aviso. Sin integración no consulta ni guarda nada.
+ *
+ * Cronograma por cohorte: `isBase`, `cohort` y el rango de la
+ * plantilla llegan en cada cronograma del catálogo. Las validaciones
+ * de aquí son previas; la del backend sigue mandando.
  *
  * PENDIENTE de especificación: si alguna transición o estado impide
  * editar una cohorte. Hoy se permite editar en cualquier estado.
@@ -70,6 +94,9 @@ export function useCohortFormPage({
   const [submitError, setSubmitError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const pending = useRef(false);
+  // Valores con los que se abrió la edición: la duración solo se revisa
+  // si cambian las fechas o el cronograma (como en el backend).
+  const loadedForm = useRef(null);
 
   useEffect(() => {
     if (isIntegrationPending) return undefined;
@@ -97,17 +124,27 @@ export function useCohortFormPage({
         }
 
         if (isEdit) {
-          // Un cronograma ya no activo no puede seguir asociado al guardar.
+          // Un cronograma que ya no se puede elegir (inactivo, base o de
+          // otra cohorte) no puede seguir asociado al guardar.
           const values = toCohortForm(cohort);
+          loadedForm.current = values;
           setCurrentStatus(cohort.status ?? null);
-          const stillActive = getActiveSchedules(available).some(({ id }) => id === values.scheduleId);
+          const stillSelectable = partitionSchedules(available, cohortId).selectable.some(
+            ({ id }) => id === values.scheduleId,
+          );
+          const current = available.find(({ id }) => id === values.scheduleId);
 
           setReplacedSchedule(
-            values.scheduleId && !stillActive
-              ? available.find(({ id }) => id === values.scheduleId)?.name ?? 'sin nombre disponible'
+            values.scheduleId && !stillSelectable
+              ? {
+                  name: current?.name ?? 'sin nombre disponible',
+                  reason: current
+                    ? getScheduleUnavailableReason(current, cohortId) ?? 'Ya no está activo.'
+                    : 'Ya no está disponible.',
+                }
               : null,
           );
-          setForm(stillActive ? values : { ...values, scheduleId: '' });
+          setForm(stillSelectable ? values : { ...values, scheduleId: '' });
         }
       } catch {
         if (active) setLoadError(COHORT_FORM_LOAD_ERROR);
@@ -122,6 +159,9 @@ export function useCohortFormPage({
       active = false;
     };
   }, [attempt, cohortId, isEdit, isIntegrationPending, source]);
+
+  const { selectable, unavailable } = partitionSchedules(schedules, cohortId);
+  const selectedSchedule = selectable.find(({ id }) => id === form.scheduleId) ?? null;
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -140,9 +180,17 @@ export function useCohortFormPage({
     event.preventDefault();
     if (pending.current) return;
 
+    const scheduleErrors = validateCohortSchedule(form.scheduleId, schedules, cohortId);
+    const formErrors = validateCohortForm(form);
+    const checksDuration =
+      !formErrors.startDate &&
+      !formErrors.endDate &&
+      !scheduleErrors.scheduleId &&
+      (!isEdit || changesCalendar(loadedForm.current, form));
     const validationErrors = {
-      ...validateCohortForm(form),
-      ...validateCohortSchedule(form.scheduleId, schedules),
+      ...formErrors,
+      ...scheduleErrors,
+      ...(checksDuration ? validateCohortDuration(form, selectedSchedule) : {}),
     };
     const firstInvalid = firstInvalidField(validationErrors);
 
@@ -172,7 +220,23 @@ export function useCohortFormPage({
         state: { cohortNotice: { action: mode, name: saved.name } },
       });
     } catch (error) {
-      setSubmitError(error?.mensaje || COHORT_SAVE_ERROR);
+      const field = Object.hasOwn(FIELD_BY_ERROR_CODE, error?.codigo ?? '')
+        ? FIELD_BY_ERROR_CODE[error.codigo]
+        : null;
+
+      if (field && error.mensaje) {
+        setErrors({ [field]: error.mensaje });
+        // El catálogo cambió (otra cohorte tomó el cronograma): se refresca
+        // sin tocar lo que el usuario ya escribió.
+        if (field === 'scheduleId') {
+          source.listSchedules().then(
+            (catalog) => setSchedules(Array.isArray(catalog) ? catalog : []),
+            () => {},
+          );
+        }
+      } else {
+        setSubmitError(error?.mensaje || COHORT_SAVE_ERROR);
+      }
     } finally {
       pending.current = false;
       setIsSubmitting(false);
@@ -184,14 +248,14 @@ export function useCohortFormPage({
     navigate(COHORT_LIST_PATH);
   }
 
-  const activeSchedules = getActiveSchedules(schedules);
-
   return {
     isEdit,
     form,
     errors,
-    scheduleOptions: activeSchedules.map(({ id, name }) => ({ value: id, label: name })),
-    hasActiveSchedules: activeSchedules.length > 0,
+    scheduleOptions: selectable.map(({ id, name }) => ({ value: id, label: name })),
+    hasActiveSchedules: selectable.length > 0,
+    unavailableSchedules: unavailable,
+    scheduleDuration: describeCohortDuration(form, selectedSchedule),
     replacedSchedule,
     currentStatus,
     isLoading,
