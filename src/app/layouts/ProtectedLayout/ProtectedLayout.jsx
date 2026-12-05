@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import {
@@ -9,10 +9,18 @@ import {
 import { useAuth } from '@/app/providers/index.js';
 import { ACTIVITY_RESULT } from '@/app/providers/sessionActivity.js';
 
+import { SOS_BUTTON_HINT_ID } from '@/features/chat/components/SosButton/sosButtonStyles.js';
+import { SuggestedWordsCloud } from '@/features/diario/index.js';
+import { USER_ROLE } from '@/features/users/types/authTypes.js';
+
 import { SessionTimeoutModal } from '@/shared/components/ui/SessionTimeoutModal/index.js';
 import { useInactivityTimeout } from '@/shared/hooks/useInactivityTimeout.js';
 
 import { useSessionActivitySync } from './hooks/useSessionActivitySync.js';
+import { consumirOrigenSesion, leerOrigenSesion } from './origenSesion.js';
+
+// RF-43: tocar el botón SOS no cuenta como «tocar fuera» de la nube.
+const TOQUE_SOS = `[aria-describedby="${SOS_BUTTON_HINT_ID}"]`;
 
 const EXTEND_ERROR_MESSAGE =
   'No pudimos confirmar tu sesión con el servidor. Intenta de nuevo.';
@@ -26,6 +34,7 @@ export function ProtectedLayout() {
   const {
     isAuthenticated,
     isEndingSession,
+    role,
     limiteInactividadMinutos,
     endSession: closeSession,
   } = useAuth();
@@ -40,6 +49,10 @@ export function ProtectedLayout() {
   const [extendError, setExtendError] = useState('');
 
   const isSessionActive = isAuthenticated && !isEndingSession;
+
+  // RF-49: se lee al entrar a la zona protegida y se gasta una sola vez.
+  const [origenEntrada] = useState(leerOrigenSesion);
+  useEffect(consumirOrigenSesion, []);
 
   // Tiempos alineados con el límite real del backend.
   const timeout = resolveSessionTimeout(limiteInactividadMinutos);
@@ -106,6 +119,16 @@ export function ProtectedLayout() {
   return (
     <>
       <Outlet />
+
+      {/* RF-49: se desmonta al iniciar el cierre de sesión; la nube no pasa
+          a otra cuenta. */}
+      {isSessionActive && role === USER_ROLE.ESTUDIANTE && (
+        <SuggestedWordsCloud
+          origenInicial={origenEntrada}
+          pausada={isWarning || isClosingFromWarning}
+          toqueExento={TOQUE_SOS}
+        />
+      )}
 
       <SessionTimeoutModal
         open={isWarning || isClosingFromWarning}
