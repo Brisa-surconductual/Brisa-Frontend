@@ -23,7 +23,6 @@ describe('Sección administrativa activa', () => {
   it.each([
     '/app/administrativo/cronograma',
     '/app/administrativo/cronograma/crear',
-    '/app/administrativo/cronograma/assignar',
     '/app/administrativo/cronograma/pausas',
     '/app/administrativo/cronograma/pausas/nueva',
     '/app/administrativo/cronograma/progreso',

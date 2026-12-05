@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getActiveSchedules,
+  getScheduleUnavailableReason,
+  partitionSchedules,
   validateCohortForm,
   validateCohortSchedule,
 } from './cohortValidation.js';
@@ -120,5 +122,47 @@ describe('Cronograma asociado (RF-124)', () => {
 
   it('sin cronogramas activos ninguna selección es válida', () => {
     expect(validateCohortSchedule('s-activo', [SCHEDULES[1]]).scheduleId).toBeDefined();
+  });
+});
+
+describe('Un cronograma por cohorte (CA-F3-1)', () => {
+  const OWNER = Object.freeze({ id: 'c-otra', name: 'Cohorte 2027-I' });
+  const SCHEDULES = Object.freeze([
+    Object.freeze({ id: 's-libre', name: 'Libre', status: 'ACTIVO', isBase: false, cohort: null }),
+    Object.freeze({ id: 's-base', name: 'Base Brisa', status: 'ACTIVO', isBase: true, cohort: null }),
+    Object.freeze({ id: 's-ocupado', name: 'Ocupado', status: 'ACTIVO', isBase: false, cohort: OWNER }),
+    Object.freeze({ id: 's-inactivo', name: 'Inactivo', status: 'INACTIVO', isBase: false, cohort: null }),
+  ]);
+
+  it('solo deja elegir los libres y lista el base y los ocupados con su motivo', () => {
+    expect(partitionSchedules(SCHEDULES)).toEqual({
+      selectable: [SCHEDULES[0]],
+      unavailable: [
+        { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
+        { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+      ],
+    });
+  });
+
+  it('la cohorte dueña puede conservar su cronograma', () => {
+    expect(getScheduleUnavailableReason(SCHEDULES[2], 'c-otra')).toBeNull();
+    expect(partitionSchedules(SCHEDULES, 'c-otra').selectable.map(({ id }) => id)).toEqual([
+      's-libre',
+      's-ocupado',
+    ]);
+    expect(validateCohortSchedule('s-ocupado', SCHEDULES, 'c-otra')).toEqual({});
+  });
+
+  it('sin datos de cohorte ni de base, el cronograma activo se trata como libre', () => {
+    expect(partitionSchedules([{ id: 's', name: 'S', status: 'ACTIVO' }]).unavailable).toEqual([]);
+  });
+
+  it('rechaza el base y el ocupado nombrando el cronograma y la cohorte', () => {
+    expect(validateCohortSchedule('s-base', SCHEDULES)).toEqual({
+      scheduleId: 'El cronograma «Base Brisa» es el cronograma base y no se puede asignar a una cohorte.',
+    });
+    expect(validateCohortSchedule('s-ocupado', SCHEDULES, 'c-propia')).toEqual({
+      scheduleId: 'El cronograma «Ocupado» ya pertenece a la cohorte «Cohorte 2027-I».',
+    });
   });
 });

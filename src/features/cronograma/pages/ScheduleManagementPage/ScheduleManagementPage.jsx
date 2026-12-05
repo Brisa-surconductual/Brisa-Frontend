@@ -7,7 +7,6 @@ import {
   PauseCircle,
   RefreshCw,
   Route,
-  UserPlus,
 } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
@@ -21,7 +20,6 @@ const SCHEDULES_PATH = '/app/administrativo/cronograma';
 
 /* Herramientas del módulo: mismas acciones y destinos de antes. */
 const SCHEDULE_TOOLS = Object.freeze([
-  Object.freeze({ label: 'Asignar cronograma a usuario', to: `${SCHEDULES_PATH}/assignar`, Icon: UserPlus }),
   Object.freeze({ label: 'Progreso por usuario', to: `${SCHEDULES_PATH}/progreso`, Icon: Route }),
   Object.freeze({ label: 'Pausas administrativas', to: `${SCHEDULES_PATH}/pausas`, Icon: PauseCircle }),
   Object.freeze({ label: 'Gestionar contenidos', to: `${SCHEDULES_PATH}/contenidos`, Icon: BookOpenText }),

@@ -101,7 +101,7 @@ export function errorMessage(error) {
 export const toFailure = (error) =>
   Object.freeze({ status: error?.status ?? null, codigo: error?.codigo ?? null, mensaje: error?.mensaje ?? null });
 
-// Línea que acompaña al 403 por falta del permiso de acceso individual (A-081).
+// Línea que acompaña al 403 por falta del permiso de acceso individual (A-088).
 export const PERMISSION_REQUEST_HINT =
   'Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.';
 

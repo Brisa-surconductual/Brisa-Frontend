@@ -1,10 +1,29 @@
-import { AlertTriangle, CircleCheck } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 
+import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/ApiErrorMessage.jsx';
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
+import { formatPauseDate } from '../../services/assignedScheduleForPause.js';
+import { ASSIGNED_SCHEDULE_STATUS as S } from '../../types/administrativePauseErrors.js';
+import { AssignedScheduleCard } from '../AssignedScheduleCard/index.js';
 import { PanelNotice } from '../PanelNotice/index.js';
 import { SearchableUserSelect } from '../SearchableUserSelect/SearchableUserSelect';
+
+const IDLE_SCHEDULE = Object.freeze({ status: S.IDLE });
+
+// Solo se registra sobre un cronograma consultado y disponible (RF-22B).
+function canRegister(assignedSchedule) {
+  return (
+    assignedSchedule.status === S.READY &&
+    assignedSchedule.schedule?.puedeRegistrarPausa === true
+  );
+}
+
+function startDateHint(range) {
+  if (!range) return '';
+  return `Debe estar entre el ${formatPauseDate(range.min)} y el ${formatPauseDate(range.max)}.`;
+}
 
 const GROUP_TITLE_CLASS =
   'm-0 p-0 text-[length:var(--font-size-md)] font-extrabold text-[var(--text-primary)]';
@@ -12,9 +31,12 @@ const GROUP_TITLE_CLASS =
 export function AdministrativePauseForm({
   form,
   errors = {},
-  formError = '',
+  formError = null,
   successMessage = '',
   submitDisabled = false,
+  assignedSchedule = IDLE_SCHEDULE,
+  startDateRange = null,
+  onRetrySchedule,
   onChange,
   onSubmit,
   onCancel,
@@ -55,6 +77,13 @@ export function AdministrativePauseForm({
             });
           }}
         />
+
+        <AssignedScheduleCard
+          status={assignedSchedule.status}
+          schedule={assignedSchedule.schedule}
+          error={assignedSchedule.error}
+          onRetry={onRetrySchedule}
+        />
       </div>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-[var(--space-3)] border-0 border-t border-[var(--surface-border)] p-0 pt-[var(--space-5)]">
@@ -70,6 +99,9 @@ export function AdministrativePauseForm({
             type="date"
             value={form.startDate}
             error={errors.startDate}
+            hint={startDateHint(startDateRange)}
+            min={startDateRange?.min}
+            max={startDateRange?.max}
             required
             onChange={onChange}
           />
@@ -81,6 +113,7 @@ export function AdministrativePauseForm({
             type="date"
             value={form.endDate}
             error={errors.endDate}
+            min={form.startDate || startDateRange?.min}
             required
             onChange={onChange}
           />
@@ -130,23 +163,18 @@ export function AdministrativePauseForm({
         </PanelNotice>
       )}
 
-      {formError && (
-        <PanelNotice
-          tone="danger"
-          icon={AlertTriangle}
-          title="No se pudo registrar la pausa"
-          role="alert"
-        >
-          {formError}
-        </PanelNotice>
-      )}
+      {/* Rechazo del backend: su mensaje tal cual, con role="alert" (C-ERR-2/3). */}
+      <ApiErrorMessage error={formError} />
 
       <div className="flex flex-col-reverse gap-[var(--space-3)] border-t border-[var(--surface-border)] pt-[var(--space-4)] sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
 
-        <Button type="submit" disabled={submitDisabled}>
+        <Button
+          type="submit"
+          disabled={submitDisabled || !canRegister(assignedSchedule)}
+        >
           Registrar pausa
         </Button>
       </div>

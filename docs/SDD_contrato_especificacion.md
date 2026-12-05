@@ -24,10 +24,10 @@ SDD invierte el orden habitual «código primero, documentación después»:
 | Etapa SDD | Qué significa | En Brisa |
 |---|---|---|
 | 1. Especificar | Se describe el comportamiento esperado de forma precisa y verificable, sin ambigüedad. | Los **RF** del Excel (y sus versiones). |
-| 2. Contratar | Se traduce la especificación a un acuerdo técnico concreto entre las partes. | El **JSON que expone el backend** (contrato de API vigente) y las fichas de especificación de pantalla (sección 4). |
+| 2. Contratar | Se traduce la especificación a un acuerdo técnico concreto entre las partes. | El **JSON que expone el backend** (contrato de API vigente) y lo que se acuerda en el chat, la tarea o el PR. **No** requiere un `.md` nuevo (sección 1.2). |
 | 3. Verificar primero | Se definen criterios de aceptación y pruebas antes o junto con el código. | Pruebas `vitest` derivadas de los criterios de aceptación del RF. |
 | 4. Implementar | Se escribe el código que satisface el contrato. | Arquitectura feature-based de `CLAUDE.md`. |
-| 5. Validar y trazar | Se comprueba que el código cumple la especificación y se registra la relación. | Matriz de trazabilidad (sección 6) y PR con referencia a RF. |
+| 5. Validar y trazar | Se comprueba que el código cumple la especificación y se registra la relación. | Matriz de trazabilidad de este documento (sección 6) y PR con referencia a RF. |
 | 6. Evolucionar | Si la especificación cambia, **primero** cambia la especificación y luego el código. | Procedimiento de cambio (sección 8). |
 
 Principio rector: **si el código y la especificación difieren, el defecto está en el código, salvo que se haya aprobado un cambio de especificación.**
@@ -48,8 +48,17 @@ Reglas (**C-RF**):
 - **C-RF-2.** Si el RF es ambiguo, incompleto o contradictorio, NO se interpreta por cuenta propia: se registra como aclaración (sección 7) y se consulta.
 - **C-RF-3.** Si el RF y el backend difieren, se avisa al responsable del RF y del backend; hasta resolverlo, el frontend sigue el JSON real del backend y lo anota en la aclaración.
 - **C-RF-5.** **No se generan ni se inventan RF nuevos.** Los RF ya existen y son los del Excel `Especificacion Requerimientos.xlsx` (carpeta `Proyecto de grado/Requerimientos`); son los únicos que se siguen. Nadie en el equipo de frontend redacta, renumera ni «completa» RF. Si algo no está cubierto por un RF, se registra como aclaración (sección 7) y lo resuelve quien mantiene el Excel.
-- **C-RF-6.** Las fichas de `docs/specs/` traducen un RF existente a la interfaz; nunca lo sustituyen ni añaden comportamiento que el RF no pida.
+- **C-RF-6.** Lo que se acuerde para la interfaz (en el chat, en el PR o en una ficha pedida expresamente) traduce un RF existente; nunca lo sustituye ni añade comportamiento que el RF no pida.
 - **C-RF-4.** Un PR DEBE nombrar los RF que implementa; un PR sin RF asociado solo es válido para deuda técnica o infraestructura y lo dice expresamente.
+
+### 1.2 Contrato primero, archivo casi nunca
+
+Se sigue la misma filosofía del SDD del backend (`Brisa-Backend/docs/SDD.md`, secciones 1, 5 y 7): especificar antes de codificar **no** significa generar un `.md` por cada RF o HU.
+
+- **C-DOC-2.** El contrato de una tarea vive en el **RF del Excel**, en el **JSON real del backend**, en lo que el usuario describe o pega en el chat (o en la tarea de Taiga) y en la **descripción del PR**. No se escribe de nuevo en un archivo aparte.
+- **C-DOC-3.** **No se crean fichas por RF (`docs/specs/<modulo>/RF-XX.md`), ni `ACLARACIONES.md`, ni `TRAZABILIDAD.md`, ni ADR nuevos, ni otros `.md` de especificación o decisión técnica**, salvo que el usuario lo pida explícitamente para un caso puntual. En ese caso se usa la plantilla de la sección 4.
+- **C-DOC-4.** Lo que sí debe quedar escrito de forma duradera vive en **este documento**: el estado de cada RF en la matriz (sección 6), una nota breve por RF cuando la integración tiene reglas o diferencias que no están en el Excel ni en el código, y las aclaraciones abiertas (sección 7). Si una diferencia afecta al RF, se propone el ajuste sobre el Excel, que es la fuente de verdad.
+- **C-DOC-5.** Los documentos que ya existen en el historial del repositorio (fichas de M03, ADR, informes de M08) se conservan como referencia histórica, sin tocarlos ni consolidarlos. Las menciones a ADR-0002, ADR-0004, etc. en este contrato remiten a esa historia y siguen vigentes como reglas.
 
 ---
 
@@ -58,9 +67,9 @@ Reglas (**C-RF**):
 Cuando dos documentos se contradicen, gana el de menor número:
 
 1. **Especificación de Requerimientos (Excel vigente)**: qué debe hacer el sistema (RF, reglas, mensajes, códigos).
-2. **Contrato de API = el JSON real que expone el backend** (rutas, cuerpos, nombres de campos, enums y errores, tal como responde hoy). El frontend se acopla a ese JSON; no se mantienen documentos paralelos de contrato que puedan desactualizarse. Si el backend cambia, el frontend se adapta y el cambio se refleja en la ficha del RF.
+2. **Contrato de API = el JSON real que expone el backend** (rutas, cuerpos, nombres de campos, enums y errores, tal como responde hoy). El frontend se acopla a ese JSON; no se mantienen documentos paralelos de contrato que puedan desactualizarse. Si el backend cambia, el frontend se adapta y el cambio se anota en el PR (y en la nota del RF de la sección 6 si cambia una regla de integración).
 3. **Design System** (`docs/prototipos/Design_System_prototipo_v1.1.html` y `src/styles/tokens.css`): cómo se ve.
-4. **ADR** (`docs/decisiones/`): decisiones técnicas del equipo.
+4. **Decisiones técnicas**: las registradas en este documento y los ADR históricos (C-DOC-5). No se crean ADR nuevos salvo pedido explícito.
 5. **`CLAUDE.md`**: convenciones de código y arquitectura.
 6. **Prototipos HTML**: solo referencia visual y de lógica de validación. **Nunca** definen datos ni reglas por sí solos.
 
@@ -114,16 +123,12 @@ Brisa-Frontend/
 
 ```
 docs/
-├── SDD_contrato_especificacion.md   → este contrato
-├── decisiones/                      → ADR (ADR-NNNN-titulo.md, no se borran)
-├── prototipos/                      → prototipos HTML y Design System (referencia visual)
-└── specs/                           → (por crear) fichas por RF
-    ├── TRAZABILIDAD.md              → matriz RF ↔ código (sección 6)
-    ├── ACLARACIONES.md              → registro de aclaraciones (sección 7)
-    └── <modulo>/RF-XX.md            → ficha de cada RF (sección 4)
+├── SDD_contrato_especificacion.md   → este contrato: proceso, arquitectura, matriz (sección 6) y aclaraciones (sección 7)
+├── DEPLOYMENT.md                    → despliegue
+└── prototipos/                      → prototipos HTML y Design System (referencia visual)
 ```
 
-Regla **C-DOC-1**: cada documento de `docs/` DEBE tener una sola responsabilidad (contrato, ADR, ficha, entrega o prototipo) y estar enlazado desde la matriz o el índice que le corresponda.
+Regla **C-DOC-1**: `docs/` no crece por cada RF (C-DOC-3). Un documento nuevo solo se agrega cuando el usuario lo pide explícitamente; tiene una sola responsabilidad y queda enlazado desde este contrato.
 
 #### `src/` · nivel superior
 
@@ -213,7 +218,7 @@ Reglas (**C-API**):
 - **C-ORG-4.** Un archivo pertenece al nivel más bajo posible: componente de página → página → feature → `shared`.
 - **C-ORG-5.** Nombres de carpetas, archivos, componentes y hooks en **inglés**; PascalCase para componentes y páginas, `use…` para hooks, camelCase para utilidades y servicios. Los textos visibles al usuario van en español.
 - **C-ORG-6.** Nada de datos simulados dentro de `api/`. Los datos de demostración o de prueba van en `data/` o `test-utils/` de la feature y NO DEBEN usarse en producción.
-- **C-ORG-7.** Una feature nueva nace con su módulo de la especificación: se crea la carpeta, su `index.js` y su fila en la matriz de trazabilidad en el mismo PR.
+- **C-ORG-7.** Una feature nueva nace con su módulo de la especificación: se crea la carpeta, su `index.js` y su fila en la matriz de la sección 6 en el mismo PR.
 - **C-ORG-8.** Las rutas se declaran únicamente en `app/router/` y cada pantalla se asocia a su RF en la matriz.
 
 #### Desviaciones detectadas hoy (deuda a corregir de forma gradual)
@@ -224,7 +229,7 @@ Estas diferencias entre la norma y el estado actual del repo se registran, sin c
 |---|---|---|
 | `features/users/api/` es plano y con nombres con errores ortográficos (`obtenerConsetimiento`, `resgistratio`, `validacionConsetimeinto`) | C-ORG-5 y `CLAUDE.md` (que cita `api/registration/`) | Renombrar en un PR aparte y unificar la referencia de `CLAUDE.md` |
 | `shared/utils/constans.jsx` (nombre con errata) | C-ORG-5 | Renombrar en un PR aparte dentro de `shared/` |
-| `features/cronograma/` tiene `data/` y `test-utils/` sin norma escrita | C-ORG-6 | Documentar su uso (o crear un ADR) |
+| `features/cronograma/` tiene `data/` y `test-utils/` sin norma escrita | C-ORG-6 | Documentar su uso en este contrato |
 | Código anterior a C-EXT-1: unos 48 archivos `.jsx` sin JSX en `users/`, `cronograma/` y `shared/` (`api/*.jsx`, `apiClient.jsx`, `constans.jsx`, `useLogoutHandler.jsx` y algunas pruebas) | C-EXT-1, C-EXT-2 | Migrar por feature en PR aparte, a cargo de quien tenga el módulo. `features/chat/` ya cumple |
 | Barriles en `app/` (`layouts/*/index.js`, `providers/index.js`) | C-ORG-9 | Eliminarlos en un PR aparte de `app/`. `features/chat/api/` ya cumple |
 | `users` contiene piezas de instalación PWA | ADR-0001 (propuesta) | Esperar decisión del equipo. ADR-0006 las conecta al aviso nativo de instalación sin moverlas |
@@ -259,11 +264,11 @@ Consecuencias para la especificación:
 | Hosting | **Cloudflare Pages** | Ver «Despliegue» |
 | CI/CD | **GitHub Actions** | Ver «Despliegue» |
 
-> **Aclaración sobre React Native.** El equipo mencionó React Native, pero el repositorio **no lo usa**: es React 19 para web con Vite, y `CLAUDE.md` fija el stack («no cambiar sin acuerdo del equipo»). Una PWA corre en el navegador y no necesita React Native; adoptarlo supondría otro proyecto (Expo/Metro, componentes nativos, sin Tailwind web ni service worker). Este contrato documenta el stack **real**. Si el equipo quiere migrar a React Native, eso es un cambio de arquitectura que exige un ADR aprobado antes de tocar el código.
+> **Aclaración sobre React Native.** El equipo mencionó React Native, pero el repositorio **no lo usa**: es React 19 para web con Vite, y `CLAUDE.md` fija el stack («no cambiar sin acuerdo del equipo»). Una PWA corre en el navegador y no necesita React Native; adoptarlo supondría otro proyecto (Expo/Metro, componentes nativos, sin Tailwind web ni service worker). Este contrato documenta el stack **real**. Si el equipo quiere migrar a React Native, eso es un cambio de arquitectura que exige un acuerdo del equipo, registrado en este contrato, antes de tocar el código.
 
 Reglas del stack (cláusulas **C-STK**):
 
-- **C-STK-1.** El stack NO DEBE cambiarse sin acuerdo del equipo registrado en un ADR (`docs/decisiones/`).
+- **C-STK-1.** El stack NO DEBE cambiarse sin acuerdo del equipo, registrado en el historial de este documento.
 - **C-STK-2.** NO DEBEN añadirse librerías de UI externas (MUI, Chakra, etc.) ni de iconos distintas de `lucide-react`.
 - **C-STK-3.** Una dependencia nueva DEBE justificarse en el PR (qué problema resuelve, por qué no basta lo existente, peso aproximado en el bundle) y fijarse con versión concreta.
 - **C-STK-4.** El gestor de paquetes DEBE ser uno solo. Hoy hay `package-lock.json` y `pnpm-lock.yaml` a la vez: el equipo debe elegir uno y eliminar el otro (ver desviaciones).
@@ -275,7 +280,7 @@ El repositorio tiene íconos y componentes de instalación (`InstallAppButton`, 
 
 - **C-PWA-1.** La app DEBE ser instalable: `manifest.webmanifest` (nombre, `display: standalone`, colores desde los tokens, íconos 192/512 y maskable) enlazado desde `index.html`.
 - **C-PWA-2.** DEBE existir un service worker con estrategia de caché explícita para el *app shell*. Los datos de salud NO DEBEN quedar en caché sin protección ni sin una regla documentada (RF-34, RF-34B).
-- **C-PWA-3.** La operación offline y la sincronización diferida se diseñan por RF (RF-34, RF-34B, RF-35) y se documentan en su ficha antes de implementarse.
+- **C-PWA-3.** La operación offline y la sincronización diferida se diseñan por RF (RF-34, RF-34B, RF-35) y se acuerdan (RF, chat o PR) antes de implementarse.
 - **C-PWA-4.** Las actualizaciones del service worker DEBEN avisar al usuario y no recargar en medio de una sesión de chat o de un registro.
 - **C-PWA-5.** Se DEBERÍA medir con Lighthouse (PWA, rendimiento y accesibilidad) en cada corte de sprint.
 
@@ -312,7 +317,7 @@ Cláusulas **C-GIT**:
 
 #### Despliegue: Cloudflare Pages + GitHub Actions
 
-Flujo previsto (la configuración concreta se documenta en un ADR cuando se cree el workflow):
+Flujo previsto (la configuración concreta se documenta en este contrato cuando se cree el workflow):
 
 ```
 Pull Request ─► GitHub Actions: install · lint · test · build ─► Preview deployment (Cloudflare Pages)
@@ -338,7 +343,7 @@ Cláusulas **C-CICD**:
 - **C-CICD-2.** Cada PR DEBERÍA generar una *preview deployment* para que la revisión incluya la verificación visual a 360 px.
 - **C-CICD-3.** El despliegue a producción solo ocurre desde `master`, tras un merge aprobado (ver el flujo de ramas). No se despliega desde máquinas locales.
 - **C-CICD-4.** El workflow NO DEBE imprimir secretos ni variables sensibles en los registros.
-- **C-CICD-5.** Una vez creado el workflow, debe documentarse en `docs/decisiones/` y referenciarse desde este contrato.
+- **C-CICD-5.** Una vez creado el workflow, debe documentarse en este contrato (C-DOC-3).
 
 #### Equipo de ingeniería (4 personas)
 
@@ -353,7 +358,7 @@ Con un equipo de 4 el proceso debe ser **ligero pero trazable**; el contrato se 
 | Ramas `develop`, `test` y `master` | Protegidas: sin *push* directo, con CI obligatorio; los cambios entran por PR (C-GIT) |
 | Contrato con backend | El JSON real que expone el backend; el frontend se adapta a él y avisa de cualquier diferencia con el RF (C-RF-3) |
 | Sincronización | `git pull --rebase` diario y revisión semanal del Excel de requerimientos (C-CAM-2) |
-| Documentación | Las decisiones técnicas se registran en ADR; un ADR por decisión, sin borrarlos |
+| Documentación | Las decisiones técnicas se registran en este contrato o en el PR; no se crean `.md` nuevos sin pedido explícito (C-DOC-3) |
 
 Los nombres y responsabilidades concretas se asignan en la sección 11 al aprobar el contrato.
 
@@ -361,7 +366,7 @@ Los nombres y responsabilidades concretas se asignan en la sección 11 al aproba
 
 | Observación | Norma | Acción sugerida |
 |---|---|---|
-| No existe `.github/workflows/` | C-CICD | Crear el workflow de CI y despliegue y documentarlo en un ADR |
+| No existe `.github/workflows/` | C-CICD | Crear el workflow de CI y despliegue y documentarlo en este contrato |
 | ~~No hay manifiesto web ni service worker~~ | C-PWA-1, C-PWA-2 | **Resuelto en ADR-0006** (FE-PWA-01, 2026-11-21): manifest, service worker que solo precachea el app shell y aviso de actualización. RF-34, RF-34B y RF-35 están eliminados (ADR-0005) |
 | Conviven `package-lock.json` y `pnpm-lock.yaml` | C-STK-4 | Elegir gestor y borrar el otro lockfile |
 | `lint-staged` apunta a `src/features/auth`, `student` y `psychology`, que no existen; las features reales son `users`, `chat` y `cronograma` | Calidad antes de commit | Actualizar `lint-staged` a las carpetas reales o a `src/**` |
@@ -370,9 +375,9 @@ Los nombres y responsabilidades concretas se asignan en la sección 11 al aproba
 
 ---
 
-## 4. Estructura de una especificación (formato formal)
+## 4. Estructura de una especificación — solo si el usuario la pide
 
-Todo RF que el frontend implemente DEBE tener su **ficha de especificación frontend** antes de empezar a codificarlo. La ficha NO reemplaza al RF: lo concreta para la interfaz. Se guarda en `docs/specs/<modulo>/RF-XX.md` y sigue esta plantilla:
+**Por defecto no se crea ninguna ficha** (C-DOC-3). El contrato de un RF para la interfaz vive en el RF, en el JSON real del backend, en lo que se acuerda en el chat o la tarea y en el PR. Esta plantilla se usa únicamente cuando el usuario pide explícitamente una ficha para un caso puntual; no se propone de forma proactiva ni es un «paso 0» antes de implementar. Si se pide, la ficha NO reemplaza al RF: lo concreta para la interfaz. Se guarda en `docs/specs/<modulo>/RF-XX.md` y sigue esta plantilla:
 
 ```markdown
 # RF-XX · <título exacto del Excel>
@@ -406,30 +411,30 @@ Dudas abiertas, con responsable.
 Archivos de código y pruebas que lo implementan (se actualiza en el PR).
 ```
 
-Reglas de calidad de una ficha (**C-SPEC**):
+Reglas de calidad de lo que se acuerde para la interfaz, esté en una ficha pedida, en el chat o en el PR (**C-SPEC**):
 
 - **C-SPEC-1.** Cada criterio de aceptación DEBE ser verificable (observable por una prueba o por una revisión manual con pasos).
 - **C-SPEC-2.** Los textos que el RF declara fijos (mensajes de error, consentimiento informado) DEBEN copiarse VERBATIM y NO DEBEN parafrasearse.
-- **C-SPEC-3.** La ficha DEBE indicar qué parte del RF **no** cubre el frontend para evitar implementaciones inventadas (ejemplo previo: RF-25B y RF-25C se entregaron solo como interfaz, sin peticiones HTTP).
-- **C-SPEC-4.** Una ficha NO DEBE contener decisiones de implementación (nombres de hooks, librerías). Eso pertenece al código o a un ADR.
+- **C-SPEC-3.** El acuerdo (o el PR) DEBE indicar qué parte del RF **no** cubre el frontend para evitar implementaciones inventadas (ejemplo previo: RF-25B y RF-25C se entregaron solo como interfaz, sin peticiones HTTP).
+- **C-SPEC-4.** Una ficha (si se pidió) NO DEBE contener decisiones de implementación (nombres de hooks, librerías). Eso pertenece al código o al PR.
 
 ---
 
 ## 5. Ciclo de trabajo por tarea (flujo obligatorio)
 
 ```
-RF (Excel) ─► Ficha frontend ─► Contrato API ─► Pruebas ─► Código ─► PR trazable
+RF (Excel) ─► Acuerdo (chat/tarea) ─► Contrato API ─► Pruebas ─► Código ─► PR trazable
      ▲                                                                  │
      └────────────── cambio de especificación (sección 8) ◄─────────────┘
 ```
 
 1. **Leer el RF vigente** y anotar su versión.
-2. **Escribir o actualizar la ficha** (sección 4). Si hay ambigüedad, registrarla en «Aclaraciones pendientes» y consultarla antes de codificar.
-3. **Acoplarse al JSON real del backend.** Se prueba el endpoint (por ejemplo con el backend local) y la ficha anota el JSON de éxito y de error tal como llega. El frontend se adapta a ese JSON y NO inventa campos. Si el endpoint aún no existe, el frontend trabaja contra la interfaz (props) y NO pone datos simulados dentro de `api/`.
+2. **Confirmar el acuerdo** con lo que el usuario describe o pega (criterios de aceptación, estados, textos). No se escribe una ficha salvo pedido explícito (sección 4). Si hay ambigüedad, se consulta antes de codificar y, si queda abierta, se registra en la sección 7.
+3. **Acoplarse al JSON real del backend.** Se prueba el endpoint (por ejemplo con el backend local) y el PR anota el JSON de éxito y de error tal como llega. El frontend se adapta a ese JSON y NO inventa campos. Si el endpoint aún no existe, el frontend trabaja contra la interfaz (props) y NO pone datos simulados dentro de `api/`.
 4. **Escribir las pruebas** a partir de los criterios de aceptación: primero las de `services/` y `utils/` (puras), luego las de comportamiento de la pantalla (según ADR-0002, sin jsdom ni Testing Library).
 5. **Implementar** siguiendo la arquitectura (sección 3) y el Design System.
 6. **Abrir PR** pequeño (< ~300 líneas) que referencie RF y versión (sección 9).
-7. **Actualizar la matriz de trazabilidad** (sección 6) en el mismo PR.
+7. **Actualizar la fila del RF en la matriz** (sección 6 de este documento) en el mismo PR y, si hace falta, su nota breve.
 
 Nombre de rama y commits: ver `CLAUDE.md` (Conventional Commits con la tarea). El mensaje DEBERÍA incluir el RF: `feat(chat): consultar árboles personalizados (RF-25C, #NNN)`.
 
@@ -437,7 +442,7 @@ Nombre de rama y commits: ver `CLAUDE.md` (Conventional Commits con la tarea). E
 
 ## 6. Matriz de trazabilidad RF ↔ código
 
-La matriz es un artefacto vivo: se mantiene en `docs/specs/TRAZABILIDAD.md` (crear al aprobar este contrato). Estado inicial, derivado de las rutas de `AppRouter.jsx` y de las fichas existentes. **Los estados marcados «Por auditar» deben confirmarse con el equipo; no se asumen cumplidos.**
+La matriz es un artefacto vivo y se mantiene **en esta sección**; no hay un `TRAZABILIDAD.md` aparte (C-DOC-3). Estado inicial, derivado de las rutas de `AppRouter.jsx` y de las fichas históricas. **Los estados marcados «Por auditar» deben confirmarse con el equipo; no se asumen cumplidos.**
 
 Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta algo, ver nota) · **Pendiente** (en alcance, sin código) · **Fuera de alcance FE** (lo resuelve el backend) · **Por auditar**.
 
@@ -450,11 +455,13 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-06 | Revisión y confirmación de datos de registro | `users` · `ReviewPage`, `RegistrationCompletedPage` | Por auditar |
 | RF-07 | Recuperación de contraseña | `users` · `RecoverRequestPage`, `RecoverResetPage` | Por auditar |
 | RF-08 | Cierre de sesión (incluye inactividad) | `app/providers` + `users` | Por auditar |
-| RF-09 a RF-20 | Estructura temporal, contenido, disponibilidad, reprogramación, unidades | `cronograma` · páginas `/app/administrativo/cronograma/*` | Por auditar |
+| RF-09 a RF-20 | Estructura temporal, contenido, disponibilidad, reprogramación, unidades | `cronograma` · páginas `/app/administrativo/cronograma/*` | Por auditar. Cambio 2026-12-05: unidades continuas (ver nota «Unidades continuas»): el panel avisa de los días sin unidad y no deja activar, y crear unidad propone el día siguiente al último fin; probado con HTTP simulado |
 | RF-21 | Consulta del contenido vigente por usuario | `cronograma` · `CurrentContentPage` | Por auditar |
-| RF-22, RF-22B, RF-23 | Ubicación temporal, pausas administrativas, información temporal | `cronograma` · `TemporalInformationPage`, pausas | Por auditar |
+| RF-17 | Inicialización del cronograma por usuario | Backend (sin pantalla propia). Cambio 2026-12-05: el cronograma lo fija la cohorte; se retiró `AssignSchedulePage` (`/cronograma/assignar`) | Cubierto en backend y verificado contra el backend real (ver nota «Cronograma por cohorte»). El Excel aún describe solo el cronograma base (A-083) |
+| RF-22, RF-23 | Ubicación temporal, información temporal | `cronograma` · `TemporalInformationPage`, `ParticipantProgressPage` | Por auditar. Cambio 2026-12-05: verificado contra el backend real que la ubicación y el cronograma mostrados son los de la cohorte desde `fecha_inicio_programa`; la cohorte no se muestra en estas vistas (A-084) |
+| RF-22B | Gestión de pausas administrativas del cronograma del usuario | `cronograma` · `CreateAdministrativePausePage` (cronograma asignado y registro), `AdministrativePauseHistoryPage` | Registro: implementado con pruebas automatizadas (HTTP simulado); verificación manual contra el backend pendiente (ver nota). Historial y anulación: por auditar |
 | RF-152 a RF-154 | Contenido psicoeducativo y recursos | `cronograma` · `ContentFormPage`, `ContentResourcesPage` | Por auditar |
-| RF-24, RF-24B | Inicialización de sesión conversacional y perfil clínico | `chat` · `ChatEntryPage` (`/app/estudiante/chat`) | Parcial: solo pantalla de entrada (ficha `docs/specs/M03/RF-24.md`) |
+| RF-24, RF-24B | Inicialización de sesión conversacional y perfil clínico | `chat` · `ChatEntryPage` (`/app/estudiante/chat`) | Parcial: solo pantalla de entrada (ficha histórica `docs/specs/M03/RF-24.md`) |
 | RF-25B | Habilitar modalidad personalizada | `chat` · `ProgramModalityPage` | Parcial: solo UI, sin HTTP |
 | RF-25C | Consulta de árboles personalizados | `chat` · `PersonalizedTreesPage` | Parcial: solo consulta, sin HTTP |
 | RF-26 a RF-29 | Mensajes, entradas estructuradas, validación, transición | `chat` (`types/`, `services/`) | Pendiente |
@@ -465,6 +472,9 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-75, RF-84 a RF-102 | Notificaciones | `notificaciones` (por crear) | Pendiente / mayormente backend |
 | RF-122 a RF-151 | Módulo administrativo | Pantallas en la feature dueña del dato | Parcial (cronograma y chat) |
+| RF-123 | Bitácora de auditoría administrativa (consulta) | `administracion` · `AuditLogPage` (`/app/administrativo/auditoria`), `AuditEntryCard`, `AuditActor` | Integrada con `GET /administrativo/auditoria`. Cambio 2026-11-30: actor visible (quién realizó cada acción); implementado con pruebas automatizadas (HTTP simulado), verificación manual contra el backend pendiente (ver nota) |
+| RF-124 | Gestión de cohortes de participantes | `administracion` · `CohortFormPage`, `CohortDetailPage`, `CohortForm`; `cronograma` · `ScheduleCard`, `SchedulePanelPage` | Integrada. Cambio 2026-12-05: un cronograma por cohorte (selector con libres, no disponibles con motivo y base excluido), duración de la plantilla y acceso al panel del cronograma; probado con HTTP simulado y recorrido contra el backend real (ver nota «Cronograma por cohorte») |
+| RF-125 | Gestión de participantes activos de una cohorte | `administracion` · `CohortDetailPage`, `ParticipantAssignmentPanel` | Integrada. Cambio 2026-12-05: asignar y retirar mueve el cronograma del participante (sin cambios de interfaz); verificado contra el backend real |
 | RF-132 | Vista agregada de la cohorte activa | `administracion` · `CohortAggregatePage` (`/app/administrativo/cohortes/:idCohorte/vista-agregada`) | Parcial: solo frontend con datos de demostración (ver nota) |
 | RF-133 | Vista agregada de progresión narrativa y gamificación | `administracion` · `CohortNarrativePage` (`/app/administrativo/cohortes/:idCohorte/vista-narrativa`) | Parcial: solo frontend con datos de demostración (ver nota) |
 | RF-134 | Vista agregada de efectividad de notificaciones | `administracion` · `CohortNotificationsPage` (`/app/administrativo/cohortes/:idCohorte/vista-notificaciones`) | Parcial: solo frontend con datos de demostración (ver nota) |
@@ -472,13 +482,46 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-141 | Evolución temporal de indicadores por unidad del cronograma | `administracion` · `CohortEvolutionPage` (`/app/administrativo/cohortes/:idCohorte/evolucion`) | Integrada con el backend. Proveedor M05 y filtros RF-135 pendientes (ver nota). |
 | RF-144 | Exportación CSV de indicadores agregados de la cohorte activa | `administracion` · `CohortExportButton` en `CohortDetailPage` | Integrado con el endpoint de RF-144 (ver nota) |
 | RF-142 | Listado de participantes de una cohorte con sus indicadores | `administracion` · `ParticipantTrackingPage` (`/app/administrativo/cohortes/:idCohorte/seguimiento`) | Integrado con el endpoint real y probado con HTTP simulado; tabla ordenable, consulta en la URL y debounce de 300 ms (v0.14). Pendiente: rendimiento HTTP y de extremo a extremo; M05 todavía simulado en el backend (ver notas) |
-| RF-128 | Ficha individual de seguimiento de un participante | `administracion` · `ParticipantTrackingProfilePage` (`/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante`) | Integrada con el endpoint real y probada con HTTP simulado; secciones RF-129 a RF-131 y M04 solo en demostración (ver nota) |
+| RF-128 | Ficha individual de seguimiento de un participante | `administracion` · `ParticipantTrackingProfilePage` (`/app/administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante`) | Integrada con el endpoint real y probada con HTTP simulado. Cambio 2026-11-30: pestañas «Seguimiento» y «Alertas» y errores con el `mensaje` del backend; RF-130, RF-131 y M04 siguen solo en demostración (ver «Nota RF-128 y RF-129, pestañas»). Prueba manual pendiente |
+| RF-129 | Historial de alertas de un participante | `administracion` · pestaña «Alertas» de `ParticipantTrackingProfilePage` (`?pestana=alertas`), `AlertHistorySection` | Integrado con el endpoint real y probado con HTTP simulado; solo lectura, paginado de 20 (ver «Nota RF-128 y RF-129, pestañas»). Prueba manual pendiente |
 | RF-145 | Exportación CSV individual del historial cuantitativo de un participante | `administracion` · `ParticipantExportButton` y `ParticipantExportDialog` en `ParticipantTrackingProfilePage` | Implementada contra el endpoint real y probada con HTTP simulado; deshabilitada hasta que la ficha (RF-128) tenga una fuente real con el seudónimo A7 (ver nota) |
 | RF-146 | Bandeja de alertas pendientes por cohorte | `administracion` · `PendingAlertsPage` (`/app/administrativo/cohortes/:idCohorte/alertas/pendientes`) | Integrada con el endpoint real, probada con HTTP simulado; M05 todavía simulado en el backend (ver nota) |
 | RF-147 | Marcar alerta como atendida (irreversible, con motivo) | `administracion` · `AttendAlertDialog` en `PendingAlertsPage` | Integrada con el endpoint real, probada con HTTP simulado; prueba contra backend de integración pendiente (ver nota) |
 | RF-38 | Trazabilidad de la interacción conversacional (consulta administrativa) | `administracion` · `ParticipantSessionsPage`, `SessionTraceabilityPage` (`/app/administrativo/chat/participantes/:codigoParticipante/sesiones[/:idSesion/trazabilidad]`) | Parcial: integración HTTP real implementada y probada con HTTP simulado; verificación contra el backend desplegado y código A7 de M08 pendientes (ver nota) |
 
+Nota «Cronograma por cohorte» (HU «El cronograma se asocia a la cohorte, no al participante»; RF-17, RF-22, RF-124 y RF-125; ramas `feat/administracion-cronograma-por-cohorte` en el frontend y `feat/administrativo-cronograma-por-cohorte` en el backend; contrato del backend `docs/CONTRATO_HU_CRONOGRAMA_POR_COHORTE.md`):
+
+- **Contrato:** `GET /cronograma/obtener-cronogramas` agrega a cada cronograma `cohorte: { idCohorte, nombreCohorte } | null`, `inicioPlantilla` y `finPlantilla` (camelCase, como el resto del payload). `administracion/api/cohortesApi.js` los traduce a `isBase`, `cohort` y `templateStart`/`templateEnd`; la feature `cronograma` lee el JSON tal cual (`utils/scheduleCohort.js`).
+- **Formulario de cohorte:** solo se eligen cronogramas activos y libres. El base y los de otra cohorte se listan como «Cronogramas no disponibles», con el motivo en texto. Junto a las fechas se muestra la duración de la plantilla, y se avisa antes de enviar si el periodo no coincide. Al editar, la duración solo se revisa si cambian las fechas o el cronograma.
+- **Errores por `codigo`:** `CRONOGRAMA_YA_ASIGNADO_A_COHORTE`, `CRONOGRAMA_BASE_NO_ASIGNABLE`, `CRONOGRAMA_NO_ACTIVO` y `CRONOGRAMA_NO_ENCONTRADO` se muestran en el campo del cronograma, y refrescan el catálogo. `FECHAS_COHORTE_NO_COINCIDEN_CRONOGRAMA` se muestra en la fecha de fin y `FECHA_INICIO_COHORTE_NO_EDITABLE` en la de inicio. El `mensaje` del backend, que nombra el cronograma y la cohorte, se muestra tal cual. Al retirar, `CRONOGRAMA_BASE_NO_DISPONIBLE` llega por el aviso de error que ya existía.
+- **Cronogramas:** el listado y el panel indican la cohorte, «Cronograma base» o «Sin cohorte». El panel enlaza al detalle de la cohorte. El detalle de la cohorte enlaza al panel del cronograma (salvo en demostración). Se eliminó la asignación manual (`AssignSchedulePage`, su ruta, la entrada del menú y `assingSchuldeToUser`).
+- **Recorrido contra el backend real (2026-12-05):** base local desechable, 51 pasos HTTP, todos con el status esperado.
+  - Cronograma base y piloto creados con unidades, contenidos y recursos, y activados.
+  - Rechazos con nombres: periodo que no coincide (422), base (422) y segunda cohorte con el mismo cronograma (409).
+  - Cohorte activada y 2 participantes asignados.
+  - Como estudiante: el cronograma y el contenido vigente son los de la cohorte desde `fecha_inicio_programa` (medianoche de Bogotá). En el chat (RF-24), el nodo de la semana 2 queda en espera hasta el día 8 del programa.
+  - Retiro: vuelve al base desde `now()` y su pausa futura queda `ANULADA`.
+  - El estudiante sin cohorte sigue en el base (CA-I2).
+  - La asignación individual responde 409 `ASIGNACION_POR_COHORTE`.
+  - La interfaz no se recorrió en un navegador; sus piezas tienen pruebas con HTTP simulado que usan el JSON real.
+
+Nota «Unidades continuas» (HU «Unidades temporales continuas, sin días libres»; RF-09 a RF-24; rama `feat/cronograma-unidades-continuas`; contrato del backend `docs/CONTRATO_HU_UNIDADES_TEMPORALES_CONTINUAS.md`):
+
+- **Regla:** la fecha de fin de una unidad es su último día (inclusivo), y cada unidad empieza el día siguiente al fin de la anterior. Antes el cálculo del estudiante dejaba fuera el día de fin, y en cada cambio de unidad había un día sin unidad vigente.
+- **Panel:** en un cronograma inactivo, `utils/temporalUnitContinuity.js` detecta los días sin unidad (o compartidos) con la misma regla que el backend. El panel los lista con nombres y fechas y deshabilita «Validar y activar». La unidad cuenta como «activa» hasta el final de su último día.
+- **Crear unidad:** el inicio llega prellenado con el día siguiente al último fin (`suggestedStartDate` en el `state` de la navegación), y el campo de fin explica que es el último día de la unidad.
+- **Duración de la cohorte:** la regla de fechas no cambia, pero el texto «El cronograma «X» dura N días» cuenta el primer y el último día (una plantilla del 4 al 17 dura 14 días), igual que el mensaje de `FECHAS_COHORTE_NO_COINCIDEN_CRONOGRAMA`.
+- **Errores:** si el backend rechaza la activación con `UNIDADES_TEMPORALES_NO_CONTINUAS` (422), el diálogo de activación muestra su `message` tal cual, igual que el resto de rechazos de activación.
+
 Nota RF-24 / RF-31 (terapia completada): un estudiante completa una sola vez cada árbol publicado (flujo y versión). Si `POST /chat/sesiones/iniciar` responde con `sesion.estado_actual = 'COMPLETADA'` (con `reanudada: false`), el backend no creó otra sesión: devuelve la sesión completada del árbol vigente con su nodo final e `historial_reciente`. `ChatEntryPage` muestra entonces «¡Has terminado tu terapia!», indica que las respuestas quedaron guardadas y que podrá comenzar otra conversación cuando se publique un nuevo árbol para su modalidad y perfil; no ofrece «Comenzar» ni «Continuar», solo «Ver conversación» (consulta de solo lectura en `ChatConversationPage`) y «Volver al inicio». El estado `COMPLETADA` prevalece sobre `reanudada`.
+
+Nota RF-22B (registro de pausas administrativas con el cronograma del participante; ramas `feat/cronograma-validar-pausa-rf22b` en el backend y `feat/cronograma-cronograma-asignado-pausa-rf22b` en el frontend; RF-22B v1.0): al elegir un participante, el administrativo ve a qué cronograma pertenece y entre qué fechas va, antes de llenar el formulario.
+
+- **Contrato:** `GET /cronograma/usuarios/{id_usuario}/cronograma-asignado` (ADMINISTRATIVO y COORDINADOR_PSI, sesión COMPLETA, `Cache-Control: no-store`) responde `{ tiene_cronograma, id_cronograma, nombre_cronograma, estado_cronograma, fecha_inicio_usuario, fecha_fin_usuario, puede_registrar_pausa, motivo_no_disponible, mensaje_no_disponible }`. El POST de pausas rechaza con `{ status, codigo, mensaje }`: 404 `PARTICIPANTE_NO_ENCONTRADO`; 422 `SIN_CRONOGRAMA_ASIGNADO`, `CRONOGRAMA_NO_ACTIVO`, `CRONOGRAMA_SIN_UNIDADES` y `FECHA_INICIO_FUERA_RANGO` (con el rango); 409 `PAUSA_SOLAPADA` (con las fechas de la pausa con la que choca); 400 `FECHAS_PAUSA_INVALIDAS`; 500 `ERROR_REGISTRO_PAUSA`. `mensaje_no_disponible` es el mismo texto que el POST daría para ese motivo.
+- **Interfaz:** tarjeta «Cronograma asignado» (nombre, estado con texto e ícono, inicio y fin en `dd/MM/yyyy`) con estados cargando, listo, no disponible y error. Sin cronograma o con uno no disponible, «Registrar pausa» queda deshabilitado y se muestra `mensaje_no_disponible` tal cual. La fecha de inicio lleva `min`/`max` y el rango como pista; es una validación previa (C-ERR-5). Los rechazos se normalizan con `toApiError` y se decide por `codigo`.
+- **Fechas:** cada día elegido se envía como medianoche de Bogotá (`YYYY-MM-DDT00:00:00-05:00`). El primer día permitido es el primero cuya medianoche no queda antes de `fecha_inicio_usuario`; el último, el día de `fecha_fin_usuario` en Bogotá (aclaraciones A-081 y A-082).
+- **Cambio de participante:** la consulta anterior se cancela y su respuesta tardía se descarta.
+- **Verificación:** pruebas automatizadas (Vitest en `node`, HTTP simulado) de servicios, API, hook, tarjeta, formulario y página. Pendiente la verificación manual contra el backend de los cinco casos (sin cronograma, cronograma INACTIVO, inicio fuera de rango, solapamiento y registro exitoso), que se documenta en el PR.
 
 Nota RF-37 (errores de la conversación; ajusta RF-27 y RF-32): el frontend del chat presenta los errores que decide el backend (ADR-0004) y permite retomar la conversación desde un estado seguro sin perder las respuestas registradas.
 
@@ -593,6 +636,14 @@ Nota RF-38 (trazabilidad administrativa de sesiones del chat; rama `feat/m03-rf3
   - **PWA:** sin `runtimeCaching`, solo precachea el app shell (C-PWA-2), y el backend responde `no-store`.
   - **Sin escritura ni descarga:** no hay edición, eliminación, reenvío, descarga ni exportación.
 - **Dependencia del código A7 (M08):**
+Nota RF-123, actor visible (rama `feat/administracion-actor-bitacora-rf123`; backend `feat/administrativo-actor-bitacora-rf123`).
+
+- **Contrato:** cada entrada de `GET /administrativo/auditoria` trae `actor`. Para el personal llega `{ rol: ADMINISTRATIVO | COORDINADOR_PSI, correo_electronico }`; para el estudiante, `{ rol: ESTUDIANTE, codigo_participante }`, sin correo. Llega `null` si el intento no tuvo identidad válida o si el usuario ya no existe.
+- **Interfaz:** `AuditActor` muestra «Realizado por:» (solo para lector de pantalla), el correo y el rol en texto («Administrativo», «Coordinación de psicología»). Del participante muestra su seudónimo y «Participante». Sin actor muestra «Sin identidad: intento sin sesión válida». También cubre al personal sin correo, al participante sin seudónimo y un rol no reconocido, que se muestra tal cual.
+- **Privacidad:** `services/auditEntry.js` agrega `actor` a la lista explícita de campos y descarta el correo de un estudiante aunque llegue. La IP, la sesión y el identificador del recurso siguen fuera.
+- **Acciones de todos los módulos (2026-12-01):** el backend registra toda escritura con sesión de cualquier módulo como `REGISTRO`, `MODIFICACION` o `ELIMINACION`, con la plantilla de la ruta como recurso. El frontend solo agrega sus etiquetas («Registro», «Modificación», «Eliminación») en `types/auditAction.js` y `AuditEntryCard`; la integración no cambia.
+- **Pendiente:** verificación manual contra el backend con ADMINISTRATIVO y COORDINADOR_PSI (acceso propio, intento denegado de un estudiante, 401 sin sesión), a 360 px y con teclado.
+
   - **Actualización (v0.13):** la ficha RF-128 ya está integrada con el backend (ver «Nota RF-142 y RF-128»). El código A7 sale del listado RF-142, se comprueba su pertenencia activa a la cohorte y lo confirma la respuesta del perfil (200 con el mismo `codigo_participante`, o 204).
   - `ParticipantSessionsLink` aparece en la ficha con un participante confirmado por la API real (perfil o sin perfil) y un código con formato `P-` y 8 hexadecimales. En la demostración no aparece: sus códigos `PART-XXXX` son ficticios.
   - Ya no existe la referencia opaca `seg-…`: la ruta de la ficha lleva el código del participante.
@@ -855,15 +906,44 @@ Nota de cierre RF-142 (v0.14; rama `feat/m08-etapa4-juan`, sobre `bfe5efb`). Aud
   - Más las pruebas de contrato y de rendimiento.
 - **Pendiente:** las mediciones HTTP y de extremo a extremo y la auditoría real (Samuel, entorno de integración); la revisión visual en navegador de la tabla (1024 a 1440 px) y de las tarjetas (360 a 1023 px), en claro y oscuro.
 
+Nota RF-128 y RF-129, pestañas (M08; INT-M08-342, rama `feat/m08-342-ficha-pestanas-alertas`). Contrato: `Brisa-Backend/docs/CONTRATO_RF128_RF129_SEGUIMIENTO_INDIVIDUAL.md` v1.0. Sustituye a las fichas `docs/specs/M08/RF-128.md` y `RF-129.md`, que no se conservan (C-DOC-3).
+
+- **RF-128 · ficha:** la cabecera queda fuera de las pestañas; «Seguimiento» conserva indicadores, alertas activas y fecha de actualización. Solo lectura.
+  - 403 `SIN_PERMISO_INDIVIDUAL`: `mensaje` del backend y «Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.», sin enlace (A-088). 403 sin `codigo`: «Sin permiso» genérico. 401: `/login`.
+  - 409, 404, `OUTSIDE_COHORT`, `COHORT_NOT_FOUND` e `INVALID_CODE`: solo el aviso, sin pestañas.
+  - 503, 500 y datos desactualizados sin fecha: aviso con «Reintentar» y las pestañas visibles.
+- **RF-129 · `GET /admin/participantes/{codigo_participante}/alertas?offset&limit`:** 200 con `{ modo_consulta: 'SOLO_LECTURA', total, offset, limit, items: [{ id_alerta, tipo_alerta, fuente_alerta, fecha_generacion, estado_resolucion, fecha_resolucion }] }`; 204 sin alertas; errores como en RF-128. `limit` 20 por omisión (máx. 100).
+  - `?pestana=alertas` abre la pestaña; un valor ausente o desconocido abre «Seguimiento».
+  - El historial solo se consulta si «Alertas» se abrió y el perfil está confirmado (`READY` o `NO_PROFILE`); si no, aviso neutro «El historial se consulta cuando la ficha esté disponible», sin petición.
+  - Orden de la más reciente a la más antigua por `fecha_generacion` (sin fecha, al final). El orden del backend solo vale dentro de cada página.
+  - Seis estados con etiqueta (`ACTIVA`, `PENDIENTE`, `EN_REVISION`, `RESUELTA`, `DESCARTADA`, `ATENDIDA`; A-089); uno desconocido muestra «Estado no reconocido». `ATENDIDA` sin fecha de resolución: «No registrada».
+  - Paginación de 20 con `TrackingPagination`, solo si `total > limit`. Un 204 con `offset > 0` vuelve una vez a la página 1.
+  - Respuesta mal formada (`modo_consulta` distinto de `SOLO_LECTURA`, `items` no arreglo, elemento sin campos obligatorios): sin registros.
+  - 204: «Sin alertas registradas» · «El participante no cuenta con alertas registradas.»
+- **Fuera de alcance:** motivo de consulta (A-074), pantalla de solicitud de permiso, marcar alertas como atendidas desde la ficha (RF-147 vive en la bandeja), RF-130, RF-131 y ubicación temporal.
+- **Pendiente:** prueba manual contra el backend real.
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
 
 ## 7. Gestión de aclaraciones
 
-- **C-ACL-1.** Toda ambigüedad, contradicción o dato faltante DEBE registrarse en `docs/specs/ACLARACIONES.md` con: ID (`A-NNN`), RF afectado, pregunta, responsable de responder, estado (Abierta / Resuelta) y fecha.
+- **C-ACL-1.** Una ambigüedad se resuelve primero en la conversación con quien puede contestarla. Si queda abierta o condiciona la integración, se registra **en esta sección**, no en un `ACLARACIONES.md` aparte, con: ID (`A-NNN`, continuando la numeración histórica), RF afectado, pregunta, responsable, estado (Abierta / Resuelta) y fecha. Si afecta al RF, se propone el ajuste sobre el Excel.
 - **C-ACL-2.** Mientras una aclaración esté abierta, el código afectado NO DEBE inventar la respuesta; PUEDE implementarse la parte no afectada.
-- **C-ACL-3.** Al resolverse, la respuesta se refleja primero en el Excel o en el contrato, y después en la ficha y el código.
+- **C-ACL-3.** Al resolverse, la respuesta se refleja primero en el Excel o en el contrato, y después en el código; la fila se marca Resuelta.
+
+| ID | RF | Aclaración | Responsable | Estado | Fecha |
+|---|---|---|---|---|---|
+| A-081 | RF-22B | El frontend envía cada día elegido como medianoche de Bogotá y el backend compara instantes. Si `fecha_inicio_usuario` trae hora (se asigna con `now()`), el primer día permitido en el formulario es el siguiente. ¿Se acepta así, o el backend debe comparar por día calendario de Bogotá? | Samuel (backend y frontend) | Abierta | 2026-11-30 |
+| A-082 | RF-22B | Las pausas registradas antes de este cambio se guardaron a medianoche UTC (el frontend enviaba `YYYY-MM-DD`). Una pausa nueva que termine el día en que empieza una antigua puede rechazarse como `PAUSA_SOLAPADA` por 5 horas. ¿Se migran esas pausas a medianoche de Bogotá? | Samuel | Abierta | 2026-11-30 |
+| A-083 | RF-17 | El Excel describe RF-17 como la asignación automática del cronograma base. Con la HU «cronograma por cohorte», el base solo aplica a quien no tiene cohorte, y el miembro `ACTIVO` sigue el cronograma de su cohorte. ¿Se propone el ajuste de RF-17 (y de RF-124 y RF-125) sobre el Excel? | Samuel | Abierta | 2026-12-05 |
+| A-084 | RF-22, RF-23 | La tarea de integración da por hecho que la cohorte ya aparece en el progreso de participantes y en la información temporal «por la HU anterior». En `develop` ninguna de esas respuestas trae la cohorte y la interfaz no la muestra; solo muestran `nombre_cronograma`, que ahora es el de la cohorte. ¿Hay una rama de esa HU pendiente de integrar, o se agrega la cohorte a esas respuestas? | Samuel | Abierta | 2026-12-05 |
+| A-085 | RF-124 | El orden del recorrido pedía crear la cohorte antes de activar el cronograma, pero RF-124 exige un cronograma activo para crear la cohorte (`CRONOGRAMA_NO_ACTIVO`). En el recorrido se activó primero el cronograma. ¿Se mantiene la regla? | Samuel | Abierta | 2026-12-05 |
+| A-086 | RF-24 | Según R5 de RF-24, un contenido que no está programado en el cronograma del estudiante no bloquea el nodo. En el recorrido, un estudiante en el cronograma base pudo ver el nodo ligado a un contenido del piloto. Con cronogramas por cohorte, ¿los árboles deben ligarse solo a contenidos del cronograma de la cohorte, o R5 debe bloquear? | Samuel | Abierta | 2026-12-05 |
+| A-087 | RF-09 a RF-20 | Con la fecha de fin inclusiva, un cronograma activo creado antes del cambio con más de un día libre entre unidades sigue funcionando: la regla solo actúa al activar, editar o borrar. ¿Se revisan los cronogramas activos con huecos y se corrigen a mano? | Samuel | Abierta | 2026-12-05 |
+| A-088 | RF-128, RF-129 (HU-13) | Con 403 `SIN_PERMISO_INDIVIDUAL` la ficha indica «Para consultarla, solicita el permiso de acceso individual a la coordinación de psicología.», pero no existe una pantalla ni un flujo de solicitud (HU-13). ¿Cómo se solicita el permiso y a dónde debe llevar el enlace? **Decisión provisional del frontend (2026-11-30), mientras no haya respuesta:** texto sin enlace. Se retira cuando exista el flujo. No bloquea. | Samuel (@SamuelPR21) | Abierta | 2026-11-30 |
+| A-089 | RF-129 | RF-129 enumera cuatro estados de resolución (`ACTIVA`, `EN_REVISION`, `RESUELTA`, `DESCARTADA`), pero el backend devuelve seis: agrega `PENDIENTE` y `ATENDIDA` (este último viene de la gestión de la bandeja, RF-147). ¿Se aceptan esos dos estados o el RF debe actualizarse? **Decisión provisional del frontend (2026-11-30), mientras no haya respuesta:** se muestran los seis con etiqueta y uno desconocido como «Estado no reconocido». No bloquea. | Samuel (@SamuelPR21) | Abierta | 2026-11-30 |
 
 ---
 
@@ -872,16 +952,16 @@ Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y 
 Los RF se actualizan paulatinamente, por lo que este contrato **asume cambio continuo**.
 
 1. **Detección.** Quien note una versión nueva de un RF (columna «Versión» del Excel) abre una tarea «Sincronizar RF-XX vX.Y → vX.Z».
-2. **Análisis de impacto.** Se compara el RF anterior y el nuevo, se localiza el RF en la matriz (sección 6) y se listan fichas, contratos, pruebas y código afectados.
-3. **Actualización en orden.** Ficha → contrato (si cambian datos) → pruebas → código. **Nunca** al revés.
-4. **Registro.** La ficha anota la nueva versión y un breve historial de cambios; si el cambio es técnico y afecta a otras features, se escribe un ADR.
-5. **Compatibilidad.** Si el backend cambia el JSON, el frontend se adapta y la ficha del RF anota el cambio en su historial.
+2. **Análisis de impacto.** Se compara el RF anterior y el nuevo, se localiza el RF en la matriz (sección 6) y se listan contratos, pruebas y código afectados.
+3. **Actualización en orden.** Acuerdo → contrato (si cambian datos) → pruebas → código. **Nunca** al revés.
+4. **Registro.** El PR anota la nueva versión y se actualiza la fila de la matriz; si el cambio es técnico y afecta a otras features, se registra en el historial de este documento.
+5. **Compatibilidad.** Si el backend cambia el JSON, el frontend se adapta y el PR anota el cambio.
 
 Reglas:
 
-- **C-CAM-1.** Un PR de código que implementa una versión de RF distinta de la de la ficha NO DEBE aprobarse.
+- **C-CAM-1.** Un PR de código que implementa una versión de RF distinta de la vigente en el Excel NO DEBE aprobarse.
 - **C-CAM-2.** Antes de cada entrega o corte de sprint se DEBERÍA revisar el Excel para detectar RF modificados.
-- **C-CAM-3.** Las versiones en el Excel tienen formatos inconsistentes (algunas celdas se leen como fecha, p. ej. «2026-01-01»); en las fichas se normaliza a `X.Y.Z` y se registra la discrepancia como aclaración.
+- **C-CAM-3.** Las versiones en el Excel tienen formatos inconsistentes (algunas celdas se leen como fecha, p. ej. «2026-01-01»); en el PR y en la matriz se normaliza a `X.Y.Z` y se registra la discrepancia como aclaración.
 
 ---
 
@@ -889,22 +969,22 @@ Reglas:
 
 Un RF del frontend se considera **Cubierto** cuando se cumple **todo** lo siguiente:
 
-- [ ] Existe la ficha en `docs/specs/<modulo>/RF-XX.md` con la versión del RF vigente.
-- [ ] Cada criterio de aceptación tiene al menos una prueba, o una verificación manual documentada en la ficha.
+- [ ] El PR nombra el RF con su versión vigente y resume el acuerdo (criterios, estados, fuera de alcance).
+- [ ] Cada criterio de aceptación tiene al menos una prueba, o una verificación manual documentada en el PR.
 - [ ] Los estados de interfaz (carga, vacío, error, éxito y, si aplica, sin conexión) están implementados.
 - [ ] Los errores se manejan por `codigo` y el `message` del backend se muestra tal cual.
 - [ ] Cumple el Design System: solo tokens, sin colores hardcodeados, sin emoji, solo `lucide-react`, contraste AA 4.5:1, el estado nunca se comunica solo con color, inputs con error muestran mensaje de texto.
 - [ ] Mobile-first a 360 px, una columna.
 - [ ] `npx eslint src/features/<feature>` sin errores y `npm run test` en verde.
 - [ ] No hay `console.log` de credenciales, datos de consumo ni respuestas del estudiante.
-- [ ] La matriz de trazabilidad está actualizada en el mismo PR.
+- [ ] La fila del RF en la matriz (sección 6) está actualizada en el mismo PR.
 - [ ] El PR referencia el RF y su versión.
 
 Plantilla de descripción de PR:
 
 ```markdown
 ## Especificación
-- RF: RF-XX (vX.Y.Z) · Ficha: docs/specs/<modulo>/RF-XX.md
+- RF: RF-XX (vX.Y.Z) · Acuerdo: resumen o enlace a la tarea (sin ficha salvo pedido explícito)
 - Criterios cubiertos: CA-XX-1, CA-XX-2
 - Criterios NO cubiertos y motivo: …
 - Aclaraciones abiertas: A-NNN
@@ -944,9 +1024,9 @@ Estas reglas ya existen en `CLAUDE.md` y se elevan aquí a cláusulas verificabl
 | Rol | Responsabilidad en SDD |
 |---|---|
 | Responsable de especificación (analista/psicología) | Mantener el Excel; comunicar los cambios de versión de RF. |
-| Frontend | Fichas, contratos propuestos, pruebas, código y matriz. |
+| Frontend | Contratos propuestos, pruebas, código y matriz de la sección 6. |
 | Backend | Mantener estable el JSON que expone y avisar de cualquier cambio de rutas, campos o códigos de error. |
-| Revisor de PR | Verificar el DoD (sección 9) y que el PR no se aparte de la ficha. |
+| Revisor de PR | Verificar el DoD (sección 9) y que el PR no se aparte del RF ni del acuerdo. |
 
 ---
 
@@ -954,7 +1034,7 @@ Estas reglas ya existen en `CLAUDE.md` y se elevan aquí a cláusulas verificabl
 
 Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 
-1. **Ahora:** aprobar este contrato y crear `docs/specs/` con `TRAZABILIDAD.md`, `ACLARACIONES.md` y la plantilla de ficha.
+1. **Ahora:** aprobar este contrato. La matriz (sección 6) y las aclaraciones (sección 7) viven aquí; no se crea `docs/specs/` (C-DOC-3).
 2. **Código nuevo:** toda tarea nueva sigue el flujo de la sección 5 desde el primer día.
 3. **Código existente:** se documenta bajo demanda, en orden de riesgo: primero las partes con requisitos legales o de salud (RF-05 consentimiento, RF-01/02 credenciales), luego lo que se vaya a modificar.
 4. **Revisión:** reevaluar este contrato al cierre de cada módulo y registrar los ajustes como nueva versión.
@@ -965,8 +1045,8 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 
 - Metodología: Spec-Driven Development (especificación formal como artefacto primario que precede y guía la implementación).
 - `CLAUDE.md` · arquitectura, convenciones y reglas de dominio.
-- `docs/specs/M03/RF-24.md` · ejemplo de ficha de RF.
-- `docs/decisiones/` · ADR vigentes.
+- `Brisa-Backend/docs/SDD.md` · filosofía de documentación compartida (no proliferar `.md`).
+- Historial de git: fichas de M03 y ADR históricos (C-DOC-5).
 - `docs/prototipos/` · prototipos y Design System.
 
 ## Historial de este documento
@@ -987,3 +1067,7 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.12 | 2026-11-26 | RF-145: exportación CSV individual desde la ficha de seguimiento, con confirmación previa, validación completa del CSV y descarga del archivo original; deshabilitada sin seudónimo A7 de una fuente real y en modo de demostración. |
 | v0.13 | 2026-11-26 | RF-142 y RF-128: listado de seguimiento y ficha individual integrados con los endpoints reales; ruta de la ficha por código del participante, comprobación de pertenencia activa a la cohorte antes de pedir el perfil, demostración con las formas del contrato real, y RF-38 y RF-145 habilitados con el código confirmado por la API. |
 | v0.14 | 2026-11-26 | Cierre de RF-142: debounce de 300 ms, filtros, orden y página en la URL (canónica, con atrás y adelante), tabla accesible con columnas ordenables en pantallas anchas, prueba de contrato de la proyección y medición de rendimiento del frontend con 500 participantes y transporte simulado; se conserva la ruta contextual de la ficha. |
+| v0.15 | 2026-11-30 | Se adopta la filosofía de documentación del SDD del backend (sección 1.2): el contrato vive en el RF, el JSON del backend, el chat y el PR; no se crean fichas, `ACLARACIONES.md`, `TRAZABILIDAD.md` ni ADR nuevos sin pedido explícito. La matriz y las aclaraciones pasan a este documento. Fila y nota de RF-22B, y aclaraciones A-081 y A-082. |
+| v0.16 | 2026-11-30 | RF-123: actor visible en la bitácora. Fila en la matriz y «Nota RF-123, actor visible». |
+| v0.17 | 2026-12-01 | RF-123: etiquetas de las acciones generales `REGISTRO`, `MODIFICACION` y `ELIMINACION` registradas por el backend para cualquier módulo. |
+| v0.18 | 2026-12-05 | RF-128 y RF-129: pestañas «Seguimiento» y «Alertas» en la ficha, historial de alertas integrado con el endpoint real y errores con el `mensaje` del backend. Fila de RF-129, «Nota RF-128 y RF-129, pestañas» y aclaraciones A-088 y A-089 (antes A-081 y A-082 en `ACLARACIONES.md`, renumeradas porque esos números ya estaban en uso). |

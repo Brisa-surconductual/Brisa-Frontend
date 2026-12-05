@@ -75,10 +75,56 @@ describe('Formulario de cohorte', () => {
     expect(html).toMatch(/<button type="submit"[^>]*disabled=""/);
   });
 
-  it('avisa cuando el cronograma actual ya no está activo', () => {
-    expect(render({ replacedSchedule: 'Cronograma antiguo' })).toContain(
-      'El cronograma asociado, «Cronograma antiguo», ya no está activo.',
-    );
+  it('avisa cuando el cronograma actual ya no se puede usar, con el motivo', () => {
+    expect(
+      render({ replacedSchedule: { name: 'Cronograma antiguo', reason: 'Ya no está activo.' } }),
+    ).toContain('El cronograma asociado, «Cronograma antiguo», ya no se puede usar: Ya no está activo.');
+  });
+
+  it('CA-F3-1: lista como texto los cronogramas no disponibles y no los ofrece', () => {
+    const html = render({
+      unavailableSchedules: [
+        { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
+        { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+      ],
+    });
+
+    expect(html).toContain('Cronogramas no disponibles');
+    expect(html).toMatch(/Base Brisa<\/span> · Es el cronograma base de los estudiantes sin cohorte\./);
+    expect(html).toMatch(/Ocupado<\/span> · Pertenece a la cohorte «Cohorte 2027-I»\./);
+    expect(html).not.toContain('<option value="s-base"');
+    expect(html).not.toContain('<option value="s-ocupado"');
+  });
+
+  it('si todos los activos están ocupados lo explica y no permite enviar', () => {
+    const html = render({
+      hasActiveSchedules: false,
+      scheduleOptions: [],
+      unavailableSchedules: [{ id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «X».' }],
+    });
+
+    expect(html).toMatch(/role="alert"[\s\S]*No hay cronogramas disponibles/);
+    expect(html).toMatch(/<button type="submit"[^>]*disabled=""/);
+  });
+
+  it('muestra la duración de la plantilla junto a las fechas', () => {
+    const html = render({
+      scheduleDuration: { scheduleName: 'Cuatro semanas', days: 28, expectedEndDate: '2026-03-02', matches: true },
+    });
+
+    expect(html).toMatch(/role="status"[\s\S]*El cronograma «Cuatro semanas» dura 28 días, de la primera a la\s+última unidad\./);
+    expect(html).toContain('Con esta fecha de inicio, el programa termina el');
+    expect(html.indexOf('cohort-end-date')).toBeLessThan(html.indexOf('Cuatro semanas'));
+    expect(html.indexOf('Cuatro semanas')).toBeLessThan(html.indexOf('cohort-schedule-title'));
+  });
+
+  it('avisa antes de enviar si el periodo no coincide con la plantilla', () => {
+    const html = render({
+      scheduleDuration: { scheduleName: 'Cuatro semanas', days: 28, expectedEndDate: '2026-03-02', matches: false },
+    });
+
+    expect(html).toContain('Las fechas no coinciden con el cronograma');
+    expect(html).toMatch(/debe\s+terminar el 2 de mar de 2026\./);
   });
 
   it('un único h2 con subsecciones h3, sin h1 propio', () => {

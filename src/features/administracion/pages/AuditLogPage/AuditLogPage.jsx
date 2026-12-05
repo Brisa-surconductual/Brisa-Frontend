@@ -50,7 +50,7 @@ export function AuditLogPage() {
         <ShieldCheck size={16} strokeWidth={1.8} className="mt-[2px] shrink-0" aria-hidden="true" />
         Registros de solo lectura: no pueden crearse, modificarse ni eliminarse
         desde esta pantalla. Solo se muestran la fecha y hora, la acción, el
-        recurso afectado y el estado.
+        recurso afectado, quién la realizó y el estado.
       </p>
 
       {isDemo && (

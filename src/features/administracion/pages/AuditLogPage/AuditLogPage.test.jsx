@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { AuditEntryCard } from '../../components/AuditEntryCard/index.js';
+import { ACTION_PRESENTATION } from '../../components/AuditEntryCard/auditActionPresentation.js';
 import { AuditStatusBadge } from '../../components/AuditStatusBadge/index.js';
 import { DEMO_AUDIT_RECORDS } from '../../data/auditDemoData.js';
 import { toAuditEntries } from '../../services/auditEntry.js';
+import { AUDIT_ACTION } from '../../types/auditAction.js';
 import { AuditLogPage } from './AuditLogPage.jsx';
 
 const state = vi.hoisted(() => ({ value: null }));
@@ -52,6 +54,7 @@ describe('Pantalla de auditoría (RF-123)', () => {
     expect(html).not.toContain('<main');
     expect(textOf(html)).toContain('Consulta los registros de accesos y acciones realizadas en el módulo administrativo.');
     expect(textOf(html)).toContain('Registros de solo lectura: no pueden crearse, modificarse ni eliminarse');
+    expect(textOf(html).replace(/\s+/g, ' ')).toContain('el recurso afectado, quién la realizó y el estado.');
   });
 
   it('muestra el aviso de demostración solicitado', () => {
@@ -64,18 +67,18 @@ describe('Pantalla de auditoría (RF-123)', () => {
     const html = withDemoList();
     const order = [...html.matchAll(/<time dateTime="([^"]+)"/g)].map(([, value]) => value);
 
-    expect(html.match(/<article/g)).toHaveLength(8);
+    expect(html.match(/<article/g)).toHaveLength(11);
     expect(html).toMatch(/<ol/);
     expect(order).toEqual(DEMO_AUDIT_RECORDS.map(({ timestamp }) => timestamp).filter((value) => /Z|[+-]\d{2}:\d{2}$/.test(value)));
-    expect(textOf(html)).toContain('8 registros · hora de Colombia');
+    expect(textOf(html)).toContain('11 registros · hora de Colombia');
   });
 
-  it('nunca muestra IP, usuario, sesión, recurso interno, datos personales, clínicos ni técnicos', () => {
+  it('nunca muestra IP, usuario interno, sesión, recurso interno, correo de estudiantes ni datos personales o técnicos', () => {
     const html = withDemoList();
 
     for (const value of [
       '192.0.2', '198.51.100', '203.0.113', 'demo-usuario', 'demo-sesion', 'demo-recurso',
-      'demo-auditoria', '@example.com', 'Nombre Ficticio', '0000000000', 'consumo', 'clínico',
+      'demo-auditoria', 'participante.ficticio@', 'admin.ficticio@', 'estudiante.ficticio@', 'Nombre Ficticio', '0000000000', 'consumo', 'clínico',
       'formato', 'Navegador ficticio',
     ]) {
       expect(html).not.toContain(value);
@@ -156,11 +159,25 @@ describe('Registro de auditoría', () => {
     ['EXPORTACION_DATOS', 'Exportación de datos'],
     ['CONFIGURACION_UMBRALES', 'Configuración de umbrales'],
     ['INTENTO_ESCRITURA_BLOQUEADO', 'Intento de escritura bloqueado'],
+    ['REGISTRO', 'Registro'],
+    ['MODIFICACION', 'Modificación'],
+    ['ELIMINACION', 'Eliminación'],
+    ['CONSULTA_AGREGADA', 'Consulta de vista agregada'],
+    ['GESTION_COHORTE', 'Gestión de cohorte'],
+    ['GESTION_PERMISO_INDIVIDUAL', 'Gestión de permiso individual'],
+    ['INTENTO_ACCESO_NO_AUTORIZADO', 'Intento de acceso no autorizado'],
   ])('%s se presenta como «%s»', (action, label) => {
     const html = card({ id: 'x', action, resource: 'R', timestamp: '2026-03-09T14:32:05Z', status: 'EXITOSA' });
 
     expect(html).toMatch(new RegExp(`<h3[^>]*>.*${label}</h3>`));
     expect(html).not.toContain(action);
+  });
+
+  it('toda acción del catálogo tiene etiqueta e ícono: ninguna sale como no clasificada', () => {
+    for (const action of Object.values(AUDIT_ACTION)) {
+      expect(ACTION_PRESENTATION[action]?.label).toEqual(expect.any(String));
+      expect(textOf(card({ id: 'x', action, resource: 'R', timestamp: '', status: 'EXITOSA' }))).not.toContain('Acción no clasificada');
+    }
   });
 
   it('una acción desconocida se muestra como no clasificada, con su valor tal cual', () => {
@@ -200,6 +217,35 @@ describe('Registro de auditoría', () => {
     ));
 
     expect(html).not.toMatch(/192\.0\.2\.1|p@example\.com|id-interno/);
+  });
+});
+
+describe('Quién realizó la acción (RF-123, actor visible)', () => {
+  const entry = { id: 'x', action: 'ACCESO_MODULO', resource: 'R', timestamp: '', status: 'EXITOSA' };
+  const cardWith = (actor) =>
+    clean(renderToStaticMarkup(<AuditEntryCard entry={toAuditEntries([{ ...entry, actor }])[0]} />));
+
+  it.each([
+    [{ role: 'ADMINISTRATIVO', email: 'a@example.com' }, 'Realizado por: a@example.com · Administrativo'],
+    [{ role: 'COORDINADOR_PSI', email: 'c@example.com' }, 'Realizado por: c@example.com · Coordinación de psicología'],
+    [{ role: 'ESTUDIANTE', participantCode: 'P-1A2B3C4D' }, 'Realizado por: P-1A2B3C4D · Participante'],
+    [{ role: 'ESTUDIANTE' }, 'Realizado por: Participante sin seudónimo'],
+    [null, 'Realizado por: Sin identidad: intento sin sesión válida'],
+    [{ role: 'ADMINISTRATIVO' }, 'Realizado por: Correo no disponible · Administrativo'],
+    [{ role: 'ROL_NUEVO' }, 'Realizado por: Rol no reconocidoROL_NUEVO'],
+  ])('%j se presenta como «%s»', (actor, text) => {
+    expect(textOf(cardWith(actor))).toContain(text);
+  });
+
+  it('nunca muestra el correo de un estudiante', () => {
+    expect(cardWith({ role: 'ESTUDIANTE', participantCode: 'P-1', email: 'e@example.com' })).not.toContain('e@example.com');
+  });
+
+  it('el seudónimo se ajusta al ancho y el ícono es decorativo', () => {
+    const html = cardWith({ role: 'ESTUDIANTE', participantCode: 'P-1' });
+
+    expect(html).toMatch(/\[overflow-wrap:anywhere\][^"]*font-\[family-name:var\(--font-mono\)\]">P-1</);
+    expect(html).toMatch(/aria-hidden="true"[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg><span class="min-w-0"><span class="sr-only">Realizado por/);
   });
 });
 

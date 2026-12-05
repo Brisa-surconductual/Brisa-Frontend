@@ -42,6 +42,12 @@ import { asociarContenidoUnidadTemporal } from '@/features/cronograma/api/conten
 import { actualizarDisponibilidadContenido } from '@/features/cronograma/api/contenidoUnidadTemporal/actualizarDisponibilidadContenido.jsx';
 import { eliminarAsociacionContenidoUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/eliminarAsociacionContenidoUnidadTemporal.jsx';
 import { associationErrorMessage } from '../../utils/associationErrorMessage.js';
+import {
+  CATALOG_CONTRACT_WARNING,
+  catalogAvailabilityHint,
+  classifyCatalogForSchedule,
+  mapCatalogContentForSchedule,
+} from '../../utils/catalogForSchedule.js';
 
 const PAGE_CLASS =
   'mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-6)] px-[var(--space-4)] py-[var(--space-6)] md:px-[var(--space-7)] md:py-[var(--space-8)]';
@@ -160,14 +166,9 @@ export function AssociateContentPage() {
           : (unitsResponse?.data ?? []);
 
         setContentCatalog(
-          catalogData.map((content) => ({
-            id: content.idContenido,
-            title: content.nombre,
-            type: content.tipoContenido,
-            associated: content.asociado,
-            associationId: content.idAsociasionUnidadTemporalContenido,
-            ready: content.listoParaProgramar === true,
-          })),
+          catalogData.map((content) =>
+            mapCatalogContentForSchedule(content, scheduleId),
+          ),
         );
         setScheduleEditable(scheduledResponse.estadoCronograma === 'INACTIVO');
 
@@ -211,14 +212,9 @@ export function AssociateContentPage() {
     ]);
 
     setContentCatalog(
-      catalogData.map((content) => ({
-        id: content.idContenido,
-        title: content.nombre,
-        type: content.tipoContenido,
-        associated: content.asociado,
-        associationId: content.idAsociasionUnidadTemporalContenido,
-        ready: content.listoParaProgramar === true,
-      })),
+      catalogData.map((content) =>
+        mapCatalogContentForSchedule(content, scheduleId),
+      ),
     );
 
     setScheduledContent(
@@ -371,15 +367,12 @@ export function AssociateContentPage() {
     scheduledContent.map((item) => item.contentId),
   );
 
-  // Solo los contenidos libres. Mostrar también las ya asociadas para
-  // provocar el HTTP 409 es otra tarea de HU-CR-02 / RF-10, y le bastará con
-  // cambiar este filtro.
-  const availableContent = contentCatalog.filter(
-    (item) => item.ready && !item.associated && !takenContentIds.has(item.id),
-  );
-  const incompleteContent = contentCatalog.filter(
-    (item) => !item.associated && !item.ready,
-  );
+  // Libres en ESTE cronograma: un contenido se programa una vez por cronograma.
+  const {
+    available: availableContent,
+    incomplete: incompleteContent,
+    unverifiable: unverifiableContent,
+  } = classifyCatalogForSchedule(contentCatalog, takenContentIds);
   function completeResources(item) {
     navigate(
       `/app/administrativo/cronograma/contenidos/${encodeURIComponent(item.id)}/recursos`,
@@ -406,13 +399,12 @@ export function AssociateContentPage() {
         PSYCHOEDUCATIONAL_CONTENT_TYPE_LABEL[selectedContent.type] ??
         selectedContent.type
       }`
-    : contentOptions.length === 0
-      ? contentCatalog.length === 0
-        ? 'Aún no hay contenidos registrados. Crea un contenido para poder asociarlo a esta unidad.'
-        : incompleteContent.length > 0
-          ? 'Hay contenidos pendientes de recursos. Complétalos antes de asociarlos.'
-          : 'Los contenidos del catálogo ya están vinculados a unidades temporales. Cada contenido solo puede pertenecer a una unidad. Crea un contenido nuevo para continuar.'
-      : '';
+    : catalogAvailabilityHint({
+        catalog: contentCatalog,
+        available: availableContent,
+        incomplete: incompleteContent,
+        unverifiable: unverifiableContent,
+      });
 
   function handleBack() {
     navigate('/app/administrativo/cronograma');
@@ -544,6 +536,12 @@ export function AssociateContentPage() {
           >
             {scheduleEditable && (
               <div className="flex min-w-0 flex-col gap-[var(--space-6)]">
+                {unverifiableContent.length > 0 && (
+                  <PanelNotice tone="warning" icon={AlertTriangle} role="status">
+                    {CATALOG_CONTRACT_WARNING}
+                  </PanelNotice>
+                )}
+
                 {incompleteContent.length > 0 && (
                   <section
                     className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-xl)] border border-[var(--warning-border)] bg-[var(--warning-bg)] p-[var(--space-4)]"

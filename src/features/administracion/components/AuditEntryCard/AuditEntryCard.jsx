@@ -1,32 +1,18 @@
-import {
-  CircleHelp,
-  Clock,
-  FileDown,
-  LogIn,
-  LockKeyhole,
-  SlidersHorizontal,
-  UserSearch,
-} from 'lucide-react';
+import { CircleHelp, Clock } from 'lucide-react';
 
-import { AUDIT_ACTION } from '../../types/auditAction.js';
 import { formatAuditTimestamp } from '../../utils/formatAuditTimestamp.js';
+import { AuditActor } from '../AuditActor/index.js';
 import { AuditStatusBadge } from '../AuditStatusBadge/index.js';
+
+import { ACTION_PRESENTATION } from './auditActionPresentation.js';
 
 /*
  * Registro de la bitácora (RF-123). Muestra EXCLUSIVAMENTE fecha y
- * hora, acción, recurso afectado y estado: recibe un registro ya
+ * hora, acción, recurso afectado, quién la realizó y estado: recibe un registro ya
  * reducido a los campos permitidos (services/auditEntry.js) y no lee
  * ningún otro. El identificador solo sirve de clave en la lista. Es de
  * solo lectura: no ofrece editar, eliminar ni exportar.
  */
-const ACTION_PRESENTATION = Object.freeze({
-  [AUDIT_ACTION.MODULE_ACCESS]: Object.freeze({ label: 'Acceso al módulo', Icon: LogIn }),
-  [AUDIT_ACTION.PARTICIPANT_QUERY]: Object.freeze({ label: 'Consulta de participante', Icon: UserSearch }),
-  [AUDIT_ACTION.DATA_EXPORT]: Object.freeze({ label: 'Exportación de datos', Icon: FileDown }),
-  [AUDIT_ACTION.THRESHOLD_CONFIGURATION]: Object.freeze({ label: 'Configuración de umbrales', Icon: SlidersHorizontal }),
-  [AUDIT_ACTION.BLOCKED_WRITE_ATTEMPT]: Object.freeze({ label: 'Intento de escritura bloqueado', Icon: LockKeyhole }),
-});
-
 const TIME_ZONE_LABEL = 'hora de Colombia';
 
 export function AuditEntryCard({ entry }) {
@@ -70,6 +56,8 @@ export function AuditEntryCard({ entry }) {
           <span className="sr-only">Recurso afectado: </span>
           {entry.resource.trim() || 'Recurso no especificado'}
         </p>
+
+        <AuditActor actor={entry.actor} />
       </div>
 
       <AuditStatusBadge status={entry.status} />
