@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Layers } from 'lucide-react';
+import { ArrowRight, CalendarDays, UsersRound } from 'lucide-react';
 
+import { getScheduleCohort } from '../../utils/scheduleCohort.js';
 import { ScheduleStatusBadge } from '../ScheduleStatusBadge/index.js';
 
 /*
@@ -28,11 +29,11 @@ export function ScheduleCard({ schedule, panelPath }) {
       <dl className="m-0 flex flex-col gap-[var(--space-2)] text-[length:var(--font-size-sm)]">
         <div className="flex items-center gap-[var(--space-2)]">
           <dt className="inline-flex items-center gap-[var(--space-2)] text-[var(--text-muted)]">
-            <Layers size={16} strokeWidth={1.8} aria-hidden="true" />
-            Tipo
+            <UsersRound size={16} strokeWidth={1.8} aria-hidden="true" />
+            Cohorte
           </dt>
-          <dd className="m-0 font-semibold text-[var(--text-secondary)]">
-            {schedule.esBase ? 'Cronograma base' : 'Cronograma estándar'}
+          <dd className="m-0 min-w-0 font-semibold [overflow-wrap:anywhere] text-[var(--text-secondary)]">
+            {getScheduleCohort(schedule).label}
           </dd>
         </div>
 

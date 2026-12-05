@@ -65,7 +65,7 @@ export function evaluateCohortTransition(cohort, transition, schedules = []) {
 
     if (!cohort.scheduleId) return reject(TRANSITION_REJECTION.NO_SCHEDULE);
 
-    if (validateCohortSchedule(cohort.scheduleId, schedules).scheduleId) {
+    if (validateCohortSchedule(cohort.scheduleId, schedules, cohort.id).scheduleId) {
       return reject(TRANSITION_REJECTION.SCHEDULE_NOT_ACTIVE);
     }
   }

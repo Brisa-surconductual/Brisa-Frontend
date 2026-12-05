@@ -50,6 +50,8 @@ export function CohortFormPage({ mode = COHORT_FORM_MODE.CREATE }) {
     scheduleOptions,
     hasActiveSchedules,
     replacedSchedule,
+    unavailableSchedules,
+    scheduleDuration,
     currentStatus,
     isLoading,
     loadError,
@@ -157,6 +159,8 @@ export function CohortFormPage({ mode = COHORT_FORM_MODE.CREATE }) {
           scheduleOptions={scheduleOptions}
           hasActiveSchedules={hasActiveSchedules}
           replacedSchedule={replacedSchedule}
+          unavailableSchedules={unavailableSchedules}
+          scheduleDuration={scheduleDuration}
           isSubmitting={isSubmitting}
           submitText={copy.submitText}
           loadingText={copy.loadingText}

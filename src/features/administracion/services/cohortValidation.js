@@ -47,23 +47,81 @@ export function validateCohortForm({
   return errors;
 }
 
-// Cronogramas que pueden asociarse a una cohorte (RF-124: activos).
+// Cronogramas activos del catálogo (RF-124).
 export function getActiveSchedules(schedules = []) {
   return schedules.filter(({ status }) => status === SCHEDULE_STATUS.ACTIVE);
 }
 
 /*
- * RF-124: toda cohorte debe asociarse a un cronograma psicoeducativo
- * activo. Recibe el catálogo como argumento: no consulta ninguna fuente.
+ * Un cronograma se asocia a una sola cohorte vigente y el base no se
+ * asigna a ninguna (HU cronograma por cohorte). `isBase` y `cohort`
+ * llegan del catálogo; si faltan, el cronograma se trata como libre y
+ * la validación del backend sigue mandando.
+ *
+ * Devuelve el motivo, como texto para mostrar, por el que el
+ * cronograma activo no se puede elegir para `cohortId`, o null si se
+ * puede. La propia cohorte no cuenta como dueña de su cronograma.
  */
-export function validateCohortSchedule(scheduleId = '', schedules = []) {
+export function getScheduleUnavailableReason(schedule, cohortId = null) {
+  if (schedule?.isBase) return 'Es el cronograma base de los estudiantes sin cohorte.';
+
+  const owner = schedule?.cohort;
+  if (owner && owner.id !== cohortId) {
+    return `Pertenece a la cohorte «${owner.name?.trim() || 'sin nombre'}».`;
+  }
+
+  return null;
+}
+
+/*
+ * Catálogo del selector: los cronogramas activos y libres se pueden
+ * elegir; los activos que no, se listan aparte con su motivo. Los
+ * inactivos no aparecen.
+ */
+export function partitionSchedules(schedules = [], cohortId = null) {
+  const selectable = [];
+  const unavailable = [];
+
+  for (const schedule of getActiveSchedules(schedules)) {
+    const reason = getScheduleUnavailableReason(schedule, cohortId);
+
+    if (reason) unavailable.push({ id: schedule.id, name: schedule.name, reason });
+    else selectable.push(schedule);
+  }
+
+  return { selectable, unavailable };
+}
+
+/*
+ * RF-124: toda cohorte debe asociarse a un cronograma psicoeducativo
+ * activo, libre y que no sea el base. Recibe el catálogo como
+ * argumento: no consulta ninguna fuente.
+ */
+export function validateCohortSchedule(scheduleId = '', schedules = [], cohortId = null) {
   if (!scheduleId) {
     return { scheduleId: 'Selecciona el cronograma asociado.' };
   }
 
-  const isActive = getActiveSchedules(schedules).some(({ id }) => id === scheduleId);
+  const schedule = getActiveSchedules(schedules).find(({ id }) => id === scheduleId);
 
-  return isActive
-    ? {}
-    : { scheduleId: 'La cohorte debe asociarse a un cronograma psicoeducativo activo.' };
+  if (!schedule) {
+    return { scheduleId: 'La cohorte debe asociarse a un cronograma psicoeducativo activo.' };
+  }
+
+  const name = schedule.name?.trim() || 'sin nombre';
+
+  if (schedule.isBase) {
+    return {
+      scheduleId: `El cronograma «${name}» es el cronograma base y no se puede asignar a una cohorte.`,
+    };
+  }
+
+  const owner = schedule.cohort;
+  if (owner && owner.id !== cohortId) {
+    return {
+      scheduleId: `El cronograma «${name}» ya pertenece a la cohorte «${owner.name?.trim() || 'sin nombre'}».`,
+    };
+  }
+
+  return {};
 }

@@ -55,12 +55,11 @@ describe('Listado de cronogramas', () => {
     expect(html).toContain('Activo');
   });
 
-  it('conserva las cinco acciones administrativas', () => {
+  it('conserva las acciones administrativas, sin asignar cronogramas a usuarios sueltos', () => {
     const html = render({ schedules: SCHEDULES });
 
     expect(html).toMatch(/<button[^>]*>[\s\S]*?Crear cronograma<\/button>/);
     for (const [label, href] of [
-      ['Asignar cronograma a usuario', '/app/administrativo/cronograma/assignar'],
       ['Progreso por usuario', '/app/administrativo/cronograma/progreso'],
       ['Pausas administrativas', '/app/administrativo/cronograma/pausas'],
       ['Gestionar contenidos', '/app/administrativo/cronograma/contenidos'],
@@ -68,6 +67,9 @@ describe('Listado de cronogramas', () => {
       expect(html).toContain(label);
       expect(html).toContain(`href="${href}"`);
     }
+    // CA-F4-1: el cronograma se asigna por cohorte, no a un usuario suelto.
+    expect(html).not.toMatch(/asignar cronograma/i);
+    expect(html).not.toContain('/cronograma/assignar');
   });
 
   it('carga: esqueletos sin tarjetas ni lista vacía', () => {

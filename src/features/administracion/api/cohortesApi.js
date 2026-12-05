@@ -33,6 +33,27 @@ function toCohort(row) {
   };
 }
 
+const dateOrNull = (value) => (typeof value === 'string' ? value : null);
+
+/*
+ * Cronograma del catálogo (HU cronograma por cohorte): si es el base, la
+ * cohorte vigente que ya lo tiene y el rango de su plantilla.
+ */
+function toSchedule({ idCronograma, nombreCronograma, estado, esBase, cohorte, inicioPlantilla, finPlantilla }) {
+  return {
+    id: idCronograma,
+    name: nombreCronograma,
+    status: estado,
+    isBase: esBase === true,
+    cohort:
+      typeof cohorte?.idCohorte === 'string'
+        ? { id: cohorte.idCohorte, name: cohorte.nombreCohorte ?? '' }
+        : null,
+    templateStart: dateOrNull(inicioPlantilla),
+    templateEnd: dateOrNull(finPlantilla),
+  };
+}
+
 function toPayload({ name, startDate, endDate, scheduleId }) {
   return {
     nombre_cohorte: name,
@@ -71,11 +92,7 @@ export async function getCohort(id) {
 export async function listSchedules() {
   const rows = await responseData(apiClient.get('/cronograma/obtener-cronogramas'));
   if (!Array.isArray(rows)) throw new Error('El catálogo de cronogramas no es válido.');
-  return rows.map(({ idCronograma, nombreCronograma, estado }) => ({
-    id: idCronograma,
-    name: nombreCronograma,
-    status: estado,
-  }));
+  return rows.map(toSchedule);
 }
 
 export async function listScheduleUnits(scheduleId) {
