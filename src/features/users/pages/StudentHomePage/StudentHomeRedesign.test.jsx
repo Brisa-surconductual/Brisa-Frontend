@@ -142,11 +142,12 @@ describe('Otras herramientas para ti (CP-12)', () => {
     expect(html).not.toContain('href="/app/estudiante/chat"');
   });
 
-  it('las herramientas sin pantalla siguen como «Disponible próximamente», sin enlaces ni botones', () => {
+  it('el Diario enlaza a su pantalla y el resto sigue como «Disponible próximamente», sin botones', () => {
     const html = renderGrid();
 
-    expect(html).not.toContain('<a ');
-    expect(html.match(/Disponible próximamente/g)).toHaveLength(3);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain('href="/app/estudiante/diario/nueva"');
+    expect(html.match(/Disponible próximamente/g)).toHaveLength(2);
     expect(html).not.toContain('<button');
   });
 

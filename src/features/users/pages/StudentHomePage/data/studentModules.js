@@ -25,6 +25,8 @@ export const STUDENT_MODULES = Object.freeze([
     name: 'Diario',
     description: 'Registro libre de situaciones',
     release: 'M02',
+    // RF-40: entrada al diario desde el inicio (A-088).
+    to: '/app/estudiante/diario/nueva',
   }),
 
   Object.freeze({

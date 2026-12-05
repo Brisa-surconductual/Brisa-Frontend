@@ -7,7 +7,7 @@ import { useStudentHomePage } from './hooks/useStudentHomePage.js';
 
 import { CurrentContentAccessCard } from '@/features/cronograma/components/CurrentContentAccessCard/index.js';
 
-// Texto real de la cuadrícula: hoy ninguna herramienta tiene pantalla.
+// Aviso general solo si ninguna herramienta tiene pantalla todavía.
 const TOOLS_UPCOMING = STUDENT_TOOL_MODULES.every(({ to }) => !to);
 
 /*

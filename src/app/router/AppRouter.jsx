@@ -210,7 +210,7 @@ export function AppRouter() {
                   element={<SosInterventionPage />}
                 />
 
-                {/* RF-40: nueva entrada del diario. Sin enlace de navegación aún (A-088). */}
+                {/* RF-40: nueva entrada del diario. Se entra desde la tarjeta «Diario» del inicio (A-088). */}
                 <Route
                   path="estudiante/diario/nueva"
                   element={<NewDiaryEntryPage />}
