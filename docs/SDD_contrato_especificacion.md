@@ -473,7 +473,8 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-45 | Control de extensión de la entrada | `diario` · `api/configuracion/`, `services/conteoPalabras.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-46 | Almacenamiento inmutable de entradas | `diario` · `api/entradas/` (solo crea; sin edición ni borrado), `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-103 | Registro del nivel de deseo de consumo en la entrada del diario | `diario` · `services/entradaDiario.js`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Implementado y probado con mocks; pendiente la prueba manual (ver notas) |
-| RF-41, RF-47 a RF-51 | Diario | `diario` | Pendiente (RF-49: el backend expone la evaluación y la respuesta de sugerencias; el frontend aún no tiene el recorrido) |
+| RF-47, RF-48 | Historial cronológico y aislamiento por usuario | `diario` · `api/historial/`, `services/historialDiario.js`, `utils/diaBogota.js`, `pages/DiaryHistoryPage/` (`/app/estudiante/diario`) | Parcial: implementado y probado con HTTP simulado; pendiente la prueba contra el backend real y, para leer sin consentimiento vigente (RF-52), el merge de `fix/m02-historial-sin-consentimiento-rf52` (ver nota) |
+| RF-41, RF-49 a RF-51 | Diario | `diario` | Pendiente (RF-49: el backend expone la evaluación y la respuesta de sugerencias; el frontend aún no tiene el recorrido) |
 | RF-52 | Protección de privacidad de las entradas | `diario` · `pages/NewDiaryEntryPage/components/EntryTextArea.jsx` | Parcial: advertencia permanente del editor (Restricciones). El resto del RF (acceso, cifrado, auditoría) es de otro alcance |
 | RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
@@ -943,6 +944,13 @@ Nota de cierre funcional M02 · registrar entrada (v0.19; rama `fix/m02-diario-c
 - **Pruebas añadidas:** advertencia de RF-52 (texto exacto, siempre visible, posición, accesibilidad, texto de ejemplo); página del diario; hook del formulario (doble envío, éxito, «No estoy seguro», validación, consentimiento al abrir y al guardar, otro 403, 401, sin conexión, `id_sugerencia`); enlace del consentimiento. Todas con mocks: ninguna escribe en la BD.
 - **Pendiente:** la prueba manual del responsable con el backend y la BD de desarrollo compartida (cada guardado crea una entrada inmutable), RF-49 y CA-8, y las aclaraciones de contrato A-083, A-084, A-085, A-086, A-089, A-090 y A-091 (no bloquean el frontend).
 
+Nota RF-47 y RF-48, historial del diario (v0.20; HU #409, rama `feat/m02-409-historial-diario-glass`).
+
+- **Contrato:** `GET /diario/entradas` con `offset`, `fecha_inicio`, `fecha_fin`, `codigo_estado` y `nivel_deseo_consumo`. El tamaño de página lo fija el backend y nunca se envía `id_usuario`: el aislamiento de RF-48 es del servidor.
+- **Día de Colombia:** las entradas se agrupan por día en UTC-5 (una de las 23:30 y otra de las 00:10 quedan en días distintos), y los filtros de fecha envían el día elegido, como pide la HU.
+- **Sin consentimiento vigente:** el historial se sigue mostrando. El catálogo de estados aún responde 403 en ese caso, así que solo se oculta el filtro por estado.
+- **Acceso (cambio):** la tarjeta «Diario» del Inicio lleva ahora al historial, desde donde se crea una entrada; el editor enlaza a «Mi diario». Reemplaza el destino de A-088 de M02.
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
@@ -1102,3 +1110,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.17 | 2026-12-01 | RF-123: etiquetas de las acciones generales `REGISTRO`, `MODIFICACION` y `ELIMINACION` registradas por el backend para cualquier módulo. |
 | v0.18 | 2026-12-05 | RF-128 y RF-129: pestañas «Seguimiento» y «Alertas» en la ficha, historial de alertas integrado con el endpoint real y errores con el `mensaje` del backend. Fila de RF-129, «Nota RF-128 y RF-129, pestañas» y aclaraciones A-088 y A-089 (antes A-081 y A-082 en `ACLARACIONES.md`, renumeradas porque esos números ya estaban en uso). |
 | v0.19 | 2026-12-06 | M02, registrar entrada: advertencia permanente de privacidad de RF-52 en el editor y texto de ejemplo neutro; recorrido de consentimiento y acceso desde Inicio verificados (A-087 y A-088 resueltas); CA-8 pendiente del recorrido de RF-49. |
+| v0.20 | 2026-12-07 | RF-47 y RF-48: historial del diario en `/app/estudiante/diario`, con filtros, días de Colombia y paginación; fila y nota en la sección 6, y la tarjeta «Diario» del Inicio abre el historial. |
