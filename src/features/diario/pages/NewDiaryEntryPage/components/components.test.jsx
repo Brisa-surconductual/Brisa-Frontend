@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
 import { ACCION_ERROR } from '../../../services/entradaDiario.js';
+import { TEXTO_DIARIO } from '../../../types/diario.js';
 import { CravingScale } from './CravingScale.jsx';
 import { EntryTextArea } from './EntryTextArea.jsx';
 import { ErrorNotice } from './ErrorNotice.jsx';
@@ -33,6 +34,55 @@ describe('EntryTextArea', () => {
 
   it('el error de campo se anuncia', () => {
     expect(textArea({ error: 'Vacío' })).toContain('role="alert"');
+  });
+});
+
+describe('EntryTextArea: advertencia de privacidad (RF-52)', () => {
+  const ADVERTENCIA =
+    'No escribas nombres, teléfonos ni datos que permitan identificarte';
+
+  it('muestra el texto exacto del RF, sin esperar a un error', () => {
+    const html = textArea();
+
+    expect(TEXTO_DIARIO.ADVERTENCIA_PRIVACIDAD).toBe(ADVERTENCIA);
+    expect(html).toContain(`<span class="text-pretty">${ADVERTENCIA}</span>`);
+  });
+
+  it('sigue visible con texto, en el límite, con error o con pegado rechazado', () => {
+    for (const props of [
+      { texto: 'hola', palabras: 1 },
+      { palabras: 100 },
+      { error: 'Vacío' },
+      { pegadoRechazado: true, palabras: 100 },
+    ]) {
+      expect(textArea(props).match(new RegExp(ADVERTENCIA, 'g'))).toHaveLength(1);
+    }
+  });
+
+  it('está junto al campo, antes del texto, y se anuncia al enfocarlo', () => {
+    const html = textArea({ error: 'Vacío' });
+
+    expect(html.indexOf(ADVERTENCIA)).toBeLessThan(html.indexOf('<textarea'));
+    expect(html).toMatch(/<p id="diario-texto-privacidad"[^>]*>/);
+    expect(html).toContain(
+      'aria-describedby="diario-texto-privacidad diario-texto-contador diario-texto-error"',
+    );
+  });
+
+  it('es un aviso permanente, no una alerta, con estilos del sistema y un ícono decorativo', () => {
+    const aviso = textArea().match(/<p id="diario-texto-privacidad"[\s\S]*?<\/p>/)[0];
+
+    expect(aviso).not.toMatch(/role="(alert|status)"/);
+    expect(aviso).toContain('bg-[var(--info-bg)]');
+    expect(aviso).toContain('text-[var(--info-text)]');
+    expect(aviso).toMatch(/<svg[^>]*aria-hidden="true"/);
+  });
+
+  it('el texto de ejemplo no promete acceso exclusivo', () => {
+    const placeholder = textArea().match(/placeholder="([^"]*)"/)[1];
+
+    expect(placeholder).not.toMatch(/solo para ti|nadie más|privado|exclusiv/i);
+    expect(placeholder.length).toBeGreaterThan(0);
   });
 });
 
@@ -78,11 +128,17 @@ describe('ErrorNotice', () => {
       </MemoryRouter>,
     );
 
-  it('403 de consentimiento: mensaje del backend y enlace', () => {
+  it('403 de consentimiento: mensaje del backend y enlace al consentimiento del usuario con sesión', () => {
     const html = aviso(ACCION_ERROR.CONSENTIMIENTO);
 
     expect(html).toContain('Debe aceptar');
     expect(html).toContain('href="/registro/consentimiento"');
+    expect(html).not.toContain('reconsentimiento');
+    expect(html).not.toContain('/registro/cuenta');
+  });
+
+  it('403 de consentimiento: no ofrece reintentar (no es un fallo transitorio)', () => {
+    expect(aviso(ACCION_ERROR.CONSENTIMIENTO)).not.toContain('Reintentar');
   });
 
   it('error sin mensaje (carga fallida, D20): texto genérico y reintento', () => {
