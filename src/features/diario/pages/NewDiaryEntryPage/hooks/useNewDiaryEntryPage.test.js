@@ -193,6 +193,49 @@ describe('useNewDiaryEntryPage: envío', () => {
   });
 });
 
+describe('useNewDiaryEntryPage: el catálogo cambió con el formulario abierto (RF-155)', () => {
+  const RECHAZO = Object.freeze({
+    status: 400,
+    codigo: CODIGO_DIARIO.ESTADO_INVALIDO,
+    mensaje: 'El estado emocional seleccionado no está disponible.',
+  });
+  const VIGENTES = [{ codigo: 'NEUTRO', etiqueta: 'Neutro' }];
+
+  it('estado retirado: carga los vigentes, quita la selección y conserva lo demás', async () => {
+    registrarEntrada.mockRejectedValue(RECHAZO);
+    obtenerEstadosEmocionales.mockResolvedValue(VIGENTES);
+
+    await render(VALIDA).enviar();
+
+    expect(ultimo(CARGA)).toEqual({ ...LISTO, estados: VIGENTES });
+    expect(react.setters[ESTADO]).toHaveBeenCalledWith(null);
+    expect(ultimo(ERROR_ENVIO)).toMatchObject({ error: { mensaje: RECHAZO.mensaje } });
+    [TEXTO, NIVEL, NO_SEGURO].forEach((campo) => expect(react.setters[campo]).not.toHaveBeenCalled());
+    expect(registrarEntrada).toHaveBeenCalledTimes(1);
+    expect(ultimo(ENVIANDO)).toBe(false);
+  });
+
+  it('si no se pueden recargar, muestra el rechazo y deja el formulario como estaba', async () => {
+    registrarEntrada.mockRejectedValue(RECHAZO);
+    obtenerEstadosEmocionales.mockRejectedValue({ status: 503, codigo: CODIGO_DIARIO.CATALOGO_NO_VIGENTE, mensaje: '' });
+
+    await render(VALIDA).enviar();
+
+    expect(ultimo(ERROR_ENVIO)).toMatchObject({ error: { mensaje: RECHAZO.mensaje } });
+    expect(react.setters[CARGA]).not.toHaveBeenCalled();
+    expect(react.setters[ESTADO]).not.toHaveBeenCalled();
+    expect(ultimo(ENVIANDO)).toBe(false);
+  });
+
+  it('otro rechazo no vuelve a pedir los estados', async () => {
+    registrarEntrada.mockRejectedValue({ ...RECHAZO, codigo: CODIGO_DIARIO.DESEO_INVALIDO });
+
+    await render(VALIDA).enviar();
+
+    expect(obtenerEstadosEmocionales).not.toHaveBeenCalled();
+  });
+});
+
 describe('useNewDiaryEntryPage: carga y sugerencia', () => {
   it('consentimiento no vigente al abrir: la pantalla queda en error con la acción de consentimiento', async () => {
     obtenerConfiguracion.mockRejectedValue(CONSENTIMIENTO);
