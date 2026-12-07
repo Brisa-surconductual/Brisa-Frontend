@@ -22,6 +22,9 @@ export const TEXTO_DIARIO = Object.freeze({
     'Indica tu nivel de deseo de consumo (puedes elegir "No estoy seguro") para guardar tu entrada',
   SIN_CONEXION:
     'No fue posible registrar la entrada del diario. Verifique su conexión e intente nuevamente.',
+  // RF-52 (Restricciones): advertencia permanente del editor.
+  ADVERTENCIA_PRIVACIDAD:
+    'No escribas nombres, teléfonos ni datos que permitan identificarte',
 });
 
 export const ESCALA_DESEO = Object.freeze([1, 2, 3, 4, 5]);
