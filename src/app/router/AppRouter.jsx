@@ -15,7 +15,10 @@ import {
   PersonalizedTreesScreen,
   SosInterventionPage,
 } from '@/features/chat/index.js';
-import { NewDiaryEntryPage } from '@/features/diario/index.js';
+import {
+  DiaryHistoryPage,
+  NewDiaryEntryPage,
+} from '@/features/diario/index.js';
 import {
   BaselinePage,
   ConsentPage,
@@ -210,7 +213,14 @@ export function AppRouter() {
                   element={<SosInterventionPage />}
                 />
 
-                {/* RF-40: nueva entrada del diario. Se entra desde la tarjeta «Diario» del inicio (A-088). */}
+                {/* RF-47: historial del diario; destino de la tarjeta «Diario» del inicio.
+                    Sin guarda de consentimiento: el titular siempre lee lo suyo (RF-52). */}
+                <Route
+                  path="estudiante/diario"
+                  element={<DiaryHistoryPage />}
+                />
+
+                {/* RF-40: nueva entrada del diario. Se entra desde el historial. */}
                 <Route
                   path="estudiante/diario/nueva"
                   element={<NewDiaryEntryPage />}
