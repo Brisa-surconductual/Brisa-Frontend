@@ -13,6 +13,7 @@ import {
   validarEntrada,
   vistaDeError,
 } from '../../../services/entradaDiario.js';
+import { CODIGO_DIARIO } from '../../../types/diario.js';
 import { crearEnvioUnico } from '../../../utils/envioUnico.js';
 
 const LOGIN_PATH = '/login';
@@ -95,6 +96,19 @@ export function useNewDiaryEntryPage() {
     if (marcado) setNivel(null);
   }
 
+  // RF-155: se publicó otra versión del catálogo con el formulario abierto.
+  // Si la recarga falla, queda el rechazo del envío, que ya se muestra.
+  async function recargarEstados() {
+    const estados = await obtenerEstadosEmocionales().catch(() => null);
+
+    if (!estados || !montado.current) return;
+
+    setCarga({ ...carga, estados });
+    if (!estados.some(({ codigo }) => codigo === codigoEstado)) {
+      setCodigoEstado(null);
+    }
+  }
+
   async function enviar(evento) {
     evento?.preventDefault();
 
@@ -140,7 +154,10 @@ export function useNewDiaryEntryPage() {
         if (vista.accion === ACCION_ERROR.LOGIN) {
           navigate(LOGIN_PATH, { replace: true });
         } else {
-          setErrorEnvio(vista);
+          if (error.codigo === CODIGO_DIARIO.ESTADO_INVALIDO) {
+            await recargarEstados();
+          }
+          if (montado.current) setErrorEnvio(vista);
         }
       } finally {
         if (montado.current) setEnviando(false);
