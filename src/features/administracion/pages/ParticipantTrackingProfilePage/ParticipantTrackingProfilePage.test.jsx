@@ -131,14 +131,19 @@ describe('Ficha individual (RF-128): presentación', () => {
     expect(textOf(render({ profile: { ...PROFILE, updatedAt: null } }))).toContain('Fecha de actualización no disponible');
   });
 
-  it('solo consulta: sin formularios ni campos; solo el botón de exportar y los enlaces de volver y sesiones', () => {
+  it('solo consulta: sin formularios ni campos; solo el botón de exportar y los enlaces de volver, sesiones y diario', () => {
     const html = render({});
 
     expect(html).not.toMatch(/<form|<input|<select|<textarea/);
     // RF-145: el único botón es la exportación CSV, que solo lee.
     const buttons = (html.match(/<button[\s\S]*?<\/button>/g) ?? []).filter((button) => !button.includes('role="tab"'));
     expect(buttons.map((button) => textOf(button).trim())).toEqual(['Exportar CSV del historial de seguimiento']);
-    expect(html.match(/<a /g)).toHaveLength(2);
+    // Volver, sesiones del chat (RF-38) y consulta del diario (RF-48, RF-52): solo lectura.
+    expect([...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)).toEqual([
+      expect.stringMatching(/\/seguimiento$/),
+      expect.stringMatching(/\/chat\/participantes\/P-[0-9A-F]{8}\/sesiones$/),
+      expect.stringMatching(/\/participantes\/P-[0-9A-F]{8}\/diario$/),
+    ]);
     expect(textOf(html)).not.toMatch(/Editar|Eliminar|Marcar como atendida|Resolver|Descartar\b|Atender/);
   });
 

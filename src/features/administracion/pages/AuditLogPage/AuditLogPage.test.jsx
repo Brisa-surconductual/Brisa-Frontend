@@ -166,6 +166,7 @@ describe('Registro de auditoría', () => {
     ['GESTION_COHORTE', 'Gestión de cohorte'],
     ['GESTION_PERMISO_INDIVIDUAL', 'Gestión de permiso individual'],
     ['INTENTO_ACCESO_NO_AUTORIZADO', 'Intento de acceso no autorizado'],
+    ['CONSULTA_DIARIO', 'Consulta de diario'],
   ])('%s se presenta como «%s»', (action, label) => {
     const html = card({ id: 'x', action, resource: 'R', timestamp: '2026-03-09T14:32:05Z', status: 'EXITOSA' });
 
@@ -178,6 +179,55 @@ describe('Registro de auditoría', () => {
       expect(ACTION_PRESENTATION[action]?.label).toEqual(expect.any(String));
       expect(textOf(card({ id: 'x', action, resource: 'R', timestamp: '', status: 'EXITOSA' }))).not.toContain('Acción no clasificada');
     }
+  });
+
+  it('CONSULTA_DIARIO (RF-48 y RF-52): etiqueta e ícono propios, con recurso, actor y estado intactos', () => {
+    const html = card({
+      id: 'x',
+      action: 'CONSULTA_DIARIO',
+      resource: 'DIARIO',
+      timestamp: '2026-12-08T15:00:00Z',
+      status: 'EXITOSA',
+      actor: { role: 'COORDINADOR_PSI', email: 'c@example.com' },
+    });
+    const text = textOf(html);
+
+    expect(html).toMatch(/<h3[^>]*><svg[^>]*lucide-book-open[^>]*>.*<\/svg>Consulta de diario<\/h3>/);
+    expect(text).not.toContain('Acción no clasificada');
+    expect(text).not.toContain('CONSULTA_DIARIO');
+    expect(text).toContain('Recurso afectado: DIARIO');
+    expect(text).toContain('Realizado por: c@example.com · Coordinación de psicología');
+    expect(text).toContain('Exitosa');
+  });
+
+  it('las acciones ya registradas conservan su etiqueta', () => {
+    const labels = Object.fromEntries(Object.entries(ACTION_PRESENTATION).map(([key, value]) => [key, value.label]));
+
+    expect(labels).toEqual({
+      ACCESO_MODULO: 'Acceso al módulo',
+      CONSULTA_PARTICIPANTE: 'Consulta de participante',
+      CONSULTA_AGREGADA: 'Consulta de vista agregada',
+      EXPORTACION_DATOS: 'Exportación de datos',
+      DESCARGA_REPORTE: 'Descarga de reporte',
+      CONFIGURACION_UMBRALES: 'Configuración de umbrales',
+      CONFIGURACION_NOTIFICACIONES: 'Configuración de notificaciones',
+      GESTION_MENSAJES_NOTIFICACION: 'Gestión de mensajes de notificación',
+      GESTION_CONTENIDO_NARRATIVO: 'Gestión de contenido narrativo',
+      VALIDACION_MAPEO_NARRATIVO: 'Validación del mapeo narrativo',
+      GESTION_COHORTE: 'Gestión de cohorte',
+      GESTION_PARTICIPANTE_COHORTE: 'Gestión de participantes de la cohorte',
+      GESTION_PAUSA: 'Gestión de pausa',
+      AUTORIZACION_TRANSICION: 'Autorización de transición de modalidad',
+      GESTION_PERMISO_INDIVIDUAL: 'Gestión de permiso individual',
+      GESTION_ALERTA: 'Gestión de alerta',
+      INTENTO_ACCESO_NO_AUTORIZADO: 'Intento de acceso no autorizado',
+      INTENTO_ESCRITURA_BLOQUEADO: 'Intento de escritura bloqueado',
+      INTENTO_EXTRACCION_RESTRINGIDA: 'Intento de extracción restringida',
+      REGISTRO: 'Registro',
+      MODIFICACION: 'Modificación',
+      ELIMINACION: 'Eliminación',
+      CONSULTA_DIARIO: 'Consulta de diario',
+    });
   });
 
   it('una acción desconocida se muestra como no clasificada, con su valor tal cual', () => {
