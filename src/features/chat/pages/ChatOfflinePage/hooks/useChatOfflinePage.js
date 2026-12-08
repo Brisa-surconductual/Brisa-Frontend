@@ -29,6 +29,7 @@ import {
   ESTADO_OFFLINE,
   estadoInicialOffline,
   offlineReducer,
+  selectEspera,
   selectItems,
   selectNodoFormulario,
 } from '../utils/offlineState.js';
@@ -214,6 +215,7 @@ export function useChatOfflinePage() {
     items,
     hayHilo: items.length > 0,
     nodoFormulario: selectNodoFormulario(state),
+    espera: selectEspera(state),
     claveFormulario: `nodo-${state.paso}`,
     errorRespuesta: state.errorRespuesta,
     bloqueo: state.bloqueo,

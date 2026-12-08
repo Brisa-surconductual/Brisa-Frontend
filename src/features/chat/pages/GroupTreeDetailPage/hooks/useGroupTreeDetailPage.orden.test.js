@@ -23,7 +23,10 @@ vi.mock('react', async (importOriginal) => ({
   useReducer: () => [mocks.state, mocks.dispatch],
   useEffect: () => {},
 }));
-vi.mock('react-router-dom', () => ({ useParams: () => ({ flowId: 'f-1' }) }));
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => vi.fn(),
+  useParams: () => ({ flowId: 'f-1' }),
+}));
 vi.mock('../../../hooks/useAutoDismiss.js', () => ({
   useAutoDismiss: () => {},
 }));

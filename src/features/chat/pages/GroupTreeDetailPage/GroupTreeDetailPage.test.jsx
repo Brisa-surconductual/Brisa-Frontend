@@ -282,10 +282,25 @@ describe('GroupTreeDetailPage (RF-25, vista del árbol)', () => {
     expect(html).toContain('2026');
   });
 
-  it('el formulario muestra dónde está programado el contenido elegido', () => {
+  const UNIDAD = {
+    id: 'u-1',
+    nombre: 'Semana 1',
+    orden: 1,
+    fechaInicio: '2026-12-08',
+    fechaFin: '2026-12-15',
+    nombreCronograma: 'Cronograma base',
+  };
+  const conUnidad = {
+    ...arbol,
+    flujo: { ...arbol.flujo, idUnidadTemporal: 'u-1' },
+    nodos: arbol.nodos.map((n, i) => ({ ...n, diaUnidad: i + 1 })),
+  };
+
+  it('el calendario del nodo solo permite los días de la unidad', () => {
     const html = render({
       status: 'ready',
-      arbol,
+      arbol: conUnidad,
+      unidad: UNIDAD,
       canEdit: true,
       contenidos: CONTENIDOS,
       editor: {
@@ -296,6 +311,7 @@ describe('GroupTreeDetailPage (RF-25, vista del árbol)', () => {
           texto: '',
           esNodoInicial: false,
           orden: '',
+          diaUnidad: '2',
           idContenido: 'c-1',
         },
         errors: {},
@@ -303,10 +319,32 @@ describe('GroupTreeDetailPage (RF-25, vista del árbol)', () => {
         saveError: '',
       },
     });
+    const [campo] = html.match(/<input[^>]*id="nodo-dia"[^>]*>/);
 
-    expect(html).toContain('Cronogramas donde está programado este contenido');
-    expect(html).toContain('Unidad 1 · Semana 1');
-    expect(html).toContain('Fechas de la plantilla del cronograma');
+    expect(campo).toContain('type="date"');
+    expect(campo).toContain('min="2026-12-08"');
+    expect(campo).toContain('max="2026-12-15"');
+    expect(campo).toContain('value="2026-12-09"');
+    expect(html).toContain('Día 2 de 8.');
+    expect(html).toContain('Solo contenidos de esta unidad');
+  });
+
+  it('agrupa los nodos por día y muestra la unidad', () => {
+    const html = render({ status: 'ready', arbol: conUnidad, unidad: UNIDAD });
+
+    expect(html).toContain('Día 1 · 8 de diciembre');
+    expect(html).toContain('Día 2 · 9 de diciembre');
+    expect(html).toContain('Cronograma base · Unidad 1 · Semana 1');
+    expect(html).toContain('href="/app/administrativo/chat/grupal?unidad=u-1"');
+  });
+
+  it('un flujo publicado ofrece crear una nueva versión', () => {
+    expect(
+      render({ status: 'ready', arbol: conUnidad, puedeVersionar: true }),
+    ).toContain('Crear nueva versión');
+    expect(render({ status: 'ready', arbol })).not.toContain(
+      'Crear nueva versión',
+    );
   });
 
   it('muestra el aviso de éxito tras guardar', () => {

@@ -118,6 +118,16 @@ describe('Detalle de unidad temporal', () => {
     );
   });
 
+  it('abre el flujo de conversación de la unidad y no muestra fechas por contenido', () => {
+    const tree = renderDirect(TemporalUnitDetailPage, loaded());
+
+    buttonWith(tree, 'Abrir flujo').props.onClick();
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      '/app/administrativo/chat/grupal?unidad=u-1',
+    );
+    expect(html(loaded())).not.toContain('rango de');
+  });
+
   it('CP-12 editar abre el diálogo con los datos de la unidad', () => {
     const tree = renderDirect(TemporalUnitDetailPage, loaded());
     const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);

@@ -74,6 +74,38 @@ describe('GroupTreesPage (RF-25, listar y crear)', () => {
     expect(html).toContain('Versión 2');
   });
 
+  it('ofrece las unidades y dice a cuál pertenece cada flujo', () => {
+    const html = render({
+      status: 'ready',
+      listado: {
+        ...listado,
+        items: [
+          { ...listado.items[0], idUnidadTemporal: 'u-1' },
+          listado.items[1],
+        ],
+      },
+      idUnidad: 'u-1',
+      unidades: [
+        {
+          id: 'u-1',
+          nombre: 'Semana 1',
+          orden: 1,
+          fechaInicio: '2026-12-08',
+          fechaFin: '2026-12-15',
+          nombreCronograma: 'Cronograma A',
+        },
+      ],
+      unidadError: 'Elige la unidad temporal del flujo.',
+    });
+
+    expect(html).toMatch(
+      /<option value="u-1" selected="">Cronograma A · Unidad 1/,
+    );
+    expect(html).toMatch(/<p[^>]*>Cronograma A · Unidad 1 · Semana 1/);
+    expect(html).toContain('Sin unidad temporal: se conserva');
+    expect(html).toContain('Elige la unidad temporal del flujo.');
+  });
+
   it('sin flujos invita a crear el primero', () => {
     const html = render({
       status: 'ready',

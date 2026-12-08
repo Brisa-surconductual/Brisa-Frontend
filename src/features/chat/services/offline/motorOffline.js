@@ -4,6 +4,7 @@ import { TIPO_ENTRADA } from '../../types/index.js';
 import {
   aNodoInterfaz,
   buscarNodoPaquete,
+  enEspera,
   esInformativo,
 } from './nodoPaquete.js';
 import {
@@ -35,13 +36,21 @@ export const DECISION_OFFLINE = Object.freeze({
 const bloqueo = (codigo, motivo) =>
   Object.freeze({ tipo: DECISION_OFFLINE.BLOQUEO, codigo, motivo });
 
-export function decidirRespuestaOffline(paquete, idNodoActual, valor) {
+export function decidirRespuestaOffline(
+  paquete,
+  idNodoActual,
+  valor,
+  ahora = new Date(),
+) {
   if (!paquete) return bloqueo(BLOQUEO_OFFLINE.SIN_PAQUETE);
 
   const nodoPaquete = buscarNodoPaquete(paquete, idNodoActual);
   if (!nodoPaquete) return bloqueo(BLOQUEO_OFFLINE.NODO_AUSENTE);
 
-  const { nodo } = aNodoInterfaz(nodoPaquete);
+  const { nodo } = aNodoInterfaz(nodoPaquete, ahora);
+  // El servidor rechazaría la respuesta al sincronizar: no se encola.
+  if (enEspera(nodo)) return bloqueo(BLOQUEO_OFFLINE.NODO_EN_ESPERA);
+
   const informativo = esInformativo(nodo);
   // CA-27-6: el nodo informativo responde CONTINUAR con valor null.
   const respuesta = informativo ? null : valor;

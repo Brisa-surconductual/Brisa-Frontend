@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 
 import { AssociateContentForm } from '@/features/cronograma/components/AssociateContentForm/index.js';
-import { ScheduledContentAvailabilityForm } from '@/features/cronograma/components/ScheduledContentAvailabilityForm/index.js';
 import { ContentRow } from '@/features/cronograma/components/ContentRow/index.js';
 import { BackButton } from '@/features/cronograma/components/BackButton/index.js';
 import { PanelNotice } from '@/features/cronograma/components/PanelNotice/index.js';
@@ -22,7 +21,6 @@ import { SchedulePageHeader } from '@/features/cronograma/components/SchedulePag
 import { TemporalUnitStatusBadge } from '@/features/cronograma/components/TemporalUnitStatusBadge/index.js';
 
 import { useAssociateContentForm } from './hooks/useAssociateContentForm.js';
-import { useScheduledContentAvailabilityForm } from './hooks/useScheduledContentAvailabilityForm.js';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
@@ -39,7 +37,6 @@ import {
 } from '@/features/cronograma/types/contentTypes.js';
 
 import { asociarContenidoUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/asociarContenidoUnidadTemporal.jsx';
-import { actualizarDisponibilidadContenido } from '@/features/cronograma/api/contenidoUnidadTemporal/actualizarDisponibilidadContenido.jsx';
 import { eliminarAsociacionContenidoUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/eliminarAsociacionContenidoUnidadTemporal.jsx';
 import { associationErrorMessage } from '../../utils/associationErrorMessage.js';
 import {
@@ -95,28 +92,12 @@ function getScheduledContentStatus(availableFrom, availableUntil) {
   return SCHEDULED_CONTENT_STATUS.COMPLETADO;
 }
 
-function toDateTimeLocal(value) {
-  if (!value) {
-    return '';
-  }
-
-  const date = new Date(value);
-
-  const pad = (number) => String(number).padStart(2, '0');
-
-  return `${date.getFullYear()}-${pad(
-    date.getMonth() + 1,
-  )}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function mapScheduledContents(contents, unitId) {
   return contents.map((content) => ({
     id: content.idContenidoCronograma,
     contentId: content.idContenido,
     temporalUnitId: unitId,
     order: content.ordenContenido,
-    availableFrom: toDateTimeLocal(content.fechaInicioDisponibilidad),
-    availableUntil: toDateTimeLocal(content.fechaFinDisponibilidad),
     status: getScheduledContentStatus(
       content.fechaInicioDisponibilidad,
       content.fechaFinDisponibilidad,
@@ -141,7 +122,6 @@ export function AssociateContentPage() {
   const [associationSuccess, setAssociationSuccess] = useState('');
   const [scheduleEditable, setScheduleEditable] = useState(false);
 
-  const [editingAssociation, setEditingAssociation] = useState(null);
   const [pendingDeleteAssociation, setPendingDeleteAssociation] =
     useState(null);
 
@@ -222,34 +202,7 @@ export function AssociateContentPage() {
     );
   }
 
-  async function handleValidAvailabilitySubmit({
-    associationId,
-    availableFrom,
-    availableUntil,
-  }) {
-    setLoadError('');
-
-    try {
-      await actualizarDisponibilidadContenido({
-        associationId,
-        availableFrom: new Date(availableFrom).toISOString(),
-        availableUntil: new Date(availableUntil).toISOString(),
-      });
-
-      await refreshAssociationData();
-
-      resetAvailabilityForm();
-      setEditingAssociation(null);
-    } catch {
-      setLoadError('No pudimos actualizar la disponibilidad del contenido.');
-    }
-  }
-
-  async function handleValidSubmit({
-    contentId,
-    availableFrom,
-    availableUntil,
-  }) {
+  async function handleValidSubmit({ contentId }) {
     setLoadError('');
     setAssociationSuccess('');
     if (!scheduleEditable) {
@@ -263,8 +216,6 @@ export function AssociateContentPage() {
       await asociarContenidoUnidadTemporal({
         contentId,
         temporalUnitId: unitId,
-        availableFrom: new Date(availableFrom).toISOString(),
-        availableUntil: new Date(availableUntil).toISOString(),
       });
     } catch (error) {
       setLoadError(associationErrorMessage(error));
@@ -291,38 +242,7 @@ export function AssociateContentPage() {
     clearAssociationForm,
   } = useAssociateContentForm({
     onValidSubmit: handleValidSubmit,
-    unit,
   });
-
-  const {
-    form: availabilityForm,
-    errors: availabilityErrors,
-    handleChange: handleAvailabilityChange,
-    handleSubmit: handleAvailabilitySubmit,
-    loadAvailability,
-    resetForm: resetAvailabilityForm,
-  } = useScheduledContentAvailabilityForm({
-    onValidSubmit: handleValidAvailabilitySubmit,
-  });
-
-  function handleEditAvailability(association) {
-    if (!association?.id) {
-      return;
-    }
-
-    loadAvailability({
-      associationId: association.id,
-      availableFrom: association.availableFrom ?? '',
-      availableUntil: association.availableUntil ?? '',
-    });
-
-    setEditingAssociation(association);
-  }
-
-  function handleCancelAvailabilityEdit() {
-    resetAvailabilityForm();
-    setEditingAssociation(null);
-  }
 
   function handleRequestDeleteAssociation(association) {
     if (!association?.id) {
@@ -349,9 +269,13 @@ export function AssociateContentPage() {
       );
 
       await refreshAssociationData();
-    } catch {
+    } catch (error) {
+      // El backend indica si un nodo del flujo todavía usa el contenido.
       setLoadError(
-        'No pudimos desvincular el contenido de la unidad temporal.',
+        associationErrorMessage(
+          error,
+          'No pudimos desvincular el contenido de la unidad temporal.',
+        ),
       );
     } finally {
       setPendingDeleteAssociation(null);
@@ -432,7 +356,7 @@ export function AssociateContentPage() {
           title="Asociar contenido a esta unidad"
           description={
             !loading && unit
-              ? 'Selecciona un contenido del catálogo y define su rango de disponibilidad para esta unidad temporal.'
+              ? 'Selecciona los contenidos del catálogo que harán parte de esta unidad temporal.'
               : undefined
           }
           badge={
@@ -583,15 +507,6 @@ export function AssociateContentPage() {
                   contentOptions={contentOptions}
                   contentHint={contentHint}
                   isSubmitting={isSubmitting}
-                  unit={
-                    unit
-                      ? {
-                          ...unit,
-                          startDate: toDateTimeLocal(unit.startDate),
-                          endDate: toDateTimeLocal(unit.endDate),
-                        }
-                      : undefined
-                  }
                   successMessage={associationSuccess}
                   onChange={handleFormChange}
                   onSubmit={handleSubmit}
@@ -611,24 +526,6 @@ export function AssociateContentPage() {
             )}
 
             <div className="flex min-w-0 flex-col gap-[var(--space-6)]">
-              {editingAssociation && (
-                <ScheduledContentAvailabilityForm
-                  // Una edición por asociación: al cambiar de
-                  // contenido, el formulario recibe el foco de nuevo.
-                  key={editingAssociation.id}
-                  form={availabilityForm}
-                  errors={availabilityErrors}
-                  contentTitle={editingAssociation.contentTitle ?? ''}
-                  temporalUnitName={editingAssociation.temporalUnitName ?? ''}
-                  temporalUnitRange={
-                    editingAssociation.temporalUnitRange ?? ''
-                  }
-                  onChange={handleAvailabilityChange}
-                  onSubmit={handleAvailabilitySubmit}
-                  onCancel={handleCancelAvailabilityEdit}
-                />
-              )}
-
               <section
                 className={`${CARD_CLASS} flex flex-col gap-[var(--space-4)]`}
                 aria-labelledby={CONTENT_LIST_HEADING_ID}
@@ -671,22 +568,6 @@ export function AssociateContentPage() {
                             actions={
                               scheduleEditable &&
                               canModifyScheduledContent(item.status) ? (
-                                <>
-                                  <Button
-                                    variant="secondary"
-                                    onClick={() =>
-                                      handleEditAvailability({
-                                        ...item,
-                                        contentTitle,
-                                        temporalUnitName: unit.name,
-                                      })
-                                    }
-                                  >
-                                    <CalendarClock size={16} strokeWidth={1.8} aria-hidden="true" />
-                                    Editar disponibilidad
-                                    <span className="sr-only"> de {contentTitle}</span>
-                                  </Button>
-
                                   <Button
                                     variant="secondary"
                                     onClick={() =>
@@ -703,7 +584,6 @@ export function AssociateContentPage() {
                                       <span className="sr-only"> {contentTitle}</span>
                                     </span>
                                   </Button>
-                                </>
                               ) : null
                             }
                           />

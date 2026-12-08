@@ -21,6 +21,7 @@ import { ChatAdminNotice } from '../../components/ChatAdminNotice/index.js';
 import { ChatThread } from '../../components/ChatThread/index.js';
 import { ConnectivityStatus } from '../../components/ConnectivityStatus/index.js';
 import { NodeInputForm } from '../../components/NodeInputForm/index.js';
+import { NodoEnEspera } from '../../components/NodoEnEspera/index.js';
 import { MENSAJE_BLOQUEO, MENSAJE_RF34 } from '../../types/index.js';
 
 import { useChatOfflinePage } from './hooks/useChatOfflinePage.js';
@@ -47,6 +48,7 @@ function ChatOffline() {
     items,
     hayHilo,
     nodoFormulario,
+    espera,
     claveFormulario,
     errorRespuesta,
     bloqueo,
@@ -160,6 +162,14 @@ function ChatOffline() {
             onResponder={responder}
             enviando={estado !== LISTO}
             errorExterno={errorRespuesta}
+          />
+        )}
+
+        {espera && estado === LISTO && (
+          <NodoEnEspera
+            habilitaAprox={espera.habilitaAprox}
+            textoVolver="Volver al chat"
+            onVolverInicio={goChat}
           />
         )}
 

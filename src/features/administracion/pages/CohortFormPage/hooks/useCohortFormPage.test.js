@@ -237,8 +237,8 @@ describe('Cronograma por cohorte', () => {
 
     expect(result.scheduleOptions).toEqual([{ value: 's-libre', label: 'Cuatro semanas' }]);
     expect(result.unavailableSchedules).toEqual([
-      { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
-      { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+      { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.', occupied: false },
+      { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».', occupied: true },
     ]);
   });
 

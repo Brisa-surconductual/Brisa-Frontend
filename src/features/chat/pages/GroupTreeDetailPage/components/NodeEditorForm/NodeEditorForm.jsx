@@ -6,14 +6,16 @@ import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
 import { ChatAdminNotice } from '../../../../components/ChatAdminNotice/index.js';
-import { ContenidoProgramacion } from '../../../../components/ContenidoProgramacion/index.js';
 import { ExclusiveSwitchGroup } from '../../../../components/ExclusiveSwitchGroup/index.js';
 import { TaxonomyVariablePicker } from '../../../../components/TaxonomyVariablePicker/index.js';
 import { variablePorCodigo } from '../../../../services/taxonomiaVariables.js';
+import { opcionesContenido } from '../../../../services/contenidosAdmin.js';
 import {
-  opcionesContenido,
-  programacionesDe,
-} from '../../../../services/contenidosAdmin.js';
+  diaDeFecha,
+  diasDeUnidad,
+  fechaDeDia,
+  rangoUnidad,
+} from '../../../../services/unidadesAdmin.js';
 import { FORMATO_FECHA, TIPO_ENTRADA } from '../../../../types/tipoEntrada.js';
 import {
   opcionesDimensionPerfilClinico,
@@ -33,9 +35,9 @@ const OPCIONES_FORMATO_FECHA = [
 
 /*
  * Crear o editar un nodo de un flujo en borrador (RF-25). Edita el tipo,
- * el texto, si es el nodo inicial, el orden, opcionalmente el contenido
- * asociado (solo contenido ya programado en un cronograma, vía
- * `contenidos`, con sus cronogramas, unidades y fechas) y, opcionalmente, la respuesta que espera el
+ * el texto, si es el nodo inicial, el día dentro de la `unidad` del flujo
+ * (se elige en un calendario y se guarda el número de día), el orden,
+ * opcionalmente el contenido asociado (los de la unidad, vía `contenidos`) y, opcionalmente, la respuesta que espera el
  * nodo del estudiante (PR4): sin ella, el nodo es informativo. RF-25:
  * "nodo inicial" y "nodo final" son excluyentes, y la captura de perfil
  * clínico elige su valor con interruptores (solo uno activo). Los
@@ -52,6 +54,7 @@ export function NodeEditorForm({
   saveError,
   tiposNodo,
   contenidos = [],
+  unidad = null,
   variables = [],
   // RF-25: indicación del campo Orden, bloqueo del nodo inicial y orden
   // propuesto por el backend tras un salto ("Usar N").
@@ -124,6 +127,28 @@ export function NodeEditorForm({
         )}
       </div>
 
+      {unidad && (
+        <TextField
+          id="nodo-dia"
+          label="Día"
+          type="date"
+          className="md:max-w-[320px]"
+          required
+          disabled={saving}
+          min={unidad.fechaInicio}
+          max={unidad.fechaFin}
+          value={fechaDeDia(unidad, values.diaUnidad)}
+          error={errors.diaUnidad}
+          hint={`${values.diaUnidad ? `Día ${values.diaUnidad} de ${diasDeUnidad(unidad)}. ` : ''}La unidad va del ${rangoUnidad(unidad)}. Cada estudiante verá el nodo en ese día de su propia unidad.`}
+          onChange={(event) =>
+            onChange(
+              'diaUnidad',
+              String(diaDeFecha(unidad, event.target.value) ?? ''),
+            )
+          }
+        />
+      )}
+
       <div className="flex flex-col gap-[var(--space-2)]">
         <TextField
           id="nodo-orden"
@@ -164,23 +189,14 @@ export function NodeEditorForm({
         value={values.idContenido}
         options={opcionesContenido(contenidos)}
         placeholder="Sin contenido asociado"
-        hint="Solo contenido ya programado en una unidad temporal de un cronograma."
+        hint={
+          unidad
+            ? 'Solo contenidos de esta unidad con al menos un recurso para el chat.'
+            : 'Solo contenido ya programado en una unidad temporal de un cronograma.'
+        }
         error={errors.idContenido}
         onChange={(event) => onChange('idContenido', event.target.value)}
       />
-
-      {values.idContenido && (
-        <div className="flex flex-col gap-[var(--space-2)]">
-          <p className="m-0 text-[length:var(--font-size-xs)] text-[var(--text-secondary)]">
-            Cada estudiante podrá responder este nodo cuando el contenido se
-            habilite en su propio cronograma; antes verá la fecha en que se
-            habilita.
-          </p>
-          <ContenidoProgramacion
-            programaciones={programacionesDe(values.idContenido, contenidos)}
-          />
-        </div>
-      )}
 
       {!values.esNodoFinal && (
         <TaxonomyVariablePicker
@@ -204,7 +220,7 @@ export function NodeEditorForm({
       {!values.tieneEntrada && !values.esNodoFinal && (
         <p className="m-0 text-[length:var(--font-size-xs)] text-[var(--text-secondary)]">
           Sin respuesta, el estudiante solo pulsa “Continuar”. Si el nodo no
-          tiene transiciones, avanza al siguiente nodo por orden.
+          tiene transiciones, avanza al siguiente nodo por día y orden.
         </p>
       )}
 
@@ -515,7 +531,7 @@ export function NodeEditorForm({
           value={values.capturaPerfilDimension}
           options={OPCIONES_DIMENSION_PERFIL_CLINICO}
           placeholder="Este nodo no captura perfil clínico"
-          hint="Solo para árboles grupales: cuando el estudiante pasa por este nodo, su perfil queda con el valor activado. El árbol publicado debe tener nodos para cada valor de cada dimensión."
+          hint="Solo para árboles grupales: cuando el estudiante pasa por este nodo, su perfil queda con el valor activado. El flujo de la primera unidad debe tener nodos para cada valor de cada dimensión."
           onChange={(event) =>
             onChange('capturaPerfilDimension', event.target.value)
           }

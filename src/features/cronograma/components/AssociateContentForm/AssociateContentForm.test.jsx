@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AssociateContentForm } from './AssociateContentForm.jsx';
-const form = { contentId: '', availableFrom: '', availableUntil: '' };
+const form = { contentId: '' };
 describe('Asociación sin contenidos libres', () => {
   it('bloquea el formulario y muestra la espera mientras se guarda', () => {
     const html = renderToStaticMarkup(
@@ -36,6 +36,7 @@ describe('Asociación sin contenidos libres', () => {
       />,
     );
     expect(html).toContain('Contenido nuevo');
+    expect(html).not.toContain('datetime-local');
     expect(html).not.toContain('Crear contenido para esta unidad');
     expect(html).not.toMatch(/type="submit"[^>]*disabled=""/);
   });

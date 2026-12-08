@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  CopyPlus,
   List,
   Network,
   Plus,
@@ -19,6 +20,7 @@ import { ChatAdminNotice } from '../../components/ChatAdminNotice/index.js';
 import { ChatSectionTabs } from '../../components/ChatSectionTabs/index.js';
 import { FlowStatusBadge } from '../../components/FlowStatusBadge/index.js';
 import { ACCION_FLUJO } from '../../services/flujosAdmin.js';
+import { describirUnidad } from '../../services/unidadesAdmin.js';
 import {
   opcionesNodoDestino,
   opcionesNodoOrigen,
@@ -71,7 +73,7 @@ const TEXTO_CONFIRMACION_ESTADO = Object.freeze({
   [ACCION_FLUJO.PUBLICAR]: {
     title: '¿Publicar este flujo?',
     description:
-      'Quedará como el flujo grupal vigente para los estudiantes. Revisa que esté completo antes de publicar.',
+      'Quedará como el flujo vigente de su unidad temporal y se archivará la versión publicada antes, si la hay. Revisa que esté completo antes de publicar.',
     confirmText: 'Publicar',
   },
   [ACCION_FLUJO.ARCHIVAR]: {
@@ -107,7 +109,11 @@ export function GroupTreeDetailPage() {
 
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-6)] px-[var(--space-4)] py-[var(--space-6)] md:px-[var(--space-7)] md:py-[var(--space-8)]">
         <Link
-          to={LIST_PATH}
+          to={
+            flujo?.idUnidadTemporal
+              ? `${LIST_PATH}?unidad=${flujo.idUnidadTemporal}`
+              : LIST_PATH
+          }
           className="inline-flex min-h-[44px] w-fit items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
         >
           <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -116,7 +122,16 @@ export function GroupTreeDetailPage() {
 
         <ChatAdminHeader
           title={flujo ? flujo.nombre : 'Árbol conversacional'}
-          description={flujo ? `Versión ${flujo.version}` : undefined}
+          description={
+            flujo
+              ? [
+                  `Versión ${flujo.version}`,
+                  page.unidad && describirUnidad(page.unidad),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined
+          }
           badge={flujo && <FlowStatusBadge estado={flujo.estado} />}
         />
 
@@ -184,6 +199,19 @@ export function GroupTreeDetailPage() {
           />
         )}
 
+        {status === 'ready' && page.puedeVersionar && (
+          <div>
+            <Button
+              variant="secondary"
+              disabled={page.cambiandoEstado}
+              onClick={page.crearNuevaVersion}
+            >
+              <CopyPlus size={18} strokeWidth={1.8} aria-hidden="true" />
+              Crear nueva versión
+            </Button>
+          </div>
+        )}
+
         {status === 'ready' && (
           <SelectorVista vista={vista} onCambiar={setVista} />
         )}
@@ -220,6 +248,8 @@ export function GroupTreeDetailPage() {
               onEdit={page.openEdit}
               contenidos={page.contenidos}
               variables={page.variables}
+              agruparPorUnidad={Boolean(flujo.idUnidadTemporal)}
+              unidad={page.unidad}
             />
           </div>
         )}
@@ -259,6 +289,7 @@ export function GroupTreeDetailPage() {
             saveError={editor.saveError}
             tiposNodo={page.tiposNodo}
             contenidos={page.contenidos}
+            unidad={page.unidad}
             variables={page.variables}
             ordenHint={page.ordenNodo?.hint}
             ordenFijo={page.ordenNodo?.fijo}

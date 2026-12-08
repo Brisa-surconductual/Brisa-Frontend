@@ -93,6 +93,11 @@ function ordenSegunNodoInicial(antes, siguientes, field, editor, nodos) {
   return siguientes;
 }
 
+// Día inicial de un nodo nuevo: el último día usado en el flujo.
+function diaSugerido(nodos) {
+  return String(Math.max(1, ...(nodos ?? []).map((n) => n.diaUnidad ?? 1)));
+}
+
 // Si el formulario cambió respecto de como se abrió.
 export function hayCambios(editor) {
   return (
@@ -108,6 +113,8 @@ export const initialTreeDetailState = Object.freeze({
   tiposNodo: [],
   // RF-30B: taxonomía (incluye deshabilitadas para mostrar las ya usadas).
   variables: [],
+  // Unidad temporal del flujo (null: aún no carga o el flujo no tiene).
+  unidad: null,
   // RF-25/RF-24: contenidos (ya mapeados) con dónde está programado cada uno.
   contenidos: [],
   editor: EDITOR_CERRADO,
@@ -146,6 +153,9 @@ export function treeDetailReducer(state, action) {
         contenidos: action.contenidos,
       };
 
+    case 'UNIDAD':
+      return { ...state, unidad: action.unidad };
+
     case 'TAXONOMIA':
       return { ...state, variables: action.variables };
 
@@ -155,6 +165,7 @@ export function treeDetailReducer(state, action) {
       const values = {
         ...VALORES_NODO_VACIOS,
         orden: ordenNodoSugerido(state.arbol?.nodos),
+        diaUnidad: state.unidad ? diaSugerido(state.arbol?.nodos) : '',
       };
       return {
         ...state,

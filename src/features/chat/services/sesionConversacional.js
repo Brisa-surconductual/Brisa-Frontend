@@ -2,6 +2,8 @@ import { CHAT_CLIENT_ERROR } from '../api/chatApiUtils.js';
 import { CHAT_ERROR_CODE } from '../types/chatErrorCodes.js';
 import { ESTADO_SESION } from '../types/estadosChat.js';
 
+import { diaHabilitacion } from '../utils/diaHabilitacion.js';
+
 import { mapNodoActual } from './nodoActual.js';
 
 const MENSAJE_SIN_CONEXION =
@@ -79,7 +81,62 @@ export function mapInicioSesion(data) {
           finalizadoPrograma: ubicacion.finalizado_programa === true,
         })
       : null,
+    // Con la unidad al día: cuándo se abre la siguiente, o fin del programa.
+    siguienteUnidad: data.siguiente_unidad
+      ? Object.freeze({
+          nombre: data.siguiente_unidad.nombre_unidad,
+          fechaApertura: data.siguiente_unidad.fecha_apertura,
+        })
+      : null,
+    programaCompletado: data.programa_completado === true,
   });
+}
+
+// Qué sigue tras terminar una conversación. `idSesion`: la terminada; si
+// /iniciar entregó otra en curso, la siguiente unidad ya está abierta.
+export function avanceTrasCompletar(modelo, idSesion) {
+  if (!modelo) return null;
+  const disponible =
+    modelo.sesion?.idSesion !== idSesion && modelo.completada !== true;
+  if (!disponible && !modelo.siguienteUnidad && !modelo.programaCompletado) {
+    return null;
+  }
+  return Object.freeze({
+    disponible,
+    siguienteUnidad: modelo.siguienteUnidad,
+    programaCompletado: modelo.programaCompletado,
+  });
+}
+
+// Título y texto de una conversación terminada, según el avance (o null).
+export function describirAvance(avance) {
+  if (avance?.programaCompletado) {
+    return {
+      titulo: '¡Completaste el programa!',
+      texto:
+        'Terminaste todas las unidades y tus respuestas quedaron guardadas. Gracias por tu constancia.',
+    };
+  }
+
+  const guardadas = 'Tus respuestas quedaron guardadas.';
+  const titulo = '¡Terminaste esta unidad!';
+
+  if (avance?.disponible) {
+    return {
+      titulo,
+      texto: `${guardadas} Tu siguiente unidad ya está abierta.`,
+    };
+  }
+
+  const unidad = avance?.siguienteUnidad;
+  const dia = diaHabilitacion(unidad?.fechaApertura);
+
+  return {
+    titulo,
+    texto: dia
+      ? `${guardadas} La siguiente unidad, «${unidad.nombre}», se abre el ${dia}.`
+      : guardadas,
+  };
 }
 
 // Qué muestra y qué permite la pantalla de error.
@@ -103,6 +160,19 @@ export function describirErrorInicio(error) {
       mensaje: backendMessage || 'Debe iniciar sesión para acceder al chat.',
       reintentable: false,
       requiereLogin: true,
+    };
+  }
+
+  // La primera unidad aún no empieza: no es un fallo.
+  if (code === 'UNIDAD_NO_INICIADA') {
+    const dia = diaHabilitacion(error.detalles?.habilita_aprox);
+    return {
+      mensaje: dia
+        ? `Tu primera unidad se abre el ${dia}.`
+        : backendMessage || 'Tu primera unidad todavía no se abre.',
+      reintentable: false,
+      requiereLogin: false,
+      enEspera: true,
     };
   }
 

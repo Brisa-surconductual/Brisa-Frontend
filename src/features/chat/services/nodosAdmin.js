@@ -16,6 +16,7 @@ import {
   etiquetaValorPerfilClinico,
 } from '../types/dimensionPerfilClinico.js';
 import { admiteTipoEntrada } from './taxonomiaVariables.js';
+import { diasDeUnidad, rangoUnidad } from './unidadesAdmin.js';
 
 // RF-30B: código de la variable taxonómica que captura el nodo
 // (`contenido.variable.codigo`), o '' si no captura ninguna.
@@ -79,6 +80,8 @@ export const VALORES_NODO_VACIOS = Object.freeze({
   // RF-25: nodo de cierre del flujo (único; nunca también inicial).
   esNodoFinal: false,
   orden: '',
+  // Día de la unidad, como texto ('' = sin día o flujo sin unidad).
+  diaUnidad: '',
   // RF-25/RF-24: contenido del nodo (no una programación concreta).
   idContenido: '',
   // PR4: respuesta que espera el nodo. Sin "tieneEntrada" el nodo es
@@ -172,6 +175,7 @@ export function valoresDesdeNodo(nodo) {
     esNodoInicial: nodo.esNodoInicial,
     esNodoFinal: nodo.esNodoFinal === true,
     orden: nodo.orden === null ? '' : String(nodo.orden),
+    diaUnidad: numTexto(nodo.diaUnidad),
     idContenido: nodo.idContenido ?? '',
     tieneEntrada: entrada != null,
     entradaTipo: tipoCanonico,
@@ -294,9 +298,10 @@ export function errorOrdenNodo(error, mensaje) {
 // válido). El backend exige `orden` solo al crear un nodo (no al editar
 // uno existente). Con `nodos` (los del flujo) valida además duplicados,
 // saltos y el orden del nodo inicial antes de enviar (`validarOrdenNodo`).
+// Con `unidad` (la del flujo) exige un día dentro de ella.
 export function validarNodo(
   valores,
-  { esEdicion = false, nodos, nodo = null } = {},
+  { esEdicion = false, nodos, nodo = null, unidad = null } = {},
 ) {
   const errores = {};
 
@@ -316,6 +321,15 @@ export function validarNodo(
   if (!errores.orden) {
     const errorOrden = validarOrdenNodo(valores, { nodos, nodo });
     if (errorOrden) errores.orden = errorOrden;
+  }
+
+  if (unidad) {
+    const dia = Number(valores.diaUnidad);
+    if (!valores.diaUnidad) {
+      errores.diaUnidad = 'Elige el día del nodo.';
+    } else if (!(dia >= 1 && dia <= diasDeUnidad(unidad))) {
+      errores.diaUnidad = `Elige un día de la unidad: del ${rangoUnidad(unidad)}.`;
+    }
   }
 
   // RF-25: el nodo final cierra la terapia; no abre el flujo ni espera
@@ -510,6 +524,7 @@ export function payloadCrearNodo(valores) {
   const orden = String(valores.orden).trim();
 
   if (orden !== '') payload.orden = Number(orden);
+  if (valores.diaUnidad) payload.dia_unidad = Number(valores.diaUnidad);
   if (valores.idContenido) {
     payload.id_contenido = valores.idContenido;
   }
@@ -569,6 +584,9 @@ export function payloadActualizarNodo(nodo, valores) {
     cambios.es_nodo_final = valores.esNodoFinal;
   }
   if (orden !== nodo.orden) cambios.orden = orden;
+  if (numTexto(valores.diaUnidad) !== numTexto(nodo.diaUnidad)) {
+    cambios.dia_unidad = valores.diaUnidad ? Number(valores.diaUnidad) : null;
+  }
   if (idContenido !== (nodo.idContenido ?? null)) {
     cambios.id_contenido = idContenido;
   }

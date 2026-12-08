@@ -13,10 +13,23 @@ import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 
 import { ChatAdminNotice } from '../../../../components/ChatAdminNotice/index.js';
 import { FlowStatusBadge } from '../../../../components/FlowStatusBadge/index.js';
+import {
+  buscarUnidad,
+  describirUnidad,
+} from '../../../../services/unidadesAdmin.js';
 import { ESTADO_FLUJO_ETIQUETA } from '../../../../types/estadoFlujo.js';
 import { formatDateTime } from '../../../../utils/formatDateTime.js';
 
-function FlowRow({ flujo }) {
+function textoUnidad(flujo, unidades) {
+  if (!flujo.idUnidadTemporal) {
+    return 'Sin unidad temporal: se conserva, pero no se puede publicar.';
+  }
+  const unidad = buscarUnidad(unidades, flujo.idUnidadTemporal);
+  return unidad ? describirUnidad(unidad) : '';
+}
+
+function FlowRow({ flujo, unidades }) {
+  const unidad = textoUnidad(flujo, unidades);
   const fecha = formatDateTime(flujo.fechaPublicacion ?? flujo.fechaCreacion);
   const etiquetaFecha = flujo.fechaPublicacion ? 'Publicado' : 'Creado';
 
@@ -40,6 +53,12 @@ function FlowRow({ flujo }) {
         {fecha && ` · ${etiquetaFecha} el ${fecha}`}
       </p>
 
+      {unidad && (
+        <p className="m-0 text-[length:var(--font-size-sm)] [overflow-wrap:anywhere] text-[var(--text-secondary)]">
+          {unidad}
+        </p>
+      )}
+
       <Link
         to={`/app/administrativo/chat/grupal/${flujo.id}`}
         className="inline-flex min-h-[44px] w-fit items-center gap-[var(--space-1)] text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
@@ -55,6 +74,8 @@ export function GroupFlowList({
   status,
   listado,
   loadError,
+  unidades = [],
+  idUnidad = '',
   estado,
   estadoOptions,
   page,
@@ -123,14 +144,16 @@ export function GroupFlowList({
         <ChatAdminNotice tone="neutral" icon={GitBranch}>
           {estado
             ? 'No hay flujos grupales con ese estado.'
-            : 'Aún no hay flujos grupales. Crea el primero con el formulario de arriba.'}
+            : idUnidad
+              ? 'Esta unidad aún no tiene un flujo. Créalo con el formulario de arriba.'
+              : 'Aún no hay flujos grupales. Crea el primero con el formulario de arriba.'}
         </ChatAdminNotice>
       )}
 
       {status === 'ready' && listado.items.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-[var(--space-3)] p-0">
           {listado.items.map((flujo) => (
-            <FlowRow key={flujo.id} flujo={flujo} />
+            <FlowRow key={flujo.id} flujo={flujo} unidades={unidades} />
           ))}
         </ul>
       )}

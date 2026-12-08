@@ -20,6 +20,7 @@ export function mapFlujo(flujo) {
     nombre: flujo.nombre,
     estado: flujo.estado,
     version: flujo.version,
+    idUnidadTemporal: flujo.id_unidad_temporal ?? null,
     fechaCreacion: flujo.fecha_creacion,
     fechaPublicacion: flujo.fecha_publicacion ?? null,
     fechaArchivado: flujo.fecha_archivado ?? null,
@@ -72,9 +73,14 @@ function recortar(texto) {
     : texto;
 }
 
-// Inicial primero y final al último; luego por `orden` (sin orden al
-// final) y por fecha.
+// Por día de la unidad (sin día, al final) y, dentro del día, el inicial
+// primero y el final al último; luego por `orden` (sin orden al final) y
+// por fecha.
 function compararNodos(a, b) {
+  const diaA = a.diaUnidad ?? Number.MAX_SAFE_INTEGER;
+  const diaB = b.diaUnidad ?? Number.MAX_SAFE_INTEGER;
+
+  if (diaA !== diaB) return diaA - diaB;
   if (a.esNodoInicial !== b.esNodoInicial) return a.esNodoInicial ? -1 : 1;
   if (a.esNodoFinal !== b.esNodoFinal) return a.esNodoFinal ? 1 : -1;
 
@@ -155,6 +161,50 @@ export function describirCondicionesGrafoInvalido(detalles) {
         `Ciclo ${indice + 1}: ${ciclo.map(etiquetaNodoDiagnostico).join(' → ')}.`,
       );
     });
+  }
+
+  return condiciones;
+}
+
+const listaNodos = (nodos, describir = etiquetaNodoDiagnostico) =>
+  nodos.map(describir).join(', ');
+
+const conDia = (nodo) =>
+  `${etiquetaNodoDiagnostico(nodo)}, día ${nodo.dia_unidad}`;
+
+// Traduce `detalles` del 422 FLUJO_NO_AJUSTADO_A_UNIDAD: qué nodos o
+// transiciones no respetan los días y contenidos de la unidad. Devuelve []
+// si no hay detalle (otro tipo de error).
+export function describirCondicionesUnidad(detalles) {
+  if (!detalles || typeof detalles !== 'object') return [];
+
+  const lista = (clave) =>
+    Array.isArray(detalles[clave]) ? detalles[clave] : [];
+  const condiciones = [];
+
+  const sinDia = lista('nodos_sin_dia');
+  if (sinDia.length > 0) {
+    condiciones.push(`Sin día asignado: ${listaNodos(sinDia)}.`);
+  }
+
+  const fuera = lista('nodos_fuera_de_rango');
+  if (fuera.length > 0) {
+    condiciones.push(
+      `Fuera de los ${detalles.dias_unidad} días de la unidad: ${listaNodos(fuera, conDia)}.`,
+    );
+  }
+
+  for (const { origen, destino } of lista('transiciones_a_dia_anterior')) {
+    condiciones.push(
+      `Transición hacia un día anterior: ${conDia(origen)} → ${conDia(destino)}.`,
+    );
+  }
+
+  const contenido = lista('nodos_con_contenido_no_permitido');
+  if (contenido.length > 0) {
+    condiciones.push(
+      `Con un contenido que no es de la unidad o no tiene recursos para el chat: ${listaNodos(contenido)}.`,
+    );
   }
 
   return condiciones;
@@ -297,6 +347,8 @@ export function mapNodo(nodo) {
     // RF-25: nodo de cierre del flujo.
     esNodoFinal: nodo.es_nodo_final === true,
     orden: nodo.orden ?? null,
+    // Día dentro de la unidad del flujo (1 = primer día).
+    diaUnidad: nodo.dia_unidad ?? null,
     // RF-25/RF-24: el nodo se liga al contenido; cada estudiante lo recorre
     // según su programación en su propio cronograma.
     idContenido: nodo.id_contenido ?? null,
@@ -390,8 +442,11 @@ function esSinRespuesta(nodo) {
   return tipo === TIPO_ENTRADA.CONTINUAR;
 }
 
+const compararPosicion = (a, b) =>
+  (a.diaUnidad ?? 0) - (b.diaUnidad ?? 0) || a.orden - b.orden;
+
 // RF-25: misma regla que el backend. En flujos con nodo final, un nodo sin
-// respuesta y sin transiciones avanza al siguiente nodo por `orden`.
+// respuesta y sin transiciones avanza al siguiente nodo por día y `orden`.
 export function destinoImplicito(nodo, nodos, transiciones) {
   const lista = Array.isArray(nodos) ? nodos : [];
   if (!nodo || nodo.esNodoFinal || nodo.orden === null) return null;
@@ -399,9 +454,13 @@ export function destinoImplicito(nodo, nodos, transiciones) {
   if (!esSinRespuesta(nodo)) return null;
   if ((transiciones ?? []).some((t) => t.origenId === nodo.id)) return null;
   return lista
-    .filter((n) => n.id !== nodo.id && n.orden !== null && n.orden > nodo.orden)
+    .filter(
+      (n) =>
+        n.id !== nodo.id && n.orden !== null && compararPosicion(n, nodo) > 0,
+    )
     .reduce(
-      (mejor, n) => (mejor === null || n.orden < mejor.orden ? n : mejor),
+      (mejor, n) =>
+        mejor === null || compararPosicion(n, mejor) < 0 ? n : mejor,
       null,
     );
 }

@@ -489,7 +489,7 @@ function ArbolInteractivo({
                       else botones.current.delete(nodo.id);
                     }}
                     type="button"
-                    aria-label={`${rotuloHoja(nodo, huerfano)}: ${nodo.etiqueta}. Ver detalle`}
+                    aria-label={`${rotuloHoja(nodo, huerfano)}${nodo.diaUnidad != null ? `, día ${nodo.diaUnidad}` : ''}: ${nodo.etiqueta}. Ver detalle`}
                     aria-describedby={idDescripcion}
                     aria-current={esSeleccionada ? 'true' : undefined}
                     onClick={() => presentacion.seleccionar(nodo.id)}
@@ -546,6 +546,7 @@ function ArbolInteractivo({
                     >
                       <Icono size={13} strokeWidth={2} aria-hidden="true" />
                       {rotuloHoja(nodo, huerfano)}
+                      {nodo.diaUnidad != null && ` · Día ${nodo.diaUnidad}`}
                     </span>
                     <span className="w-full truncate text-[length:var(--font-size-sm)] font-semibold text-[var(--text-primary)]">
                       {nodo.etiqueta}

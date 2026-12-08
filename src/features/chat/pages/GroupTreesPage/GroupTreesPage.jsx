@@ -6,9 +6,9 @@ import { GroupFlowList } from './components/GroupFlowList/index.js';
 import { useGroupTreesPage } from './hooks/useGroupTreesPage.js';
 
 /*
- * RF-25 · Gestión del árbol conversacional grupal. Esta entrega cubre
- * listar flujos y crear un borrador; nodos, transiciones, validación y
- * publicación llegan en las siguientes.
+ * RF-25 · Gestión del árbol conversacional grupal: listar flujos y crear
+ * borradores. Cada flujo es de una unidad temporal; la unidad elegida filtra
+ * el listado y es la del flujo nuevo.
  */
 export function GroupTreesPage() {
   const page = useGroupTreesPage();
@@ -20,10 +20,15 @@ export function GroupTreesPage() {
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-6)] px-[var(--space-4)] py-[var(--space-6)] md:px-[var(--space-7)] md:py-[var(--space-8)]">
         <ChatAdminHeader
           title="Árbol conversacional grupal"
-          description="Consulta los flujos de la modalidad grupal y crea nuevos borradores."
+          description="Cada unidad temporal tiene su propio flujo de conversación."
         />
 
         <CreateGroupFlowForm
+          unidades={page.unidades}
+          unidadesError={page.unidadesError}
+          idUnidad={page.idUnidad}
+          unidadError={page.unidadError}
+          onChangeUnidad={page.changeUnidad}
           nombre={page.nombre}
           nombreError={page.nombreError}
           creation={page.creation}
@@ -35,6 +40,8 @@ export function GroupTreesPage() {
           status={page.status}
           listado={page.listado}
           loadError={page.loadError}
+          unidades={page.unidades}
+          idUnidad={page.idUnidad}
           estado={page.estado}
           estadoOptions={page.estadoOptions}
           page={page.page}

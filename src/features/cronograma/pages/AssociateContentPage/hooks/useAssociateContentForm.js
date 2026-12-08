@@ -5,11 +5,9 @@ import {
   validateAssociateContentForm,
 } from '../utils/associateContentFormValidation.js';
 
-export function useAssociateContentForm({ onValidSubmit, unit } = {}) {
+export function useAssociateContentForm({ onValidSubmit } = {}) {
   const [form, setForm] = useState({
     contentId: '',
-    availableFrom: '',
-    availableUntil: '',
   });
 
   const [errors, setErrors] = useState({});
@@ -21,23 +19,11 @@ export function useAssociateContentForm({ onValidSubmit, unit } = {}) {
 
     setForm((currentForm) => ({ ...currentForm, [name]: value }));
 
-    // Se borra el error del campo tocado. Excepción: la validez del orden
-    // depende de la unidad destino (la unicidad es por unidad), así que
-    // cambiar de unidad también invalida un error de orden que ya no aplica.
     setErrors((currentErrors) => {
-      const staleKeys = [
-        name,
-        name === 'availableFrom' ? 'availableUntil' : '',
-      ].filter((key) => key && currentErrors[key]);
-
-      if (staleKeys.length === 0) {
-        return currentErrors;
-      }
+      if (!currentErrors[name]) return currentErrors;
 
       const nextErrors = { ...currentErrors };
-
-      staleKeys.forEach((key) => delete nextErrors[key]);
-
+      delete nextErrors[name];
       return nextErrors;
     });
   }
@@ -46,7 +32,7 @@ export function useAssociateContentForm({ onValidSubmit, unit } = {}) {
     event.preventDefault();
     if (pending.current) return;
 
-    const validationErrors = validateAssociateContentForm(form, unit);
+    const validationErrors = validateAssociateContentForm(form);
 
     if (hasAssociateContentFormErrors(validationErrors)) {
       setErrors(validationErrors);
@@ -64,8 +50,6 @@ export function useAssociateContentForm({ onValidSubmit, unit } = {}) {
     try {
       await onValidSubmit?.({
         contentId: form.contentId,
-        availableFrom: form.availableFrom,
-        availableUntil: form.availableUntil,
       });
     } finally {
       pending.current = false;
@@ -75,16 +59,10 @@ export function useAssociateContentForm({ onValidSubmit, unit } = {}) {
 
   /**
    * Tras asociar, el contenido deja de estar disponible.
-   * Se limpian el contenido y las fechas para permitir una nueva asociación
-   * sobre la misma unidad temporal seleccionada en la URL.
+   * Se limpia para permitir una nueva asociación sobre la misma unidad temporal seleccionada en la URL.
    */
   function clearAssociationForm() {
-    setForm((currentForm) => ({
-      ...currentForm,
-      contentId: '',
-      availableFrom: '',
-      availableUntil: '',
-    }));
+    setForm({ contentId: '' });
   }
 
   return {

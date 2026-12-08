@@ -8,10 +8,12 @@ import {
 } from '../chatApiUtils.js';
 
 // RF-25: GET /chat/admin/flujos. Responde `{ data: { items }, meta }`
-// (sin envoltorio adicional). Filtros: modalidad, estado, page, page_size.
+// (sin envoltorio adicional). Filtros: modalidad, estado,
+// id_unidad_temporal, page, page_size.
 export async function listarFlujos({
   modalidad,
   estado,
+  idUnidadTemporal,
   page = 1,
   pageSize = 10,
 } = {}) {
@@ -20,6 +22,7 @@ export async function listarFlujos({
 
     if (modalidad) params.modalidad = modalidad;
     if (estado) params.estado = estado;
+    if (idUnidadTemporal) params.id_unidad_temporal = idUnidadTemporal;
 
     const response = await apiClient.get(`${CHAT}/admin/flujos`, { params });
     const { data, meta } = response.data ?? {};

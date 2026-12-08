@@ -16,6 +16,25 @@ export function buscarNodoPaquete(paquete, idNodo) {
 const esObjeto = (valor) => valor !== null && typeof valor === 'object';
 
 /*
+ * Día del nodo: el paquete lleva la misma `disponibilidad` que /iniciar
+ * (`{ habilitado, habilita_aprox }`). Como se guardó antes, un nodo en espera
+ * se habilita al llegar su fecha en el dispositivo; el servidor lo vuelve a
+ * comprobar al sincronizar. Sin el campo no hay espera.
+ */
+function disponibilidadLocal({ disponibilidad }, ahora) {
+  const habilitaAprox = disponibilidad?.habilita_aprox ?? null;
+
+  return {
+    habilitado:
+      disponibilidad?.habilitado !== false ||
+      (habilitaAprox !== null && Date.parse(habilitaAprox) <= ahora.getTime()),
+    habilitaAprox,
+  };
+}
+
+export const enEspera = (nodo) => nodo?.disponibilidad?.habilitado === false;
+
+/*
  * Nodo del paquete (contrato 5a, snake_case) → el mismo modelo que pinta
  * la conversación en línea (mapNodoActual). Los bloques RECURSO no se
  * pintan aquí: su presentación es del componente multimedia (tarea 1);
@@ -23,10 +42,14 @@ const esObjeto = (valor) => valor !== null && typeof valor === 'object';
  * dispositivo. Un bloque de otro tipo tampoco se puede presentar y se
  * cuenta en `otrosNoPresentables`.
  */
-export function aNodoInterfaz(nodoPaquete) {
-  const bloques = Array.isArray(nodoPaquete.bloques)
-    ? nodoPaquete.bloques.filter(esObjeto)
-    : [];
+export function aNodoInterfaz(nodoPaquete, ahora = new Date()) {
+  const disponibilidad = disponibilidadLocal(nodoPaquete, ahora);
+  // Un nodo en espera no muestra contenido ni entrada, como en línea.
+  const visible = disponibilidad.habilitado;
+  const bloques =
+    visible && Array.isArray(nodoPaquete.bloques)
+      ? nodoPaquete.bloques.filter(esObjeto)
+      : [];
   const idsRecurso = [];
   let otrosNoPresentables = 0;
 
@@ -50,7 +73,8 @@ export function aNodoInterfaz(nodoPaquete) {
       bloques: bloques
         .filter((bloque) => TEXTUALES.includes(bloque.tipo))
         .map(({ orden, tipo, texto }) => ({ orden, tipo, texto })),
-      entrada: nodoPaquete.entrada,
+      disponibilidad,
+      entrada: visible ? nodoPaquete.entrada : null,
     },
   });
 

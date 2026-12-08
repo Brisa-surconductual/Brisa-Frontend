@@ -1,3 +1,4 @@
+import { enEspera } from '../../../services/offline/nodoPaquete.js';
 import { MENSAJE_RF34 } from '../../../types/index.js';
 
 export const ESTADO_OFFLINE = Object.freeze({
@@ -142,13 +143,20 @@ export function offlineReducer(state, action) {
 }
 
 export function selectItems(state) {
-  return state.actual
+  // Un nodo en espera no tiene contenido que pintar en el hilo.
+  return state.actual && !enEspera(state.actual.nodo)
     ? [...state.historial, itemNodo(state, true)]
     : state.historial;
 }
 
 // El formulario solo existe mientras se puede responder.
 export const selectNodoFormulario = (state) =>
-  state.actual && (state.estado === LISTO || state.estado === GUARDANDO)
+  state.actual &&
+  !enEspera(state.actual.nodo) &&
+  (state.estado === LISTO || state.estado === GUARDANDO)
     ? state.actual.nodo
     : null;
+
+// Datos de la espera (o null si el nodo ya está habilitado).
+export const selectEspera = (state) =>
+  enEspera(state.actual?.nodo) ? state.actual.nodo.disponibilidad : null;

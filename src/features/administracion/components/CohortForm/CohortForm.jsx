@@ -14,8 +14,8 @@ import { CohortNotice } from '../CohortNotice/index.js';
  * y manejadores; no sabe de dónde vienen los datos ni cómo se guardan.
  *
  * Cronograma por cohorte: solo se pueden elegir los cronogramas libres;
- * el base y los que ya pertenecen a otra cohorte se listan aparte con
- * su motivo. Junto a las fechas se muestra la duración de la plantilla
+ * los de otra cohorte aparecen como «Ocupado», sin poder elegirse, y con
+ * el base se listan aparte con su motivo. Junto a las fechas se muestra la duración de la plantilla
  * del cronograma elegido y se avisa si el periodo no coincide.
  */
 /*
@@ -66,10 +66,15 @@ function UnavailableSchedules({ schedules }) {
         aria-labelledby="cohort-unavailable-schedules"
         className="m-0 flex list-none flex-col gap-[var(--space-1)] p-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)]"
       >
-        {schedules.map(({ id, name, reason }) => (
+        {schedules.map(({ id, name, reason, occupied }) => (
           <li key={id} className="[overflow-wrap:anywhere]">
             <span className="font-semibold text-[var(--text-primary)]">{name?.trim() || 'Sin nombre'}</span>
             {' · '}
+            {occupied && (
+              <span className="mr-[var(--space-1)] inline-flex rounded-[var(--radius-full)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-[var(--space-2)] text-[length:var(--font-size-xs)] font-bold text-[var(--warning-text)]">
+                Ocupado
+              </span>
+            )}
             {reason}
           </li>
         ))}
@@ -203,8 +208,17 @@ export function CohortForm({
               name="scheduleId"
               label="Cronograma asociado"
               placeholder="Selecciona un cronograma disponible"
-              hint="Solo se muestran cronogramas activos que no pertenecen a otra cohorte. El cronograma base no se asigna a cohortes."
-              options={scheduleOptions}
+              hint="Los cronogramas de otra cohorte aparecen como «Ocupado» y no se pueden elegir. El cronograma base no se asigna a cohortes."
+              options={[
+                ...scheduleOptions,
+                ...unavailableSchedules
+                  .filter(({ occupied }) => occupied)
+                  .map(({ id, name, reason }) => ({
+                    value: id,
+                    label: `${name?.trim() || 'Sin nombre'} (Ocupado. ${reason})`,
+                    disabled: true,
+                  })),
+              ]}
               value={form.scheduleId}
               error={errors.scheduleId}
               onChange={onChange}

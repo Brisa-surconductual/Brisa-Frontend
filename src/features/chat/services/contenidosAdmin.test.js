@@ -3,7 +3,6 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { ContenidoAsociadoResumen } from '../components/ContenidoAsociadoResumen/ContenidoAsociadoResumen.jsx';
-import { ContenidoProgramacion } from '../components/ContenidoProgramacion/ContenidoProgramacion.jsx';
 import {
   buscarContenido,
   describirProgramacion,
@@ -99,28 +98,6 @@ describe('contenidosAdmin', () => {
     const d = describirProgramacion(programacionesDe('c-1', contenidos)[1]);
     expect(d.cronograma).toBe('Cronograma B (inactivo)');
     expect(d.disponibilidad).toBe('');
-  });
-});
-
-describe('ContenidoProgramacion', () => {
-  const contenidos = mapContenidos(catalogo);
-  const html = (props) =>
-    renderToStaticMarkup(createElement(ContenidoProgramacion, props));
-
-  it('lista cada cronograma con su unidad y fechas', () => {
-    const salida = html({
-      programaciones: programacionesDe('c-1', contenidos),
-    });
-
-    expect(salida).toContain('Cronograma A (activo)');
-    expect(salida).toContain('Unidad 3 · Semana 3');
-    expect(salida).toContain('Fechas de la plantilla del cronograma');
-  });
-
-  it('avisa si el contenido no está programado en ningún cronograma', () => {
-    expect(html({ programaciones: [] })).toContain(
-      'no está programado en ningún cronograma',
-    );
   });
 });
 

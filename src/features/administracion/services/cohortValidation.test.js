@@ -138,8 +138,8 @@ describe('Un cronograma por cohorte (CA-F3-1)', () => {
     expect(partitionSchedules(SCHEDULES)).toEqual({
       selectable: [SCHEDULES[0]],
       unavailable: [
-        { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
-        { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+        { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.', occupied: false },
+        { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».', occupied: true },
       ],
     });
   });

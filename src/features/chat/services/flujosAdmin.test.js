@@ -36,6 +36,7 @@ describe('mapFlujo', () => {
       nombre: 'Grupal base',
       estado: 'PUBLICADO',
       version: 2,
+      idUnidadTemporal: null,
       fechaCreacion: '2026-11-01T10:00:00.000Z',
       fechaPublicacion: '2026-11-02T10:00:00.000Z',
       fechaArchivado: null,
