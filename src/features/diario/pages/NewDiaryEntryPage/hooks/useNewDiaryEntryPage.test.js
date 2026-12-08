@@ -42,6 +42,7 @@ vi.mock('../../../api/configuracion/obtenerConfiguracion.js', () => ({ obtenerCo
 vi.mock('../../../api/entradas/registrarEntrada.js', () => ({ registrarEntrada: vi.fn() }));
 
 // Orden de los useState del hook.
+const ID_SUGERENCIA = 1;
 const CARGA = 3;
 const TEXTO = 4;
 const ESTADO = 6;
@@ -267,5 +268,29 @@ describe('useNewDiaryEntryPage: carga y sugerencia', () => {
     await page.enviar();
 
     expect(registrarEntrada.mock.calls[0][0].idSugerencia).toBe('s-1');
+    // De un solo uso: «Escribir otra» ya no la envía.
+    expect(ultimo(ID_SUGERENCIA)).toBeNull();
+  });
+
+  it('las palabras de la nube llegan escritas y cuentan para el límite (RF-45)', () => {
+    router.location = { pathname: '/app/estudiante/diario/nueva', state: { palabrasSugeridas: ['calma', 'fuerza'] } };
+
+    const page = render({ [CARGA]: LISTO });
+
+    expect(page.texto).toBe('calma, fuerza ');
+    expect(page.palabras).toBe(2);
+  });
+
+  it('una sugerencia que ya no vale no impide guardar: se envía sin ella', async () => {
+    router.location = { pathname: '/app/estudiante/diario/nueva', state: { idSugerencia: 's-1' } };
+    const registro = { idEntrada: 'e-1', fechaHoraRegistro: '2026-12-06T15:00:00Z' };
+    registrarEntrada
+      .mockRejectedValueOnce({ status: 409, codigo: CODIGO_DIARIO.SUGERENCIA_INVALIDA, mensaje: '' })
+      .mockResolvedValueOnce(registro);
+
+    await render(VALIDA).enviar();
+
+    expect(registrarEntrada.mock.calls.map(([e]) => e.idSugerencia)).toEqual(['s-1', null]);
+    expect(ultimo(GUARDADA)).toBe(registro);
   });
 });
