@@ -7,6 +7,7 @@ import { TEXTO_DIARIO } from '../../../types/diario.js';
 import { CravingScale } from './CravingScale.jsx';
 import { EntryTextArea } from './EntryTextArea.jsx';
 import { ErrorNotice } from './ErrorNotice.jsx';
+import { GuiasOpcionales } from './GuiasOpcionales.jsx';
 
 const noop = () => {};
 
@@ -162,5 +163,66 @@ describe('ErrorNotice', () => {
 
   it('otro error: sin enlace', () => {
     expect(aviso(undefined)).not.toContain('/registro/consentimiento');
+  });
+});
+
+describe('GuiasOpcionales (RF-41)', () => {
+  const guias = [
+    { texto: 'Guía de prueba 1' },
+    { texto: 'Guía de prueba 2' },
+    { texto: 'Guía de prueba 3' },
+  ];
+  const panel = (props) =>
+    renderToStaticMarkup(
+      <GuiasOpcionales guias={guias} abiertoAlInicio {...props} />,
+    );
+
+  it('sin guías no pinta nada', () => {
+    expect(panel({ guias: [] })).toBe('');
+  });
+
+  it('pinta el título y las guías en el orden recibido, sin modificarlas', () => {
+    const html = panel();
+    const items = [...html.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map((m) => m[1]);
+
+    expect(html).toContain('Guías opcionales');
+    expect(items).toEqual(['Guía de prueba 1', 'Guía de prueba 2', 'Guía de prueba 3']);
+  });
+
+  it('abierto si el campo estaba vacío; colapsado si ya había texto', () => {
+    expect(panel()).toContain('aria-expanded="true"');
+    expect(panel()).not.toMatch(/<ul[^>]*hidden/);
+
+    const colapsado = panel({ abiertoAlInicio: false });
+    expect(colapsado).toContain('aria-expanded="false"');
+    expect(colapsado).toMatch(/<ul[^>]*hidden=""/);
+    // Contraído, las guías siguen en el documento, solo ocultas.
+    expect(colapsado).toContain('Guía de prueba 1');
+  });
+
+  it('disclosure accesible: botón con aria-controls hacia la lista', () => {
+    const html = panel();
+
+    expect(html).toMatch(/<button type="button" id="diario-guias-boton" aria-expanded="true" aria-controls="diario-guias-lista"/);
+    expect(html).toContain('id="diario-guias-lista"');
+    expect(html).toContain('aria-labelledby="diario-guias-boton"');
+  });
+
+  it('es solo referencia: sin campos, enlaces, alertas ni datos técnicos', () => {
+    const html = panel({
+      guias: [{ texto: 'Guía de prueba 1', id_guia: 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f', tipo: 'PREGUNTA' }],
+    });
+
+    expect(html).not.toMatch(/<a |<input|<textarea|role="alert"|aria-live/);
+    expect(html).not.toContain('c1d2e3f4');
+    expect(html).not.toContain('PREGUNTA');
+    expect(html.match(/<button/g)).toHaveLength(1);
+  });
+
+  it('usa tokens del sistema de diseño, sin colores fijos', () => {
+    const html = panel();
+
+    expect(html).toContain('bg-[var(--surface-card)]');
+    expect(html).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
   });
 });

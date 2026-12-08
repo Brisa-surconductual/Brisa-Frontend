@@ -12,10 +12,14 @@ import { EmotionChips } from './components/EmotionChips.jsx';
 import { EntrySaved } from './components/EntrySaved.jsx';
 import { EntryTextArea } from './components/EntryTextArea.jsx';
 import { ErrorNotice } from './components/ErrorNotice.jsx';
+import { GuiasOpcionales } from './components/GuiasOpcionales.jsx';
+import { useGuiasOpcionales } from './hooks/useGuiasOpcionales.js';
 import { useNewDiaryEntryPage } from './hooks/useNewDiaryEntryPage.js';
 
 export function NewDiaryEntryPage() {
   const page = useNewDiaryEntryPage();
+  // RF-41: va aparte del formulario; si falla, la entrada se escribe igual.
+  const guias = useGuiasOpcionales();
   const { carga, errores, errorEnvio } = page;
 
   return (
@@ -66,6 +70,13 @@ export function NewDiaryEntryPage() {
             noValidate
             className="flex flex-col gap-[var(--space-5)]"
           >
+            {guias.length > 0 && (
+              <GuiasOpcionales
+                guias={guias}
+                abiertoAlInicio={page.texto === ''}
+              />
+            )}
+
             <EntryTextArea
               texto={page.texto}
               palabras={page.palabras}
