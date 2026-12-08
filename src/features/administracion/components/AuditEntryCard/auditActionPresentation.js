@@ -54,4 +54,5 @@ export const ACTION_PRESENTATION = Object.freeze({
   [AUDIT_ACTION.CREATE]: action('Registro', FilePlus2),
   [AUDIT_ACTION.UPDATE]: action('Modificación', FilePen),
   [AUDIT_ACTION.DELETE]: action('Eliminación', Trash2),
+  [AUDIT_ACTION.DIARY_QUERY]: action('Consulta de diario', BookOpen),
 });

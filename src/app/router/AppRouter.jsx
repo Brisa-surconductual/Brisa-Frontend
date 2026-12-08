@@ -66,6 +66,7 @@ import {
   ParticipantSessionsPage,
   SessionTraceabilityPage,
   PendingAlertsPage,
+  ParticipantDiaryPage,
 } from '@/features/administracion/index.js';
 
 import { LandingRoute } from './LandingRoute.jsx';
@@ -418,6 +419,12 @@ export function AppRouter() {
               <Route
                 path="administrativo/chat/participantes/:codigoParticipante/sesiones/:idSesion/trazabilidad"
                 element={<SessionTraceabilityPage />}
+              />
+
+              {/* RF-48 y RF-52: diario del participante por seudónimo A7 (solo lectura, auditado en el backend). */}
+              <Route
+                path="administrativo/participantes/:codigoParticipante/diario"
+                element={<ParticipantDiaryPage />}
               />
               </Route>
             </Route>

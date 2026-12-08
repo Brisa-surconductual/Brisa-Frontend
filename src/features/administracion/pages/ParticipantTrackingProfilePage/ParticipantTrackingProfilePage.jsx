@@ -29,6 +29,7 @@ import { CohortNotice } from '../../components/CohortNotice/index.js';
 import { ConsumptionTrendBadge } from '../../components/ConsumptionTrendBadge/index.js';
 import { NarrativeProgressSection } from '../../components/NarrativeProgressSection/index.js';
 import { NotificationInteractionSection } from '../../components/NotificationInteractionSection/index.js';
+import { ParticipantDiaryLink } from '../../components/ParticipantDiaryLink/index.js';
 import { ParticipantExportButton } from '../../components/ParticipantExportButton/index.js';
 import { ParticipantSessionsLink } from '../../components/ParticipantSessionsLink/index.js';
 import { ProfileIndicator } from '../../components/ProfileIndicator/index.js';
@@ -245,6 +246,13 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
       </header>
 
       <ParticipantSessionsLink
+        participantCode={code}
+        authentic={authenticCode}
+        returnTo={cohortId && code ? getParticipantTrackingPath(cohortId, code) : null}
+      />
+
+      {/* RF-48 y RF-52: mismo criterio de código auténtico que las sesiones del chat. */}
+      <ParticipantDiaryLink
         participantCode={code}
         authentic={authenticCode}
         returnTo={cohortId && code ? getParticipantTrackingPath(cohortId, code) : null}

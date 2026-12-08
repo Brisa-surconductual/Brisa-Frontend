@@ -92,9 +92,12 @@ describe('RF-148: límites del módulo administrativo', () => {
    * Los archivos de rutas no pueden hacer peticiones HTTP.
    */
   const READ_ONLY_REFERENCES = Object.freeze([
+    // RF-48 y RF-52: consulta seudonimizada del diario, solo GET a /admin/participantes.
+    'api/participantDiary/consultarDiarioParticipante.js',
     'api/vistasAgregadasApi.js',
     'utils/chatTraceabilityRoutes.js',
     'utils/cohortRoutes.js',
+    'utils/participantDiaryRoutes.js',
   ]);
 
   it('solo los archivos de consulta autorizados hacen referencia a M02, M03, M05, M06 o M07', () => {
@@ -106,6 +109,12 @@ describe('RF-148: límites del módulo administrativo', () => {
       if (name === 'api/vistasAgregadasApi.js') {
         expect(code).toContain('apiClient.get(');
         expect(code).toContain('/admin/cohortes/');
+        continue;
+      }
+      if (name === 'api/participantDiary/consultarDiarioParticipante.js') {
+        expect(code).toContain('apiClient.get(');
+        expect(code).toContain('/admin/participantes/');
+        expect(code).not.toMatch(/apiClient\.(?:post|put|patch|delete|request)\s*\(/);
         continue;
       }
       expect(code).not.toMatch(/apiClient|from\s+['"]axios['"]|\bfetch\s*\(/);
@@ -134,6 +143,8 @@ describe('RF-148: límites del módulo administrativo', () => {
       'api/individualPermissionsApi.js',
       'api/listAuditRecords.js',
       'api/observeReadOnlyRejections.js',
+      // RF-48 y RF-52: consulta seudonimizada del diario (solo GET).
+      'api/participantDiary/consultarDiarioParticipante.js',
       // RF-145: exportación CSV individual (solo GET).
       'api/participantExportApi.js',
       'api/participantesCohorteApi.js',
