@@ -1,15 +1,17 @@
 import { useEffect, useReducer } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { actualizarNodo } from '../../../api/arbol/actualizarNodo.js';
 import { actualizarTransicion } from '../../../api/arbol/actualizarTransicion.js';
 import { archivarFlujo } from '../../../api/arbol/archivarFlujo.js';
+import { clonarVersionFlujo } from '../../../api/arbol/clonarVersionFlujo.js';
 import { crearNodo } from '../../../api/arbol/crearNodo.js';
 import { crearTransicion } from '../../../api/arbol/crearTransicion.js';
 import { obtenerArbolFlujo } from '../../../api/arbol/obtenerArbolFlujo.js';
 import { obtenerCatalogos } from '../../../api/arbol/obtenerCatalogos.js';
 import { publicarFlujo } from '../../../api/arbol/publicarFlujo.js';
 import { listarTaxonomiaVariables } from '../../../api/taxonomia/listarTaxonomiaVariables.js';
+import { listarUnidades } from '../../../api/unidad/listarUnidades.js';
 import { useAutoDismiss } from '../../../hooks/useAutoDismiss.js';
 import { mapContenidos } from '../../../services/contenidosAdmin.js';
 import {
@@ -18,6 +20,7 @@ import {
   describirCondicionesCapturaPerfil,
   describirCondicionesCoberturaIncompleta,
   describirCondicionesGrafoInvalido,
+  describirCondicionesUnidad,
   describirErrorAdmin,
   mapArbol,
   MENSAJE_ACCION_FLUJO,
@@ -45,6 +48,7 @@ import {
   validarNodoContraVariable,
   variablePorCodigo,
 } from '../../../services/taxonomiaVariables.js';
+import { buscarUnidad, mapUnidades } from '../../../services/unidadesAdmin.js';
 import { ESTADO_FLUJO } from '../../../types/estadoFlujo.js';
 import {
   hayCambios,
@@ -91,11 +95,14 @@ async function cargarArbol(dispatch, idFlujo, estaCancelado) {
 
 export function useGroupTreeDetailPage() {
   const { flowId } = useParams();
+  const navigate = useNavigate();
   const [state, dispatch] = useReducer(
     treeDetailReducer,
     initialTreeDetailState,
   );
   const { reloadKey, editor, transitionEditor, arbol } = state;
+  const arbolCargado = arbol !== null;
+  const idUnidad = arbol?.flujo.idUnidadTemporal ?? null;
 
   useEffect(() => {
     let cancelado = false;
@@ -108,11 +115,13 @@ export function useGroupTreeDetailPage() {
   }, [flowId, reloadKey]);
 
   // Catálogos del backend para el selector de tipo de nodo y de contenido
-  // asociado (RF-25): solo contenido ya programado en un cronograma.
+  // asociado (RF-25): solo contenido de la unidad del flujo.
   useEffect(() => {
+    if (!arbolCargado) return undefined;
+
     let cancelado = false;
 
-    obtenerCatalogos()
+    obtenerCatalogos({ idUnidadTemporal: idUnidad })
       .then((catalogos) => {
         if (!cancelado) {
           dispatch({
@@ -127,7 +136,30 @@ export function useGroupTreeDetailPage() {
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [arbolCargado, idUnidad]);
+
+  // Unidad del flujo: define los días que puede usar cada nodo.
+  useEffect(() => {
+    if (!idUnidad) return undefined;
+
+    let cancelado = false;
+
+    listarUnidades()
+      .then((filas) => {
+        if (!cancelado) {
+          dispatch({
+            type: 'UNIDAD',
+            unidad: buscarUnidad(mapUnidades(filas), idUnidad),
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelado = true;
+      dispatch({ type: 'UNIDAD', unidad: null });
+    };
+  }, [idUnidad]);
 
   // RF-30B: taxonomía para el selector "Variable que captura". Incluye las
   // deshabilitadas para mostrar (y señalar) las que un nodo ya tenía.
@@ -158,6 +190,7 @@ export function useGroupTreeDetailPage() {
         esEdicion,
         nodos: arbol?.nodos,
         nodo: editor.nodo,
+        unidad: state.unidad,
       }),
       ...validarNodoContraVariable(
         editor.values,
@@ -329,8 +362,8 @@ export function useGroupTreeDetailPage() {
       dispatch({
         type: 'ESTADO_ACCION_ERROR',
         message: describirErrorAdmin(error),
-        // Solo GRAFO_INVALIDO, COBERTURA_INCOMPLETA y NODO_CAPTURA_PERFIL_INVALIDO
-        // (RF-25) traen condiciones estructuradas; nunca dos a la vez, el
+        // Solo GRAFO_INVALIDO, COBERTURA_INCOMPLETA, FLUJO_NO_AJUSTADO_A_UNIDAD
+        // y NODO_CAPTURA_PERFIL_INVALIDO (RF-25) traen condiciones estructuradas; nunca dos a la vez, el
         // resto de errores no agrega nada aquí.
         condiciones: [
           ...describirCondicionesGrafoInvalido(error?.detalles),
@@ -338,14 +371,35 @@ export function useGroupTreeDetailPage() {
             error?.detalles,
             arbol?.nodos,
           ),
+          ...describirCondicionesUnidad(error?.detalles),
           ...describirCondicionesCapturaPerfil(error?.detalles),
         ],
       });
     }
   }
 
+  // RF-25C: un flujo publicado no se edita; se copia en un borrador nuevo.
+  // Al publicarlo, el backend archiva la versión anterior de la unidad.
+  async function crearNuevaVersion() {
+    dispatch({ type: 'ESTADO_ACCION_START' });
+
+    try {
+      const { id_flujo: idNuevo } = await clonarVersionFlujo(flowId);
+      dispatch({ type: 'ESTADO_ACCION_OK', message: 'Nueva versión creada.' });
+      navigate(`/app/administrativo/chat/grupal/${idNuevo}`);
+    } catch (error) {
+      dispatch({
+        type: 'ESTADO_ACCION_ERROR',
+        message: describirErrorAdmin(error),
+      });
+    }
+  }
+
   return {
     ...state,
+    puedeVersionar:
+      idUnidad !== null && arbol.flujo.estado !== ESTADO_FLUJO.BORRADOR,
+    crearNuevaVersion,
     // Solo un borrador se puede editar (el backend rechaza el resto).
     canEdit: arbol?.flujo.estado === ESTADO_FLUJO.BORRADOR,
     accionesEstado: arbol ? accionesEstadoDisponibles(arbol.flujo.estado) : [],

@@ -1,14 +1,27 @@
-import { CircleCheck, House } from 'lucide-react';
+import { ArrowRight, CircleCheck, House } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
+
+import { describirAvance } from '../../../../services/sesionConversacional.js';
+import { diaHabilitacion } from '../../../../utils/diaHabilitacion.js';
 
 /*
  * RF-31: la sesión terminó (`esTerminal` o estado COMPLETADA). Sustituye
  * al formulario: no se admiten más respuestas y el historial sigue a la
  * vista. El texto es de interfaz y no clínico; el contenido de cierre lo
- * da el nodo final, que se muestra justo antes (A-016, RF-25).
+ * da el nodo final, que se muestra justo antes (A-016, RF-25). `avance` dice
+ * qué sigue; `habilitaCierre`, cuándo se abre un nodo final de otro día.
  */
-export function SesionCompletada({ tituloRef, onVolverInicio }) {
+export function SesionCompletada({
+  tituloRef,
+  avance = null,
+  habilitaCierre = null,
+  onContinuar,
+  onVolverInicio,
+}) {
+  const { titulo, texto } = describirAvance(avance);
+  const diaCierre = diaHabilitacion(habilitaCierre);
+
   return (
     <section
       aria-labelledby="sesion-completada-titulo"
@@ -26,14 +39,21 @@ export function SesionCompletada({ tituloRef, onVolverInicio }) {
           aria-hidden="true"
           className="shrink-0"
         />
-        ¡Has terminado tu terapia!
+        {titulo}
       </h2>
 
       <p className="m-0 text-[length:var(--font-size-sm)] text-pretty">
-        Llegaste al final del recorrido y tus respuestas quedaron guardadas.
-        Gracias por tu constancia: ya no se pueden agregar respuestas a esta
-        sesión.
+        {texto}
+        {diaCierre &&
+          ` El mensaje final de esta conversación se abre el ${diaCierre}.`}
       </p>
+
+      {avance?.disponible && (
+        <Button size="large" onClick={onContinuar}>
+          Continuar
+          <ArrowRight size={20} strokeWidth={1.8} aria-hidden="true" />
+        </Button>
+      )}
 
       <Button variant="secondary" size="large" onClick={onVolverInicio}>
         <House size={20} strokeWidth={1.8} aria-hidden="true" />

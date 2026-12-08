@@ -62,6 +62,11 @@ export function TreePresentationCard({
         <span className="rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-bg)] px-[var(--space-2)] py-[2px] font-[var(--font-mono)] font-semibold text-[var(--text-secondary)]">
           Tipo: {nodo.tipoNodo}
         </span>
+        {nodo.diaUnidad != null && (
+          <span className="font-bold text-[var(--text-secondary)]">
+            Día {nodo.diaUnidad} de la unidad
+          </span>
+        )}
       </div>
 
       <h3

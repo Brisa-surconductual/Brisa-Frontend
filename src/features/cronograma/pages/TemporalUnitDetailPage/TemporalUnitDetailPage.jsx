@@ -6,6 +6,7 @@ import {
   CircleCheck,
   FileStack,
   ListOrdered,
+  MessagesSquare,
   Pencil,
   Plus,
   SearchX,
@@ -50,13 +51,6 @@ function getScheduledContentStatus(
   return SCHEDULED_CONTENT_STATUS.COMPLETADO;
 }
 
-function formatAvailability(value) {
-  if (!value) {
-    return '—';
-  }
-
-  return new Date(value).toLocaleString();
-}
 export function TemporalUnitDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -114,6 +108,13 @@ export function TemporalUnitDetailPage() {
       {
         state: { unit },
       },
+    );
+  }
+
+  // Las features no se importan entre sí: el flujo se abre por su ruta.
+  function handleOpenFlow() {
+    navigate(
+      `/app/administrativo/chat/grupal?unidad=${encodeURIComponent(unitId)}`,
     );
   }
 
@@ -334,8 +335,7 @@ export function TemporalUnitDetailPage() {
               Contenidos asociados
             </h2>
             <p className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
-              Contenidos programados en esta unidad y su rango de
-              disponibilidad.
+              Contenidos que hacen parte de esta unidad.
             </p>
           </div>
 
@@ -384,11 +384,6 @@ export function TemporalUnitDetailPage() {
                     content.fechaInicioDisponibilidad,
                     content.fechaFinDisponibilidad,
                   )}
-                  subtitle={`${formatAvailability(
-                    content.fechaInicioDisponibilidad,
-                  )} al ${formatAvailability(
-                    content.fechaFinDisponibilidad,
-                  )}`}
                 />
               </li>
             ))}
@@ -403,6 +398,35 @@ export function TemporalUnitDetailPage() {
             Aún no hay contenidos asociados a esta unidad temporal.
           </PanelNotice>
         )}
+      </section>
+
+      <section
+        aria-labelledby="flujo-unidad-titulo"
+        className={`${CARD_CLASS} flex flex-col gap-[var(--space-4)] sm:flex-row sm:items-start sm:justify-between`}
+      >
+        <div className="min-w-0">
+          <h2
+            id="flujo-unidad-titulo"
+            className="m-0 text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]"
+          >
+            Flujo de conversación
+          </h2>
+          <p className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
+            Crea, edita y publica la conversación del chat de esta unidad. El
+            cronograma solo se puede activar si todas sus unidades tienen un
+            flujo publicado.
+          </p>
+        </div>
+
+        <Button
+          variant="secondary"
+          onClick={handleOpenFlow}
+          disabled={isDeleted}
+          className="shrink-0"
+        >
+          <MessagesSquare size={18} strokeWidth={1.8} aria-hidden="true" />
+          Abrir flujo
+        </Button>
       </section>
 
       <EditTemporalUnitDialog

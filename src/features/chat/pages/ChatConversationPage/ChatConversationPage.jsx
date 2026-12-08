@@ -11,10 +11,10 @@ import {
 import { ChatErrorBoundary } from '../../components/ChatErrorBoundary/index.js';
 import { HistorialConversacion } from '../../components/HistorialConversacion/index.js';
 import { NodeInputForm } from '../../components/NodeInputForm/index.js';
+import { NodoEnEspera } from '../../components/NodoEnEspera/index.js';
 import { GLASS } from '../../utils/glass.js';
 
 import { DificultadRespuesta } from './components/DificultadRespuesta/index.js';
-import { NodoEnEspera } from './components/NodoEnEspera/index.js';
 import { SesionCompletada } from './components/SesionCompletada/index.js';
 import { StaleNodeNotice } from './components/StaleNodeNotice/index.js';
 import { useChatConversationPage } from './hooks/useChatConversationPage.js';
@@ -58,6 +58,7 @@ function ChatConversation() {
     inicioAlcanzado,
     completada,
     completadaRef,
+    avance,
     cargandoAnteriores,
     errorAnteriores,
     cargarAnteriores,
@@ -194,7 +195,13 @@ function ChatConversation() {
         )}
 
         {completada && (
-          <SesionCompletada tituloRef={completadaRef} onVolverInicio={goHome} />
+          <SesionCompletada
+            tituloRef={completadaRef}
+            avance={avance}
+            habilitaCierre={espera?.habilitaAprox}
+            onContinuar={goChat}
+            onVolverInicio={goHome}
+          />
         )}
 
         {estado === ENVIANDO && (

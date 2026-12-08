@@ -9,6 +9,8 @@ export const BLOQUEO_OFFLINE = Object.freeze({
   // La validación o la transición usan una regla cuya semántica no está
   // definida en el contrato de la Etapa 3: no se acepta la respuesta.
   REGLA_NO_SOPORTADA: 'REGLA_NO_SOPORTADA',
+  // El nodo es de un día que todavía no llega.
+  NODO_EN_ESPERA: 'NODO_EN_ESPERA',
   // Ninguna transición se cumple (en el servidor, SIN_TRANSICION).
   SIN_TRANSICION: 'SIN_TRANSICION',
   // La sesión local no conoce su última secuencia: no se inventa.
@@ -36,6 +38,8 @@ export const MENSAJE_BLOQUEO = Object.freeze({
   [BLOQUEO_OFFLINE.NODO_AUSENTE]: MENSAJE_RF34.NODO_AUSENTE,
   [BLOQUEO_OFFLINE.REGLA_NO_SOPORTADA]:
     'Esta pregunta no se puede responder sin conexión: sus reglas de validación no se pueden aplicar en el dispositivo.',
+  [BLOQUEO_OFFLINE.NODO_EN_ESPERA]:
+    'Esta parte de la conversación todavía no está disponible.',
   // Mismo texto que el servidor para SIN_TRANSICION.
   [BLOQUEO_OFFLINE.SIN_TRANSICION]:
     'No se pudo determinar la siguiente acción en la conversación.',

@@ -74,6 +74,18 @@ describe('treeDetailReducer · editor de nodos', () => {
     expect(next.editor.values.texto).toBe('');
   });
 
+  it('un nodo nuevo empieza en el último día usado de la unidad', () => {
+    const abrir = (nodos, unidad = { id: 'u-1' }) =>
+      reduce(
+        { ...initialTreeDetailState, unidad, arbol: { nodos } },
+        { type: 'EDITOR_OPEN_CREATE' },
+      ).editor.values.diaUnidad;
+
+    expect(abrir([])).toBe('1');
+    expect(abrir([{ diaUnidad: 3 }, { diaUnidad: 2 }])).toBe('3');
+    expect(abrir([], null)).toBe('');
+  });
+
   it('abrir para editar precarga los valores del nodo', () => {
     const next = reduce(initialTreeDetailState, {
       type: 'EDITOR_OPEN_EDIT',
@@ -87,6 +99,7 @@ describe('treeDetailReducer · editor de nodos', () => {
       esNodoInicial: false,
       esNodoFinal: false,
       orden: '3',
+      diaUnidad: '',
       idContenido: '',
       tieneEntrada: false,
       variableCodigo: '',

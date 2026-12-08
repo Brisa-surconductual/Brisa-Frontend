@@ -85,7 +85,15 @@ export function partitionSchedules(schedules = [], cohortId = null) {
   for (const schedule of getActiveSchedules(schedules)) {
     const reason = getScheduleUnavailableReason(schedule, cohortId);
 
-    if (reason) unavailable.push({ id: schedule.id, name: schedule.name, reason });
+    if (reason) {
+      unavailable.push({
+        id: schedule.id,
+        name: schedule.name,
+        reason,
+        // Ocupado: lo tiene otra cohorte (el base no está ocupado).
+        occupied: !schedule.isBase,
+      });
+    }
     else selectable.push(schedule);
   }
 

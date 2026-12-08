@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
 import { mapNodoActual } from '../../../services/nodoActual.js';
-import { NodoEnEspera } from '../components/NodoEnEspera/NodoEnEspera.jsx';
-import { textoHabilitacion } from './esperaCronograma.js';
+import { NodoEnEspera } from '../../../components/NodoEnEspera/NodoEnEspera.jsx';
+import { diaHabilitacion } from '../../../utils/diaHabilitacion.js';
 import {
   ESTADO_CONVERSACION as E,
   conversationReducer,
@@ -92,10 +92,10 @@ describe('nodo en espera del cronograma (CA-26-E1 a CA-26-E4)', () => {
     ).toBe(ACCION_ERROR_ENVIO.DESACTUALIZADO);
   });
 
-  it('la tarjeta muestra la fecha aproximada o un texto sin fecha', () => {
+  it('la tarjeta dice qué día continúa (Colombia) o un texto sin fecha', () => {
     const conFecha = renderToStaticMarkup(
       createElement(NodoEnEspera, {
-        habilitaAprox: '2026-12-01T12:00:00.000Z',
+        habilitaAprox: '2026-12-09T05:00:00.000Z',
         onVolverInicio: () => {},
       }),
     );
@@ -106,11 +106,10 @@ describe('nodo en espera del cronograma (CA-26-E1 a CA-26-E4)', () => {
       }),
     );
 
-    expect(conFecha).toContain(
-      'Tu siguiente sesión se habilita aproximadamente el',
-    );
-    expect(conFecha).toContain('2026');
+    expect(conFecha).toContain('Continúa el 9 de diciembre');
+    // Un minuto antes de medianoche en Colombia aún es el día 8.
+    expect(diaHabilitacion('2026-12-09T04:59:00.000Z')).toBe('8 de diciembre');
     expect(sinFecha).toContain('cuando avance tu cronograma');
-    expect(textoHabilitacion('no-es-fecha')).toBeNull();
+    expect(diaHabilitacion('no-es-fecha')).toBeNull();
   });
 });

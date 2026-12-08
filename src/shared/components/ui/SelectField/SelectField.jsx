@@ -52,6 +52,7 @@ export function SelectField({
             <option
               key={option.value}
               value={option.value}
+              disabled={option.disabled}
             >
               {option.label}
             </option>

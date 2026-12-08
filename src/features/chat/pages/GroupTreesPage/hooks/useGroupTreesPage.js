@@ -1,14 +1,17 @@
 import { useEffect, useReducer } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { crearFlujoGrupal } from '../../../api/arbol/crearFlujoGrupal.js';
 import { listarFlujos } from '../../../api/arbol/listarFlujos.js';
 import { obtenerCatalogos } from '../../../api/arbol/obtenerCatalogos.js';
+import { listarUnidades } from '../../../api/unidad/listarUnidades.js';
 import {
   describirErrorAdmin,
   mapFlujo,
   mapListadoFlujos,
   validarNombreFlujo,
 } from '../../../services/flujosAdmin.js';
+import { mapUnidades } from '../../../services/unidadesAdmin.js';
 import { MODALIDAD } from '../../../types/estadosChat.js';
 import {
   groupTreesReducer,
@@ -16,12 +19,19 @@ import {
 } from '../utils/groupTreesState.js';
 
 const PAGE_SIZE = 10;
+// La unidad elegida va en la dirección: así se llega desde el cronograma.
+const PARAM_UNIDAD = 'unidad';
 
-async function cargarListado(dispatch, { estado, page }, estaCancelado) {
+async function cargarListado(
+  dispatch,
+  { estado, idUnidad, page },
+  estaCancelado,
+) {
   try {
     const respuesta = await listarFlujos({
       modalidad: MODALIDAD.GRUPAL,
       estado,
+      idUnidadTemporal: idUnidad,
       page,
       pageSize: PAGE_SIZE,
     });
@@ -41,17 +51,42 @@ export function useGroupTreesPage() {
     groupTreesReducer,
     initialGroupTreesState,
   );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const idUnidad = searchParams.get(PARAM_UNIDAD) ?? '';
   const { estado, page, reloadKey } = state;
 
   useEffect(() => {
     let cancelado = false;
 
-    void cargarListado(dispatch, { estado, page }, () => cancelado);
+    void cargarListado(dispatch, { estado, idUnidad, page }, () => cancelado);
 
     return () => {
       cancelado = true;
     };
-  }, [estado, page, reloadKey]);
+  }, [estado, idUnidad, page, reloadKey]);
+
+  useEffect(() => {
+    let cancelado = false;
+
+    listarUnidades()
+      .then((filas) => {
+        if (!cancelado) {
+          dispatch({ type: 'UNIDADES', unidades: mapUnidades(filas) });
+        }
+      })
+      .catch((error) => {
+        if (!cancelado) {
+          dispatch({
+            type: 'UNIDADES_ERROR',
+            message: describirErrorAdmin(error),
+          });
+        }
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   // Los estados del filtro salen del catálogo del backend. Si falla, se
   // conservan los del enum local: no bloquea la pantalla.
@@ -74,6 +109,15 @@ export function useGroupTreesPage() {
   }, []);
 
   async function createFlow() {
+    // Un flujo sin unidad no se puede publicar.
+    if (!idUnidad) {
+      dispatch({
+        type: 'UNIDAD_ERROR',
+        message: 'Elige la unidad temporal del flujo.',
+      });
+      return;
+    }
+
     const mensajeNombre = validarNombreFlujo(state.nombre);
 
     if (mensajeNombre) {
@@ -85,7 +129,10 @@ export function useGroupTreesPage() {
 
     try {
       const creado = mapFlujo(
-        await crearFlujoGrupal({ nombre: state.nombre.trim() }),
+        await crearFlujoGrupal({
+          nombre: state.nombre.trim(),
+          idUnidadTemporal: idUnidad,
+        }),
       );
 
       dispatch({
@@ -99,6 +146,11 @@ export function useGroupTreesPage() {
 
   return {
     ...state,
+    idUnidad,
+    changeUnidad: (id) => {
+      dispatch({ type: 'UNIDAD_CHANGE' });
+      setSearchParams(id ? { [PARAM_UNIDAD]: id } : {}, { replace: true });
+    },
     changeNombre: (nombre) => dispatch({ type: 'NAME_CHANGE', nombre }),
     createFlow,
     changeEstado: (valor) =>

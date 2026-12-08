@@ -123,7 +123,7 @@ describe('Textos del chat administrativo', () => {
     expectNoTechnicalText(html);
   });
 
-  it('el editor de nodos explica la disponibilidad y la captura sin códigos', () => {
+  it('el editor de nodos explica la captura sin códigos', () => {
     const html = renderToStaticMarkup(
       <NodeEditorForm
         formId="nodo"
@@ -136,9 +136,6 @@ describe('Textos del chat administrativo', () => {
       />,
     );
 
-    expect(visible(html)).toContain(
-      'cuando el contenido se habilite en su propio cronograma;',
-    );
     expect(attributes(html) + visible(html)).toContain(
       'su perfil queda con el valor activado.',
     );

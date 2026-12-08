@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  CalendarClock,
   CircleCheck,
   History,
   Info,
@@ -11,7 +12,11 @@ import {
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 
-import { MENSAJE_RECUPERADA_DESDE_HISTORIAL } from '../../services/sesionConversacional.js';
+import {
+  MENSAJE_RECUPERADA_DESDE_HISTORIAL,
+  avanceTrasCompletar,
+  describirAvance,
+} from '../../services/sesionConversacional.js';
 import { ESTADO_PANTALLA_ENTRADA } from '../../types/estadoPantallaEntrada.js';
 
 import { BrisaMark } from './components/BrisaMark/index.js';
@@ -29,7 +34,9 @@ function SessionDetails({ sesion }) {
     <dl className="m-0 mt-[var(--space-4)] flex flex-col gap-[var(--space-2)] text-[length:var(--font-size-sm)]">
       {unidad?.nombreUnidad && (
         <div className="flex justify-center gap-[var(--space-2)]">
-          <dt className="font-semibold text-[var(--text-muted)]">Unidad</dt>
+          <dt className="font-semibold text-[var(--text-muted)]">
+            Unidad actual
+          </dt>
           <dd className="m-0 font-bold text-[var(--text-primary)]">
             {unidad.nombreUnidad}
           </dd>
@@ -53,6 +60,9 @@ function SessionDetails({ sesion }) {
 export function ChatEntryPage() {
   const { estado, sesion, error, retry, goHome, goLogin, goConversation } =
     useChatEntryPage();
+  const avance = describirAvance(
+    avanceTrasCompletar(sesion, sesion?.sesion?.idSesion),
+  );
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-[480px] flex-col justify-center py-[var(--space-6)]">
@@ -113,9 +123,7 @@ export function ChatEntryPage() {
             </Button>
           }
         >
-          <p className="m-0">
-            Empezamos desde el principio de tu intervención.
-          </p>
+          <p className="m-0">Empezamos desde el principio de esta unidad.</p>
           <SessionDetails sesion={sesion} />
         </EntryStatePanel>
       )}
@@ -123,7 +131,7 @@ export function ChatEntryPage() {
       {estado === ESTADO_PANTALLA_ENTRADA.COMPLETADA && (
         <EntryStatePanel
           titleId={TITLE_ID}
-          title="¡Has terminado tu terapia!"
+          title={avance.titulo}
           visual={
             <CircleCheck
               size={40}
@@ -146,30 +154,37 @@ export function ChatEntryPage() {
             </>
           }
         >
-          <p className="m-0">
-            Completaste esta conversación y tus respuestas quedaron guardadas.
-          </p>
-          <p className="m-0 mt-[var(--space-2)]">
-            Podrás comenzar otra conversación cuando se publique un nuevo
-            recorrido para ti.
-          </p>
+          <p className="m-0">{avance.texto}</p>
           <SessionDetails sesion={sesion} />
         </EntryStatePanel>
       )}
 
       {estado === ESTADO_PANTALLA_ENTRADA.ERROR && (
         <EntryStatePanel
-          tone="danger"
-          role="alert"
+          {...(error.enEspera
+            ? { role: 'status', title: 'Tu programa está por empezar' }
+            : {
+                tone: 'danger',
+                role: 'alert',
+                title: 'No pudimos iniciar tu chat',
+              })}
           titleId={TITLE_ID}
-          title="No pudimos iniciar tu chat"
           visual={
-            <AlertTriangle
-              size={40}
-              strokeWidth={1.6}
-              className="text-[var(--danger)]"
-              aria-hidden="true"
-            />
+            error.enEspera ? (
+              <CalendarClock
+                size={40}
+                strokeWidth={1.6}
+                className="text-[var(--brand-600)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <AlertTriangle
+                size={40}
+                strokeWidth={1.6}
+                className="text-[var(--danger)]"
+                aria-hidden="true"
+              />
+            )
           }
           actions={
             <>

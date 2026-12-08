@@ -10,6 +10,10 @@ export const initialGroupTreesState = Object.freeze({
   loadError: '',
   // Catálogo de estados para el filtro (enum del backend)
   estadoOptions: Object.values(ESTADO_FLUJO),
+  // Unidades temporales de todos los cronogramas; null mientras cargan.
+  unidades: null,
+  unidadesError: '',
+  unidadError: '',
   // Formulario de creación
   nombre: '',
   nombreError: '',
@@ -42,6 +46,25 @@ export function groupTreesReducer(state, action) {
 
     case 'CATALOG':
       return { ...state, estadoOptions: action.estados };
+
+    case 'UNIDADES':
+      return { ...state, unidades: action.unidades, unidadesError: '' };
+
+    case 'UNIDADES_ERROR':
+      return { ...state, unidades: [], unidadesError: action.message };
+
+    // Otra unidad en la dirección: se vuelve a la primera página.
+    case 'UNIDAD_CHANGE':
+      return {
+        ...state,
+        page: 1,
+        status: 'loading',
+        unidadError: '',
+        creation: initialGroupTreesState.creation,
+      };
+
+    case 'UNIDAD_ERROR':
+      return { ...state, unidadError: action.message };
 
     case 'NAME_CHANGE':
       return {

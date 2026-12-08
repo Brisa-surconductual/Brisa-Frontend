@@ -1,19 +1,14 @@
-import { CalendarClock, FilePlus2, Info, Link2 } from 'lucide-react';
+import { FilePlus2, Info, Link2 } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { SelectField } from '@/shared/components/ui/SelectField/index.js';
-import { TextField } from '@/shared/components/ui/TextField/index.js';
-
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('es-CO', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 /**
  * HU-CR-02 / RF-10: asociar un contenido del catálogo a una unidad temporal.
  *
  * La unidad temporal ya fue seleccionada antes de ingresar a esta pantalla.
- * El formulario solo solicita el contenido y su rango de disponibilidad.
+ * El formulario solo solicita el contenido: su disponibilidad es la de la
+ * unidad y el día exacto lo define cada nodo del flujo de conversación.
  */
 export function AssociateContentForm({
   form,
@@ -26,7 +21,6 @@ export function AssociateContentForm({
   onCancel,
   onCreateContent,
   isSubmitting = false,
-  unit,
 }) {
   const hasContentOptions = contentOptions.length > 0;
 
@@ -55,12 +49,12 @@ export function AssociateContentForm({
               id="associate-content-form-title"
               className="m-0 text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]"
             >
-              Programar un contenido
+              Asociar un contenido
             </h2>
 
             <p className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
-              Selecciona el contenido y el rango de disponibilidad en el que
-              estará habilitado.
+              Selecciona el contenido que hará parte de esta unidad. Puedes
+              asociar varios.
             </p>
           </div>
         </div>
@@ -73,21 +67,10 @@ export function AssociateContentForm({
             aria-hidden="true"
           />
 
-          <div className="flex min-w-0 flex-col gap-[var(--space-1)] text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)]">
-            {unit && (
-              <p className="m-0 font-semibold">
-                Rango permitido (hora de tu dispositivo):{' '}
-                {DATE_TIME_FORMAT.format(new Date(unit.startDate))}
-                {' — '}
-                {DATE_TIME_FORMAT.format(new Date(unit.endDate))}
-                .
-              </p>
-            )}
-            <p className="m-0">
-              Estas fechas pertenecen a la plantilla. La disponibilidad se
-              desplaza según el inicio individual de cada estudiante.
-            </p>
-          </div>
+          <p className="m-0 min-w-0 text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)]">
+            El contenido usa las fechas de la unidad. El día en que aparece en
+            el chat se elige en cada nodo del flujo.
+          </p>
         </div>
 
         <SelectField
@@ -112,50 +95,6 @@ export function AssociateContentForm({
             </Button>
           </div>
         )}
-
-        <fieldset className="m-0 flex min-w-0 flex-col gap-[var(--space-3)] border-0 p-0">
-          <legend className="mb-[var(--space-3)] inline-flex items-center gap-[var(--space-2)] p-0 text-[length:var(--font-size-sm)] font-bold text-[var(--text-primary)]">
-            <CalendarClock
-              size={16}
-              strokeWidth={1.8}
-              className="text-[var(--text-muted)]"
-              aria-hidden="true"
-            />
-            Disponibilidad
-          </legend>
-
-          <div className="grid grid-cols-1 gap-[var(--space-4)] @lg:grid-cols-2">
-            <TextField
-              id="associate-content-available-from"
-              name="availableFrom"
-              type="datetime-local"
-              disabled={!hasContentOptions}
-              step="60"
-              min={unit?.startDate}
-              max={unit?.endDate}
-              label="Inicio de disponibilidad"
-              value={form.availableFrom}
-              error={errors.availableFrom}
-              required
-              onChange={onChange}
-            />
-
-            <TextField
-              id="associate-content-available-until"
-              name="availableUntil"
-              type="datetime-local"
-              disabled={!hasContentOptions}
-              step="60"
-              min={unit?.startDate}
-              max={unit?.endDate}
-              label="Fin de disponibilidad"
-              value={form.availableUntil}
-              error={errors.availableUntil}
-              required
-              onChange={onChange}
-            />
-          </div>
-        </fieldset>
 
         {/*
           La región se monta siempre, no solo cuando hay mensaje: si apareciera

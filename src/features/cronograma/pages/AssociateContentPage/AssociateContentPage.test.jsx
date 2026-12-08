@@ -12,22 +12,17 @@ import {
 } from '../../test-utils/directRender.js';
 import { AssociateContentForm } from '../../components/AssociateContentForm/AssociateContentForm.jsx';
 import { classifyCatalogForSchedule } from '../../utils/catalogForSchedule.js';
-import { ScheduledContentAvailabilityForm } from '../../components/ScheduledContentAvailabilityForm/ScheduledContentAvailabilityForm.jsx';
 import { AssociateContentPage } from './AssociateContentPage.jsx';
 import { getUnitTemporalByShulde } from '@/features/cronograma/api/unidadTemporal/getUnitTemporalByShulde.jsx';
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   asociar: vi.fn(),
-  actualizar: vi.fn(),
   eliminar: vi.fn(),
   catalogo: vi.fn(),
   contenidos: vi.fn(),
   associateOptions: null,
-  availabilityOptions: null,
-  loadAvailability: vi.fn(),
   clearAssociationForm: vi.fn(),
-  resetAvailability: vi.fn(),
 }));
 
 vi.mock('react', async (importOriginal) =>
@@ -43,9 +38,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 
 vi.mock('@/features/cronograma/api/contenidoUnidadTemporal/asociarContenidoUnidadTemporal.jsx', () => ({
   asociarContenidoUnidadTemporal: (...args) => mocks.asociar(...args),
-}));
-vi.mock('@/features/cronograma/api/contenidoUnidadTemporal/actualizarDisponibilidadContenido.jsx', () => ({
-  actualizarDisponibilidadContenido: (...args) => mocks.actualizar(...args),
 }));
 vi.mock('@/features/cronograma/api/contenidoUnidadTemporal/eliminarAsociacionContenidoUnidadTemporal.jsx', () => ({
   eliminarAsociacionContenidoUnidadTemporal: (...args) => mocks.eliminar(...args),
@@ -65,7 +57,7 @@ vi.mock('./hooks/useAssociateContentForm.js', () => ({
   useAssociateContentForm: (options) => {
     mocks.associateOptions = options;
     return {
-      form: { contentId: '', availableFrom: '', availableUntil: '' },
+      form: { contentId: '' },
       errors: {},
       isSubmitting: false,
       handleChange: vi.fn(),
@@ -74,20 +66,6 @@ vi.mock('./hooks/useAssociateContentForm.js', () => ({
     };
   },
 }));
-vi.mock('./hooks/useScheduledContentAvailabilityForm.js', () => ({
-  useScheduledContentAvailabilityForm: (options) => {
-    mocks.availabilityOptions = options;
-    return {
-      form: { associationId: '', availableFrom: '', availableUntil: '' },
-      errors: {},
-      handleChange: vi.fn(),
-      handleSubmit: vi.fn(),
-      loadAvailability: mocks.loadAvailability,
-      resetForm: mocks.resetAvailability,
-    };
-  },
-}));
-
 const UNIT = Object.freeze({
   id: 'u-1',
   name: 'Semana QA',
@@ -112,8 +90,8 @@ const CATALOG = Object.freeze([
 ]);
 
 const SCHEDULED = Object.freeze([
-  { id: 'a-2', contentId: 'c-activo', temporalUnitId: 'u-1', order: 2, availableFrom: '2026-11-03T08:00', availableUntil: '2026-11-04T08:00', status: 'ACTIVO' },
-  { id: 'a-1', contentId: 'c-programado', temporalUnitId: 'u-1', order: 1, availableFrom: '2026-11-10T08:00', availableUntil: '2026-11-11T08:00', status: 'PROGRAMADO' },
+  { id: 'a-2', contentId: 'c-activo', temporalUnitId: 'u-1', order: 2, status: 'ACTIVO' },
+  { id: 'a-1', contentId: 'c-programado', temporalUnitId: 'u-1', order: 1, status: 'PROGRAMADO' },
 ]);
 
 // Índices de useState en AssociateContentPage.
@@ -125,8 +103,7 @@ const S = Object.freeze({
   loadError: 4,
   success: 5,
   editable: 6,
-  editing: 7,
-  pendingDelete: 8,
+  pendingDelete: 7,
 });
 
 const loaded = (extra = {}) => ({
@@ -218,36 +195,22 @@ describe('Asociar contenidos', () => {
     );
   });
 
-  it('CP-15 asociar convierte las fechas a ISO y conserva el payload', async () => {
+  it('CP-15 asociar envía el contenido y la unidad, sin fechas', async () => {
     mocks.asociar.mockResolvedValue({});
     mocks.catalogo.mockResolvedValue([]);
     mocks.contenidos.mockResolvedValue({ contenidos: [] });
     render(loaded());
 
-    await mocks.associateOptions.onValidSubmit({
-      contentId: 'c-libre',
-      availableFrom: '2026-11-05T08:00',
-      availableUntil: '2026-11-06T18:30',
-    });
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
 
     expect(mocks.asociar).toHaveBeenCalledWith({
       contentId: 'c-libre',
       temporalUnitId: 'u-1',
-      availableFrom: new Date('2026-11-05T08:00').toISOString(),
-      availableUntil: new Date('2026-11-06T18:30').toISOString(),
     });
     expect(mocks.clearAssociationForm).toHaveBeenCalled();
     expect(hookStub.setters[S.success]).toHaveBeenCalledWith(
       'Contenido asociado correctamente a esta unidad temporal.',
     );
-  });
-
-  it('CP-15 el formulario recibe la unidad para validar el rango', () => {
-    const tree = render(loaded());
-
-    expect(mocks.associateOptions.unit).toEqual(UNIT);
-    const [form] = findAll(tree, (el) => el.type === AssociateContentForm);
-    expect(form.props.unit.id).toBe('u-1');
   });
 
   it('CP-15 el orden de los contenidos asociados se conserva', () => {
@@ -256,56 +219,21 @@ describe('Asociar contenidos', () => {
     expect(html.indexOf('Programado aquí')).toBeLessThan(html.indexOf('Activo aquí'));
   });
 
-  it('CP-16 solo el contenido programado se puede editar', () => {
+  it('CP-16 no pide ni muestra fechas de disponibilidad', () => {
     const tree = render(loaded());
-    const [edit, ...rest] = buttons(tree, 'Editar disponibilidad');
 
-    expect(rest).toHaveLength(0);
-    edit.props.onClick();
-    expect(mocks.loadAvailability).toHaveBeenCalledWith({
-      associationId: 'a-1',
-      availableFrom: '2026-11-10T08:00',
-      availableUntil: '2026-11-11T08:00',
-    });
-    expect(hookStub.setters[S.editing]).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'a-1', contentTitle: 'Programado aquí', temporalUnitName: 'Semana QA' }),
-    );
+    expect(buttons(tree, 'Editar disponibilidad')).toHaveLength(0);
+    expect(renderToStaticMarkup(tree)).not.toContain('datetime-local');
   });
 
-  it('CP-16 guardar disponibilidad conserva la transformación a ISO', async () => {
-    mocks.actualizar.mockResolvedValue({});
-    mocks.catalogo.mockResolvedValue([]);
-    mocks.contenidos.mockResolvedValue({ contenidos: [] });
-    render(loaded());
+  it('CP-17 si un nodo del flujo usa el contenido, muestra el motivo del backend', async () => {
+    const message = 'El contenido está asociado a un nodo del flujo de la unidad.';
+    mocks.eliminar.mockRejectedValue({ response: { status: 409, data: { message } } });
+    const open = render(loaded({ [S.pendingDelete]: { id: 'a-1', contentTitle: 'x' } }));
+    const [confirm] = findAll(open, (el) => el.type === ConfirmationDialog);
 
-    await mocks.availabilityOptions.onValidSubmit({
-      associationId: 'a-1',
-      availableFrom: '2026-11-10T09:00',
-      availableUntil: '2026-11-11T09:00',
-    });
-
-    expect(mocks.actualizar).toHaveBeenCalledWith({
-      associationId: 'a-1',
-      availableFrom: new Date('2026-11-10T09:00').toISOString(),
-      availableUntil: new Date('2026-11-11T09:00').toISOString(),
-    });
-    expect(mocks.resetAvailability).toHaveBeenCalled();
-    expect(hookStub.setters[S.editing]).toHaveBeenCalledWith(null);
-  });
-
-  it('CP-16 el formulario de disponibilidad muestra el contenido editado', () => {
-    const editing = { ...SCHEDULED[1], contentTitle: 'Programado aquí', temporalUnitName: 'Semana QA' };
-    const tree = render(loaded({ [S.editing]: editing }));
-    const [form] = findAll(tree, (el) => el.type === ScheduledContentAvailabilityForm);
-
-    expect(form.props.contentTitle).toBe('Programado aquí');
-    expect(form.props.temporalUnitName).toBe('Semana QA');
-
-    const html = renderToStaticMarkup(
-      <ScheduledContentAvailabilityForm form={{ availableFrom: '', availableUntil: '' }} contentTitle="Programado aquí" />,
-    );
-    expect(html).toMatch(/id="scheduled-content-available-from"/);
-    expect(html).toMatch(/type="datetime-local"/);
+    await confirm.props.onConfirm();
+    expect(hookStub.setters[S.loadError]).toHaveBeenLastCalledWith(message);
   });
 
   it('CP-17 desvincular exige confirmación', async () => {
@@ -342,7 +270,7 @@ describe('Asociar contenidos', () => {
     expect(html).toContain('Cronograma activo · solo lectura');
     expect(html).toContain('Solo lectura');
 
-    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre', availableFrom: 'x', availableUntil: 'y' });
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
     expect(mocks.asociar).not.toHaveBeenCalled();
     expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(
       'El cronograma está activo. La programación es de solo lectura.',
@@ -396,11 +324,7 @@ describe('Asociar contenidos', () => {
     mocks.contenidos.mockResolvedValue({ contenidos: [] });
     render(loaded());
 
-    await mocks.associateOptions.onValidSubmit({
-      contentId: 'c-libre',
-      availableFrom: '2026-11-05T08:00',
-      availableUntil: '2026-11-06T18:30',
-    });
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
 
     expect(mocks.catalogo).toHaveBeenCalledTimes(1);
     expect(catalogFromSetter()).toEqual([
@@ -415,32 +339,24 @@ describe('Asociar contenidos', () => {
     mocks.asociar.mockRejectedValue({ response: { status, data: { message } } });
     render(loaded());
 
-    await mocks.associateOptions.onValidSubmit({
-      contentId: 'c-libre',
-      availableFrom: '2026-11-05T08:00',
-      availableUntil: '2026-11-06T18:30',
-    });
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
 
     expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(message);
     expect(mocks.catalogo).not.toHaveBeenCalled();
   });
 
   it('CP-15 el rechazo del backend se muestra tal cual en role="alert"', async () => {
-    const message = 'La disponibilidad se solapa con otra asociación existente.';
+    const message = 'El contenido ya está asociado a la unidad.';
     mocks.asociar.mockRejectedValue({ response: { status: 409, data: { message } } });
     render(loaded());
 
-    await mocks.associateOptions.onValidSubmit({
-      contentId: 'c-libre',
-      availableFrom: '2026-11-05T08:00',
-      availableUntil: '2026-11-06T18:30',
-    });
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
 
     expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(message);
     expect(mocks.clearAssociationForm).not.toHaveBeenCalled();
     expect(
       renderToStaticMarkup(render(loaded({ [S.loadError]: message }))),
-    ).toMatch(/role="alert"[\s\S]*La disponibilidad se solapa con otra asociación existente\./);
+    ).toMatch(/role="alert"[\s\S]*El contenido ya está asociado a la unidad\./);
   });
 
   it('CP-19 carga, error, unidad inexistente y vacío se distinguen', () => {

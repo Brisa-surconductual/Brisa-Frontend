@@ -13,9 +13,16 @@ import {
 // cronograma (unidad y fechas); es el que usa el editor de nodos.
 // `contenidos_cronograma`: contenido ya asociado a una unidad temporal de
 // un cronograma, disponible para vincular a un nodo.
-export async function obtenerCatalogos() {
+// Con `idUnidadTemporal`, solo los contenidos de esa unidad con al menos un
+// recurso para el chat.
+export async function obtenerCatalogos({ idUnidadTemporal } = {}) {
   try {
-    const response = await apiClient.get(`${CHAT}/admin/catalogos`);
+    const response = await apiClient.get(
+      `${CHAT}/admin/catalogos`,
+      ...(idUnidadTemporal
+        ? [{ params: { id_unidad_temporal: idUnidadTemporal } }]
+        : []),
+    );
     const catalogos = response.data?.data;
 
     if (!catalogos?.enums) {

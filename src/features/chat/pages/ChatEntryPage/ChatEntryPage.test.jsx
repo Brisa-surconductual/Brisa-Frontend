@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { describirErrorInicio } from '../../services/sesionConversacional.js';
 import { ESTADO_PANTALLA_ENTRADA } from '../../types/estadoPantallaEntrada.js';
 
 import { ChatEntryPage } from './ChatEntryPage.jsx';
@@ -100,21 +101,52 @@ describe('ChatEntryPage (RF-24)', () => {
     expect(reanudando).not.toContain('Comenzar');
   });
 
-  it('completada: informa el fin de la terapia sin «Comenzar» ni «Continuar»', () => {
+  it.each([
+    [
+      { programaCompletado: true, siguienteUnidad: null },
+      ['¡Completaste el programa!', 'todas las unidades'],
+    ],
+    [
+      {
+        programaCompletado: false,
+        siguienteUnidad: {
+          nombre: 'Semana 2',
+          fechaApertura: '2026-12-16T05:00:00.000Z',
+        },
+      },
+      ['¡Terminaste esta unidad!', '«Semana 2», se abre el 16 de diciembre'],
+    ],
+  ])(
+    'completada: dice qué sigue, sin «Comenzar» ni «Continuar»',
+    (avance, textos) => {
+      const html = render({
+        estado: ESTADO_PANTALLA_ENTRADA.COMPLETADA,
+        sesion: { ...sesion, reanudada: false, completada: true, ...avance },
+      });
+
+      for (const texto of textos) expect(html).toContain(texto);
+      expect(html).toContain('Ver conversación');
+      expect(html).toContain('Volver al inicio');
+      expect(html).not.toContain('Comenzar');
+      expect(html).not.toContain('Continuar');
+      expect(html).not.toContain('<form');
+      expect(html).not.toContain('<input');
+    },
+  );
+
+  it('antes de la primera unidad informa cuándo empieza, sin tratarlo como error', () => {
     const html = render({
-      estado: ESTADO_PANTALLA_ENTRADA.COMPLETADA,
-      sesion: { ...sesion, reanudada: false, completada: true },
+      estado: ESTADO_PANTALLA_ENTRADA.ERROR,
+      error: describirErrorInicio({
+        code: 'UNIDAD_NO_INICIADA',
+        status: 409,
+        detalles: { habilita_aprox: '2026-12-08T05:00:00.000Z' },
+      }),
     });
 
-    expect(html).toContain('¡Has terminado tu terapia!');
-    expect(html).toContain('tus respuestas quedaron guardadas');
-    expect(html).toContain('cuando se publique un nuevo');
-    expect(html).toContain('Ver conversación');
-    expect(html).toContain('Volver al inicio');
-    expect(html).not.toContain('Comenzar');
-    expect(html).not.toContain('Continuar');
-    expect(html).not.toContain('<form');
-    expect(html).not.toContain('<input');
+    expect(html).toContain('Tu primera unidad se abre el 8 de diciembre.');
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('Reintentar');
   });
 
   it('completada: usa solo tokens de diseño', () => {

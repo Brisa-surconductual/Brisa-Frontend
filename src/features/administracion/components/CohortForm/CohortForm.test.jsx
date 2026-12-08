@@ -81,19 +81,19 @@ describe('Formulario de cohorte', () => {
     ).toContain('El cronograma asociado, «Cronograma antiguo», ya no se puede usar: Ya no está activo.');
   });
 
-  it('CA-F3-1: lista como texto los cronogramas no disponibles y no los ofrece', () => {
+  it('CA-F3-1: los de otra cohorte salen «Ocupado» con su nombre y no se pueden elegir', () => {
     const html = render({
       unavailableSchedules: [
         { id: 's-base', name: 'Base Brisa', reason: 'Es el cronograma base de los estudiantes sin cohorte.' },
-        { id: 's-ocupado', name: 'Ocupado', reason: 'Pertenece a la cohorte «Cohorte 2027-I».' },
+        { id: 's-ocupado', name: 'Plan 2027', reason: 'Pertenece a la cohorte «Cohorte 2027-I».', occupied: true },
       ],
     });
 
     expect(html).toContain('Cronogramas no disponibles');
     expect(html).toMatch(/Base Brisa<\/span> · Es el cronograma base de los estudiantes sin cohorte\./);
-    expect(html).toMatch(/Ocupado<\/span> · Pertenece a la cohorte «Cohorte 2027-I»\./);
+    expect(html).toMatch(/Plan 2027<\/span> · <span[^>]*>Ocupado<\/span>Pertenece a la cohorte «Cohorte 2027-I»\./);
     expect(html).not.toContain('<option value="s-base"');
-    expect(html).not.toContain('<option value="s-ocupado"');
+    expect(html).toMatch(/<option[^>]*disabled=""[^>]*>Plan 2027 \(Ocupado\. Pertenece a la cohorte «Cohorte 2027-I»\.\)<\/option>/);
   });
 
   it('si todos los activos están ocupados lo explica y no permite enviar', () => {

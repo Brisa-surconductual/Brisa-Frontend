@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
@@ -22,6 +22,7 @@ import { mapNodoActual } from '../../../services/nodoActual.js';
 import { mapResultadoRespuesta } from '../../../services/resultadoRespuesta.js';
 import {
   MENSAJE_RECUPERADA_DESDE_HISTORIAL,
+  avanceTrasCompletar,
   errorInicioParaConversacion,
   mapInicioSesion,
 } from '../../../services/sesionConversacional.js';
@@ -92,6 +93,10 @@ export function useChatConversationPage() {
     // RF-32: la respuesta de /iniciar de este mismo `idSesion`, si la
     // pantalla de entrada la dejó en memoria.
     crearEstadoInicial(id, prepararInicio(leerInicioSesion(id), textoDe)),
+  );
+  // Qué sigue al terminar la unidad; null hasta saberlo.
+  const [avance, setAvance] = useState(() =>
+    avanceTrasCompletar(leerInicioSesion(idSesion), idSesion),
   );
   const direccionInvalida = state.estado === DIRECCION_INVALIDA;
   const items = selectItems(state);
@@ -311,6 +316,26 @@ export function useChatConversationPage() {
     if (huboAvance && !sesionCompletada) ultimoRef.current?.focus();
   }, [idUltimo, huboAvance, state.paso, sesionCompletada]);
 
+  // Al terminar, /iniciar dice cuándo se abre la siguiente unidad, si ya está
+  // abierta o si se completó el programa. Si falla, el cierre no lo muestra.
+  useEffect(() => {
+    if (!sesionCompletada || avance) return undefined;
+
+    let cancelado = false;
+
+    iniciarSesionConversacional()
+      .then((data) => {
+        if (!cancelado) {
+          setAvance(avanceTrasCompletar(mapInicioSesion(data), idSesion));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelado = true;
+    };
+  }, [sesionCompletada, avance, idSesion]);
+
   // RF-31: al completarse la sesión durante la visita, el foco va al aviso
   // de sesión completada (después del efecto anterior, que lo movería a la
   // última burbuja). Al abrir una sesión ya completada manda el título.
@@ -420,6 +445,7 @@ export function useChatConversationPage() {
       state.historialEstado === ESTADO_HISTORIAL.LISTO && !state.hayMas,
     completada: state.estado === COMPLETADA,
     completadaRef,
+    avance,
     cargandoAnteriores: state.cargandoAnteriores,
     errorAnteriores: state.errorAnteriores,
     cargarAnteriores: () => void cargarAnteriores(),
