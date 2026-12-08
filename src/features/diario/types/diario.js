@@ -42,3 +42,35 @@ export const TEXTO_HISTORIAL = Object.freeze({
   FALLO_CARGA:
     'No fue posible cargar el historial del diario en este momento. Intente nuevamente más tarde.',
 });
+
+// RF-49: origen que se informa al backend al pedir la evaluación.
+export const ORIGEN_EVALUACION = Object.freeze({
+  // También tras iniciar sesión: el backend los evalúa igual.
+  REAPERTURA: 'REAPERTURA',
+  CHAT: 'CHAT',
+});
+
+// RF-49: pantallas donde puede aparecer la nube. Nunca en el chat, el SOS ni
+// mientras se escribe una entrada.
+export const RUTAS_CON_NUBE = Object.freeze([
+  '/app/estudiante',
+  '/app/estudiante/cronograma/contenido-vigente',
+  '/app/estudiante/diario',
+]);
+
+export const MAXIMO_PALABRAS_SUGERIDAS = 3;
+
+// Textos del prototipo M02, pendientes de validar con psicología.
+export const TITULO_SUGERENCIA = Object.freeze({
+  CONSUMO_REPORTADO: 'Después de una recaída, escribe sin juzgarte',
+  SESION_COMPLETADA: 'Acabas de terminar una sesión, ¿qué te llevas?',
+  NUEVA_UNIDAD_TEMPORAL: 'Empieza una semana nueva, ¿qué te propones?',
+  INACTIVIDAD_3_DIAS: 'Hace unos días que no escribes, ¿cómo has estado?',
+});
+
+export const TEXTO_SUGERENCIA = Object.freeze({
+  ESCRIBIR: 'Escribir',
+  CERRAR: 'Cerrar sugerencia',
+  ayuda: (maximo) => `Elige hasta ${maximo} palabras para empezar tu entrada.`,
+  completa: (maximo) => `Ya elegiste ${maximo}. Quita una para cambiarla.`,
+});

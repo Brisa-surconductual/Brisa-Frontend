@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 
 import { SosButton } from '@/features/chat/components/SosButton/index.js';
+import { SuggestedWordsCloud } from '@/features/diario/components/SuggestedWordsCloud/index.js';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
@@ -136,6 +137,9 @@ export function StudentLayout() {
             de la página (p. ej. el botón «Continuar» del chat). */}
         <div aria-hidden="true" className="h-[64px] md:h-[72px]" />
       </main>
+
+      {/* RF-49: nube de palabras, por debajo del botón SOS. */}
+      <SuggestedWordsCloud />
 
       {/* RF-43: botón SOS global del estudiante. */}
       <SosButton />
