@@ -16,6 +16,7 @@ import {
   CohortEvolutionPage,
   ParticipantSessionsPage,
   SessionTraceabilityPage,
+  ParticipantDiaryPage,
 } from '@/features/administracion/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
@@ -107,6 +108,7 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/chat/variables',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones/00000000-0000-4000-8000-000000000001/trazabilidad',
+  '/app/administrativo/participantes/P-1A2B3C4D/diario',
 ]);
 
 describe('Rutas administrativas protegidas', () => {
@@ -169,6 +171,22 @@ describe('Rutas administrativas protegidas', () => {
       codigoParticipante: 'P-1A2B3C4D',
       idSesion: '00000000-0000-4000-8000-000000000001',
     });
+  });
+
+  it('RF-48 y RF-52: el diario del participante monta su página con el código A7, para ambos roles del área y sin el estudiante', () => {
+    const path = '/app/administrativo/participantes/P-1A2B3C4D/diario';
+    const matches = match(path);
+    const leaf = matches.at(-1);
+
+    expect(leaf.route.element.type).toBe(ParticipantDiaryPage);
+    expect(leaf.params).toEqual({ codigoParticipante: 'P-1A2B3C4D' });
+    expect(guardRoles(matches)[1]).toEqual([USER_ROLE.ADMINISTRATIVO, USER_ROLE.COORDINADOR_PSI]);
+    expect(guardRoles(matches)[1]).not.toContain(USER_ROLE.ESTUDIANTE);
+    expect(leafPaths(ROUTES).filter((route) => route.endsWith('/diario') && route.includes('administrativo'))).toEqual([
+      '/app/administrativo/participantes/:codigoParticipante/diario',
+    ]);
+    // Ninguna ruta del estudiante monta la consulta administrativa.
+    expect(match('/app/estudiante/diario').at(-1).route.element.type).not.toBe(ParticipantDiaryPage);
   });
 
   it('el listado de cohortes (M08) se declara una sola vez y monta su página', () => {
