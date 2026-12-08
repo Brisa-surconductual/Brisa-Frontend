@@ -1,3 +1,6 @@
+import { ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
 import { Button } from '@/shared/components/ui/Button/index.js';
 import {
   LoadingRegion,
@@ -24,6 +27,15 @@ export function NewDiaryEntryPage() {
       aria-labelledby="diario-titulo"
       className="mx-auto flex w-full max-w-[640px] flex-col gap-[var(--space-5)]"
     >
+      {/* También sin consentimiento vigente: el historial se puede leer (RF-52). */}
+      <Link
+        to="/app/estudiante/diario"
+        className="inline-flex min-h-[44px] items-center gap-[var(--space-2)] self-start font-semibold text-[var(--brand-700)] no-underline hover:underline"
+      >
+        <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+        Mi diario
+      </Link>
+
       <h1
         id="diario-titulo"
         className="m-0 text-[length:var(--font-size-2xl)] font-bold text-[var(--text-primary)]"

@@ -146,7 +146,7 @@ describe('Otras herramientas para ti (CP-12)', () => {
     const html = renderGrid();
 
     expect(html.match(/<a /g)).toHaveLength(1);
-    expect(html).toContain('href="/app/estudiante/diario/nueva"');
+    expect(html).toContain('href="/app/estudiante/diario"');
     expect(html.match(/Disponible próximamente/g)).toHaveLength(2);
     expect(html).not.toContain('<button');
   });

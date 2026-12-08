@@ -42,6 +42,7 @@ vi.mock('../../../api/configuracion/obtenerConfiguracion.js', () => ({ obtenerCo
 vi.mock('../../../api/entradas/registrarEntrada.js', () => ({ registrarEntrada: vi.fn() }));
 
 // Orden de los useState del hook.
+const ID_SUGERENCIA = 1;
 const CARGA = 3;
 const TEXTO = 4;
 const ESTADO = 6;
@@ -193,6 +194,49 @@ describe('useNewDiaryEntryPage: envío', () => {
   });
 });
 
+describe('useNewDiaryEntryPage: el catálogo cambió con el formulario abierto (RF-155)', () => {
+  const RECHAZO = Object.freeze({
+    status: 400,
+    codigo: CODIGO_DIARIO.ESTADO_INVALIDO,
+    mensaje: 'El estado emocional seleccionado no está disponible.',
+  });
+  const VIGENTES = [{ codigo: 'NEUTRO', etiqueta: 'Neutro' }];
+
+  it('estado retirado: carga los vigentes, quita la selección y conserva lo demás', async () => {
+    registrarEntrada.mockRejectedValue(RECHAZO);
+    obtenerEstadosEmocionales.mockResolvedValue(VIGENTES);
+
+    await render(VALIDA).enviar();
+
+    expect(ultimo(CARGA)).toEqual({ ...LISTO, estados: VIGENTES });
+    expect(react.setters[ESTADO]).toHaveBeenCalledWith(null);
+    expect(ultimo(ERROR_ENVIO)).toMatchObject({ error: { mensaje: RECHAZO.mensaje } });
+    [TEXTO, NIVEL, NO_SEGURO].forEach((campo) => expect(react.setters[campo]).not.toHaveBeenCalled());
+    expect(registrarEntrada).toHaveBeenCalledTimes(1);
+    expect(ultimo(ENVIANDO)).toBe(false);
+  });
+
+  it('si no se pueden recargar, muestra el rechazo y deja el formulario como estaba', async () => {
+    registrarEntrada.mockRejectedValue(RECHAZO);
+    obtenerEstadosEmocionales.mockRejectedValue({ status: 503, codigo: CODIGO_DIARIO.CATALOGO_NO_VIGENTE, mensaje: '' });
+
+    await render(VALIDA).enviar();
+
+    expect(ultimo(ERROR_ENVIO)).toMatchObject({ error: { mensaje: RECHAZO.mensaje } });
+    expect(react.setters[CARGA]).not.toHaveBeenCalled();
+    expect(react.setters[ESTADO]).not.toHaveBeenCalled();
+    expect(ultimo(ENVIANDO)).toBe(false);
+  });
+
+  it('otro rechazo no vuelve a pedir los estados', async () => {
+    registrarEntrada.mockRejectedValue({ ...RECHAZO, codigo: CODIGO_DIARIO.DESEO_INVALIDO });
+
+    await render(VALIDA).enviar();
+
+    expect(obtenerEstadosEmocionales).not.toHaveBeenCalled();
+  });
+});
+
 describe('useNewDiaryEntryPage: carga y sugerencia', () => {
   it('consentimiento no vigente al abrir: la pantalla queda en error con la acción de consentimiento', async () => {
     obtenerConfiguracion.mockRejectedValue(CONSENTIMIENTO);
@@ -224,5 +268,29 @@ describe('useNewDiaryEntryPage: carga y sugerencia', () => {
     await page.enviar();
 
     expect(registrarEntrada.mock.calls[0][0].idSugerencia).toBe('s-1');
+    // De un solo uso: «Escribir otra» ya no la envía.
+    expect(ultimo(ID_SUGERENCIA)).toBeNull();
+  });
+
+  it('las palabras de la nube llegan escritas y cuentan para el límite (RF-45)', () => {
+    router.location = { pathname: '/app/estudiante/diario/nueva', state: { palabrasSugeridas: ['calma', 'fuerza'] } };
+
+    const page = render({ [CARGA]: LISTO });
+
+    expect(page.texto).toBe('calma, fuerza ');
+    expect(page.palabras).toBe(2);
+  });
+
+  it('una sugerencia que ya no vale no impide guardar: se envía sin ella', async () => {
+    router.location = { pathname: '/app/estudiante/diario/nueva', state: { idSugerencia: 's-1' } };
+    const registro = { idEntrada: 'e-1', fechaHoraRegistro: '2026-12-06T15:00:00Z' };
+    registrarEntrada
+      .mockRejectedValueOnce({ status: 409, codigo: CODIGO_DIARIO.SUGERENCIA_INVALIDA, mensaje: '' })
+      .mockResolvedValueOnce(registro);
+
+    await render(VALIDA).enviar();
+
+    expect(registrarEntrada.mock.calls.map(([e]) => e.idSugerencia)).toEqual(['s-1', null]);
+    expect(ultimo(GUARDADA)).toBe(registro);
   });
 });

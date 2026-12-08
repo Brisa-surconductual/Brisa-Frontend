@@ -13,10 +13,29 @@ import {
   validarEntrada,
   vistaDeError,
 } from '../../../services/entradaDiario.js';
+import { textoPrecargado } from '../../../services/sugerenciaDiario.js';
+import { CODIGO_DIARIO } from '../../../types/diario.js';
 import { crearEnvioUnico } from '../../../utils/envioUnico.js';
 
 const LOGIN_PATH = '/login';
 const HOME_PATH = '/app/estudiante';
+
+// RF-49: un vínculo que ya no vale (p. ej. usado en otra pestaña) no debe
+// impedir guardar. El rechazo no deja nada escrito: se repite sin él.
+async function registrar(entrada) {
+  try {
+    return await registrarEntrada(entrada);
+  } catch (error) {
+    if (
+      !entrada.idSugerencia ||
+      error.codigo !== CODIGO_DIARIO.SUGERENCIA_INVALIDA
+    ) {
+      throw error;
+    }
+
+    return registrarEntrada({ ...entrada, idSugerencia: null });
+  }
+}
 
 // D6: el borrador (texto y selecciones) vive solo en este estado. Nada en
 // localStorage, sessionStorage ni consola: es un dato de salud.
@@ -26,14 +45,18 @@ export function useNewDiaryEntryPage() {
   // D5: objeto estable con la marca síncrona (equivale al useRef del brief,
   // sin leer refs durante el render).
   const [guarda] = useState(crearEnvioUnico);
-  // D4: la sugerencia llega por estado de ruta; hoy no hay quien la envíe.
-  const [idSugerencia] = useState(state?.idSugerencia ?? null);
+  // RF-49: la nube envía la sugerencia y sus palabras por estado de ruta.
+  const [idSugerencia, setIdSugerencia] = useState(
+    state?.idSugerencia ?? null,
+  );
 
   // Para no navegar ni cambiar estado si el estudiante sale con el POST en vuelo.
   const montado = useRef(false);
   const [intentoCarga, setIntentoCarga] = useState(0);
   const [carga, setCarga] = useState({ estado: 'cargando' });
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(() =>
+    textoPrecargado(state?.palabrasSugeridas),
+  );
   const [pegadoRechazado, setPegadoRechazado] = useState(false);
   const [codigoEstado, setCodigoEstado] = useState(null);
   const [nivel, setNivel] = useState(null);
@@ -95,6 +118,19 @@ export function useNewDiaryEntryPage() {
     if (marcado) setNivel(null);
   }
 
+  // RF-155: se publicó otra versión del catálogo con el formulario abierto.
+  // Si la recarga falla, queda el rechazo del envío, que ya se muestra.
+  async function recargarEstados() {
+    const estados = await obtenerEstadosEmocionales().catch(() => null);
+
+    if (!estados || !montado.current) return;
+
+    setCarga({ ...carga, estados });
+    if (!estados.some(({ codigo }) => codigo === codigoEstado)) {
+      setCodigoEstado(null);
+    }
+  }
+
   async function enviar(evento) {
     evento?.preventDefault();
 
@@ -119,7 +155,7 @@ export function useNewDiaryEntryPage() {
       setErrorEnvio(null);
 
       try {
-        const registro = await registrarEntrada({
+        const registro = await registrar({
           texto,
           codigoEstado,
           nivel,
@@ -130,7 +166,8 @@ export function useNewDiaryEntryPage() {
         if (!montado.current) return;
 
         setGuardada(registro);
-        // La sugerencia es de un solo uso: no se reutiliza al recargar.
+        // La sugerencia es de un solo uso: ni en otra entrada ni al recargar.
+        setIdSugerencia(null);
         navigate(pathname, { replace: true, state: null });
       } catch (error) {
         if (!montado.current) return;
@@ -140,7 +177,10 @@ export function useNewDiaryEntryPage() {
         if (vista.accion === ACCION_ERROR.LOGIN) {
           navigate(LOGIN_PATH, { replace: true });
         } else {
-          setErrorEnvio(vista);
+          if (error.codigo === CODIGO_DIARIO.ESTADO_INVALIDO) {
+            await recargarEstados();
+          }
+          if (montado.current) setErrorEnvio(vista);
         }
       } finally {
         if (montado.current) setEnviando(false);
