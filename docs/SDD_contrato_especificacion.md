@@ -96,7 +96,7 @@ Cláusulas:
 
 - **C-ARQ-1.** Cada pantalla DEBE respetar la estructura `Page.jsx` + `hooks/` + `components/` + `utils/` y ser «página delgada».
 - **C-ARQ-2.** Las features NO DEBEN importarse entre sí; lo compartido va a `shared/` (cuando lo usen 2 o más features).
-- **C-ARQ-3.** Toda comunicación con el backend DEBE vivir en `features/<feature>/api/` y usar `apiClient` y las constantes de `shared/utils/` (ver C-API). Los errores DEBEN lanzarse tipados con `code`.
+- **C-ARQ-3.** Toda comunicación con el backend DEBE vivir en `features/<feature>/api/` y usar `apiClient` y las constantes de `shared/utils/` (ver C-API). Los errores DEBEN lanzarse normalizados con `toApiError` (forma única de C-ERR-7), nunca como objetos planos ni como el error crudo de axios.
 - **C-ARQ-4.** Las reglas de negocio puras (validaciones, transformaciones, cálculos) DEBEN vivir en `services/` para poder probarse sin interfaz.
 - **C-ARQ-5.** Los catálogos y constantes derivados de la especificación (estados, enums, tipos de entrada) DEBEN vivir en `types/` con `Object.freeze` y nombrarse igual que en la especificación o el contrato.
 - **C-ARQ-6.** Cuando un RF involucra dos módulos (p. ej. RF-127 administrativo autoriza algo de RF-25B chat), la pantalla vive en la feature dueña del dato y el RF se referencia desde ambos módulos en la matriz, sin importación cruzada.
@@ -188,13 +188,14 @@ Los componentes siguen el mismo patrón: `Componente/Componente.jsx` + `index.js
 | `shared/utils/apiClient.jsx` | Instancia única de `axios`: `baseURL`, `withCredentials: true` (cookie de sesión) y cabecera `X-CSRF-Token` tomada de `localStorage` en cada petición | `import { apiClient } from '@/shared/utils/apiClient.jsx'` y luego `apiClient.get/post/patch/delete(...)` |
 | `shared/utils/constans.jsx` | `BASE_URL` y la ruta base de cada módulo: `USUARIOS`, `CRONOGRAMA`, `CHAT` | `import { CHAT } from '@/shared/utils/constans.jsx'` y ``apiClient.post(`${CHAT}/sesiones/iniciar`, {})`` |
 | `shared/utils/dateUtils.js` | Fechas en la zona horaria de la aplicación (`America/Bogota`) | Para convertir o formatear fechas que llegan del backend |
+| `shared/utils/apiError.js` | `toApiError`: convierte cualquier error de la red o del backend a la forma única `{ status, codigo, mensaje, campo, reintentable, requestId? }` (C-ERR-7); es idempotente | `catch (error) { throw toApiError(error); }` (o lo hace el interceptor de `apiClient` cuando exista, C-ERR-6) |
 
 Reglas (**C-API**):
 
 - **C-API-1.** Toda función de `api/` DEBE usar `apiClient` y la constante de su módulo de `constans.jsx`; NO DEBE usar `fetch`, crear otra instancia de `axios` ni escribir `http://localhost…` a mano.
 - **C-API-2.** Un módulo nuevo agrega su constante a `constans.jsx` (``export const CHAT = `${BASE_URL}/chat`;``). Es el único cambio permitido en `shared/` dentro de una rama de feature, y debe ser de una línea; cualquier otro cambio en `shared/` va en PR aparte (C-ORG-3).
 - **C-API-3.** El cuerpo de un `POST`/`PATCH` sin datos se envía como `{}`, **nunca `null`**: con `Content-Type: application/json` axios serializa `null` como el texto `"null"` y el backend responde `400 Bad Request` (`Unexpected token 'n', "null" is not valid JSON`).
-- **C-API-4.** `api/` devuelve el JSON del backend y lanza errores tipados con `code`, `status` y el mensaje del backend (que puede venir en `message` o en `mensaje`). La traducción a modelos de interfaz va en `services/`. El tratamiento de los errores sigue C-ERR-1 a C-ERR-6.
+- **C-API-4.** `api/` devuelve el JSON del backend y, ante un error, lanza el error normalizado por `toApiError` (`status`, `codigo`, `mensaje`, `campo`, `reintentable` y `requestId` cuando existe). La traducción a modelos de interfaz y las decisiones por `status` + `codigo` van en `services/`. El tratamiento de los errores sigue C-ERR-1 a C-ERR-13 (sección 10).
 - **C-API-5.** Cada endpoint vive en su propio archivo (`api/<tema>/<accion>.js`) y se importa por su ruta, sin barril (C-ORG-9). Es la base para integrar cada módulo; el módulo de chat (M03) se integra con este patrón, empezando por RF-24 (`features/chat/api/sesion/iniciarSesionConversacional.js`).
 
 #### Relación entre carpetas y capas de la especificación
@@ -233,6 +234,12 @@ Estas diferencias entre la norma y el estado actual del repo se registran, sin c
 | Código anterior a C-EXT-1: unos 48 archivos `.jsx` sin JSX en `users/`, `cronograma/` y `shared/` (`api/*.jsx`, `apiClient.jsx`, `constans.jsx`, `useLogoutHandler.jsx` y algunas pruebas) | C-EXT-1, C-EXT-2 | Migrar por feature en PR aparte, a cargo de quien tenga el módulo. `features/chat/` ya cumple |
 | Barriles en `app/` (`layouts/*/index.js`, `providers/index.js`) | C-ORG-9 | Eliminarlos en un PR aparte de `app/`. `features/chat/api/` ya cumple |
 | `users` contiene piezas de instalación PWA | ADR-0001 (propuesta) | Esperar decisión del equipo. ADR-0006 las conecta al aviso nativo de instalación sin moverlas |
+| Unos 28 archivos leen `error.response` directamente en lugar de usar el error normalizado (15 en `cronograma`, 8 en `users`, 2 en `administracion`, 1 en `diario`, 2 en `app`) | C-ERR-6, C-ERR-7 | Migrar por módulo con la HU de manejo de errores del frontend |
+| `apiClient` no tiene interceptor de respuesta y el 401 de sesión expirada se maneja por separado en varias pantallas | C-ERR-6, C-ERR-10 | Activar el interceptor y el manejador único de sesión expirada **después** de migrar los archivos anteriores |
+| Traductores de `status` + `codigo` repetidos en `administracion` y `throw { status, codigo, code }` en `participantExportApi.js` | C-ERR-7, C-ERR-9 | Unificar en `services/` con constantes congeladas y lanzar el error normalizado |
+| Cinco vistas de `chat` comparan `codigo` directamente (`SosInterventionPage`, `TaxonomyVariablesPage`, `CreateVariableForm`, `TaxonomyVariableCard`, `SyncStatus`) | C-ERR-9 | Mover la decisión a `services/` |
+| `cronograma/api/InfoTemporal/getTemporalLocations.jsx` imprime la respuesta del backend con `console.error` | C-ERR-11, C-PRI-1 | Eliminar el registro |
+| `CLAUDE.md` indica lanzar errores con `code` mediante `createApiError`, que ya no existe | C-ERR-6, C-ERR-7 | Actualizar `CLAUDE.md` con la regla de `toApiError` |
 
 ### 3.2 Stack tecnológico, producto y equipo
 
@@ -1062,14 +1069,79 @@ Estas reglas ya existen en `CLAUDE.md` y se elevan aquí a cláusulas verificabl
 - **C-SEG-2.** Las peticiones que modifican estado DEBEN llevar `X-CSRF-Token` (lo agrega `apiClient`); la sesión es por cookie.
 - **C-PRI-1.** NO DEBE registrarse en consola ni en almacenamiento no controlado información de salud, consumo, credenciales ni respuestas del estudiante.
 
-> **Aclaración · Manejo de errores.** El frontend **no maneja excepciones propias**: se comporta como presentador de las que maneja el backend. Su responsabilidad es hacerlas **accesibles, claras y específicas** para el usuario. Reglas C-ERR-1 a C-ERR-6.
+> **Aclaración · Manejo de errores.** El frontend **no maneja excepciones propias**: se comporta como presentador de las que maneja el backend. Su responsabilidad es hacerlas **accesibles, claras y específicas** para el usuario. Reglas C-ERR-1 a C-ERR-13.
+>
+> Es la contraparte del manejo de excepciones del backend (`Brisa-Backend/docs/SDD.md`, sección 2.3.7): allá, dominio, aplicación e infraestructura lanzan errores sin HTTP y **solo la capa de presentación** los traduce a status y cuerpo; aquí, **solo la frontera de red** (`toApiError`) lee esa respuesta HTTP, y el resto del frontend trabaja con un error ya normalizado. Regla de oro: **se normaliza una vez en la frontera, se decide por `status` + `codigo` en `services/` y se presenta tal cual en la vista.**
+>
+> Recorrido de un error:
+>
+> ```text
+> Backend (filtro de presentación) ── HTTP status + cuerpo { codigo, mensaje | message, campo?, detalles? } + X-Request-Id
+>        │
+>        ▼
+> shared/utils/apiClient.jsx ── (interceptor de respuesta, C-ERR-6)
+>        │
+>        ▼
+> shared/utils/apiError.js · toApiError ── { status, codigo, mensaje, campo, reintentable, requestId? }
+>        │
+>        ▼
+> features/<x>/api/ ── lanza el error normalizado (nunca objetos planos ni el error de axios)
+>        │
+>        ▼
+> features/<x>/services/ ── decide por status + codigo → estado de pantalla (constantes en types/)
+>        │
+>        ▼
+> hooks/ ── guarda el estado          pages/ y components/ ── pintan; ApiErrorMessage muestra mensaje tal cual
+> ```
 
 - **C-ERR-1.** **El frontend no define sus propias excepciones de negocio: presenta las que maneja el backend.** Las reglas, validaciones y rechazos (código, `message` o `mensaje`, `campo`, estado HTTP) los decide el backend; el frontend los hace **accesibles, claros y específicos** para el usuario, sin reinterpretarlos ni sustituirlos por textos inventados.
 - **C-ERR-2.** Se decide por el `codigo` del backend, nunca por el texto. El mensaje del backend se muestra tal cual (puede venir en `message` o en `mensaje`; si es una lista, se unen sus partes).
 - **C-ERR-3.** «Accesibles»: el error se anuncia a lectores de pantalla (`role="alert"`), se asocia a su campo cuando el backend indica `campo`, y nunca se comunica solo con color: lleva texto e ícono. «Claros y específicos»: se muestra el mensaje del caso concreto y, según corresponda, la acción posible (reintentar si el error es reintentable, iniciar sesión si es 401, volver al inicio).
 - **C-ERR-4.** Los únicos textos de error que el frontend escribe son los de situaciones que el backend no puede informar porque no hay respuesta: **falta de conexión** (`SIN_CONEXION`) y **respuesta ilegible o sin mensaje** (texto genérico). No se agregan otros.
 - **C-ERR-5.** Las validaciones previas del frontend (campo vacío, formato) solo ahorran un viaje al backend y siguen su regla; no sustituyen la validación del backend, que siempre prevalece.
-- **C-ERR-6.** El tratamiento común vive en `shared/utils/apiError.js` (`toApiError`) y en el componente de mensaje de error compartido; cada feature lo reutiliza en lugar de repetirlo. Si el backend cambia un mensaje o un código, el frontend lo refleja sin tocar su propio texto.
+- **C-ERR-6.** **Una sola frontera.** El tratamiento común vive en `shared/`: `shared/utils/apiError.js` (`toApiError`), el componente `shared/components/ui/ApiErrorMessage` y, cuando se active, el interceptor de respuesta de `shared/utils/apiClient.jsx`, que normaliza todo error con `toApiError`. **Fuera de `apiError.js`, ningún archivo lee `error.response`** ni interpreta el cuerpo crudo del backend. Cada feature reutiliza esta base en lugar de repetirla. Si el backend cambia un mensaje o un código, el frontend lo refleja sin tocar su propio texto.
+- **C-ERR-7.** **Forma única del error.** Todo error que sale de `api/` tiene la forma `{ status, codigo, mensaje, campo, reintentable, requestId? }`:
+  - `status`: estado HTTP, o `null` si no hubo respuesta.
+  - `codigo`: el del backend; `SIN_CONEXION` si no hubo respuesta; `DESCONOCIDO` si la respuesta no trae código.
+  - `mensaje`: el del backend (`mensaje` o `message`; si es una lista, sus partes unidas); vacío si no vino.
+  - `campo`: el campo señalado por el backend, o `null`.
+  - `reintentable`: `true` solo sin respuesta o con 5xx.
+  - `requestId`: el `X-Request-Id` devuelto o enviado, solo cuando existe.
+
+  NO DEBEN lanzarse objetos planos (`throw { status, codigo }`), errores crudos de axios ni errores con otra forma. Un módulo que necesite más datos del cuerpo (por ejemplo `detalles`) los toma en su función de `api/` y los agrega al error normalizado, sin cambiar los campos anteriores.
+- **C-ERR-8.** **Responsabilidad por capa.**
+
+  | Capa | Hace | NO DEBE |
+  |---|---|---|
+  | `shared/utils/` (`apiClient`, `apiError`) | Normalizar la respuesta HTTP; emitir el evento de sesión expirada (C-ERR-10) | Conocer códigos de un módulo concreto |
+  | `features/<x>/api/` | Llamar al endpoint y lanzar el error normalizado; leer cuerpos `Blob` antes de normalizar (C-ERR-10) | Decidir qué ve el usuario; escribir textos de error; leer `error.response` fuera de `toApiError` |
+  | `features/<x>/services/` | Traducir `status` + `codigo` a un estado de pantalla (por ejemplo «cohorte inexistente», «sin permiso», «reintentable») | Mostrar textos propios para errores que traen `mensaje` |
+  | `features/<x>/types/` | Declarar los códigos y estados que el módulo reconoce, con `Object.freeze` y el mismo nombre que en el backend | Inventar códigos que el backend no envía (sección 2) |
+  | `hooks/` | Guardar el error o el estado decidido y ofrecer acciones (reintentar, volver) | Comparar `codigo` |
+  | `pages/`, `components/` | Pintar el estado; mostrar `mensaje` con `ApiErrorMessage` o junto al `campo` | Comparar `codigo` o `status`; leer el cuerpo del backend |
+- **C-ERR-9.** **Las decisiones por código van en `services/`.** Toda comparación de `status` + `codigo` vive en `services/` (o, si solo normaliza, en `api/`) y usa constantes de `types/` congeladas, nunca cadenas sueltas. Se decide por la **combinación** `status` + `codigo`, porque el mismo `codigo` puede llegar con status distintos según el endpoint. Un código no reconocido no es un fallo: se muestra el `mensaje` del backend con el tratamiento genérico.
+- **C-ERR-10.** **Casos especiales de la frontera.**
+  - **Cancelación:** una petición cancelada (`AbortController`, `signal`) no es un error de conexión. Se deja pasar como cancelación y no se muestra ni se reporta.
+  - **Descargas (`responseType: 'blob'`):** el cuerpo de error llega como `Blob`. Se lee como JSON antes de normalizar, para no perder `codigo` ni `mensaje`.
+  - **Sesión expirada (401):** se atiende en **un único lugar** (`app/providers`), que recibe el evento de sesión expirada y redirige al inicio de sesión una sola vez. Quedan excluidos el inicio de sesión (ahí un 401 significa credenciales inválidas y se muestra su mensaje) y los endpoints que ya interpretan su propio 401 (confirmación de actividad y cierre de sesión remoto).
+- **C-ERR-11.** **Privacidad de los errores.** NO DEBEN registrarse en consola, almacenamiento ni servicios externos las respuestas del backend, los cuerpos de error ni los datos de la petición (C-PRI-1). Si hace falta diagnosticar, solo se usan `status`, `codigo` y `requestId`. Nunca se muestran al usuario trazas, SQL, rutas internas ni detalles técnicos.
+- **C-ERR-12.** **El contrato de errores es el del backend.** El cuerpo de error puede variar por módulo (`status` o `statusCode`, `mensaje` o `message`, con o sin `campo` y `detalles`); `toApiError` absorbe esas diferencias y el resto del frontend no asume un formato único. Para el frontend, el contrato de un error es el **status**, el **`codigo`**, las **claves** del cuerpo y los **headers** (`X-Request-Id`, `Retry-After`); un cambio en cualquiera de ellos es un cambio de contrato que el backend avisa (sección 11) y que el frontend registra en el PR. Cambiar solo el texto del mensaje no requiere cambios en el frontend.
+- **C-ERR-13.** **Pruebas.**
+  - Capa `api/`: para cada endpoint, que un error del backend llega normalizado con su `status` y `codigo`, y que la falta de conexión llega como `SIN_CONEXION`.
+  - `services/`: cada combinación `status` + `codigo` reconocida produce el estado esperado, y un código desconocido cae en el tratamiento genérico.
+  - Páginas: muestran el `mensaje` tal cual, con «Reintentar» solo si el error es reintentable.
+
+  Las pruebas simulan el error con la forma real del backend, no con la forma normalizada.
+
+Lista de revisión de errores para el PR (se suma al DoD de la sección 9):
+
+- [ ] Ningún archivo nuevo lee `error.response` fuera de `shared/utils/apiError.js`.
+- [ ] Las funciones de `api/` lanzan el error normalizado (C-ERR-7).
+- [ ] Las decisiones por `status` + `codigo` están en `services/`, con constantes congeladas en `types/` (C-ERR-9).
+- [ ] No se agregaron textos de error propios fuera de los de C-ERR-4.
+- [ ] Las cancelaciones, las descargas `Blob` y el 401 siguen C-ERR-10.
+- [ ] No se registra en consola ninguna respuesta del backend (C-ERR-11).
+- [ ] Si cambió el contrato de error de un endpoint (C-ERR-12), el PR lo anota.
 - **C-TXT-1.** Los textos normativos (consentimiento informado, nodos de chat) se muestran VERBATIM.
 - **C-UI-1.** Textos visibles en español; nombres de archivos, componentes y hooks en inglés.
 - **C-UI-2.** `--accent-*` queda reservado para gamificación (M06).
@@ -1135,3 +1207,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.21 | 2026-12-07 | RF-155 (HU #435): recarga de los estados emocionales cuando el backend rechaza uno que dejó de estar vigente; fila en la sección 6. El banco de palabras (RF-156) queda para la HU #413. |
 | v0.22 | 2026-12-07 | RF-49 y lectura de RF-156 (HU #413): nube de palabras sugerida y precarga en «Nueva entrada»; CA-8 de RF-40 cubierto; filas y nota en la sección 6. |
 | v0.23 | 2026-12-08 | RF-48 y RF-52: consulta administrativa seudonimizada del diario en `/app/administrativo/participantes/:codigoParticipante/diario`, con filtros en servidor, paginación de 20 y acceso desde la ficha RF-128; fila y nota en la sección 6. Integración real pendiente. |
+| v0.24 | 2026-12-10 | Metodología de manejo de errores alineada con el refactor de excepciones del backend (sección 2.3.7 de su SDD): recorrido del error, C-ERR-6 a C-ERR-13 (una sola frontera, forma única del error, responsabilidad por capa, decisiones en `services/`, cancelación, `Blob` y 401, privacidad, contrato de error y pruebas) y lista de revisión para el PR. C-ARQ-3 y C-API-4 dejan de exigir errores con `code`; `apiError.js` se agrega a la tabla de `shared/utils/` y las desviaciones actuales a la sección 3.1. |
