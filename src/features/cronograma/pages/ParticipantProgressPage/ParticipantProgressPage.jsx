@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Users } from 'lucide-react';
 
+import { getCohortName } from '@/shared/utils/cohortName.js';
+
 import { BackButton } from '@/features/cronograma/components/BackButton/index.js';
 import { PanelNotice } from '@/features/cronograma/components/PanelNotice/index.js';
 import { SchedulePageHeader } from '@/features/cronograma/components/SchedulePageHeader/index.js';
@@ -40,6 +42,7 @@ function mapParticipant(participant) {
   return {
     id: participant.id_usuario,
     participantName: participant.correo_electronico,
+    cohortName: getCohortName(participant.cohorte),
     temporalUnitName: participant.nombre_unidad,
     currentWeek: participant.orden_unidad,
     currentDay: null,

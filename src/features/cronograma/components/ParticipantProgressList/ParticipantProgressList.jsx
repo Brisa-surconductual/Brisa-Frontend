@@ -28,6 +28,7 @@ export function ParticipantProgressList({
           <li key={participant.id}>
             <ParticipantProgressCard
               participantName={participant.participantName}
+              cohortName={participant.cohortName}
               temporalUnitName={participant.temporalUnitName}
               currentWeek={participant.currentWeek}
               currentDay={participant.currentDay}

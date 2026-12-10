@@ -67,6 +67,22 @@ describe('Progreso de participantes', () => {
     expect(html.match(/>—</g)).toHaveLength(2);
   });
 
+  it('toma la cohorte de cada participante y la muestra en la lista', async () => {
+    const { participants } = await loadWith({
+      total: 2,
+      participantes: [
+        { ...RAW[0], cohorte: { id_cohorte: 'c1', nombre_cohorte: 'Cohorte 2026-2' } },
+        { ...RAW[1], cohorte: null },
+      ],
+    });
+
+    expect(participants.map((p) => p.cohortName)).toEqual(['Cohorte 2026-2', null]);
+
+    const html = renderToStaticMarkup(<ParticipantProgressList participants={participants} />);
+    expect(html).toContain('Cohorte 2026-2');
+    expect(html).toContain('Sin cohorte asignada');
+  });
+
   it('CP-14 conserva la clasificación de estados', async () => {
     const { participants } = await loadWith({ total: 4, participantes: RAW });
 

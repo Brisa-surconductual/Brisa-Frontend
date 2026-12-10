@@ -1,6 +1,8 @@
 import { Ban, CalendarRange, CircleCheck, CirclePause, ShieldUser } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
+import { getCohortName } from '@/shared/utils/cohortName.js';
 import {
   ADMINISTRATIVE_PAUSE_STATUS,
   ADMINISTRATIVE_PAUSE_STATUS_LABEL,
@@ -54,6 +56,10 @@ export function AdministrativePauseCard({ pause, onAnnul, disabled = false }) {
           <h3 className="mt-[2px] mb-0 text-[length:var(--font-size-base)] font-extrabold [overflow-wrap:anywhere] text-[var(--text-primary)]">
             {emailAfectado}
           </h3>
+          <ParticipantCohortLabel
+            cohortName={getCohortName(pause.cohorte)}
+            className="mt-[var(--space-1)]"
+          />
         </div>
 
         <StatusChip tone={presentation?.tone ?? 'neutral'} icon={presentation?.icon}>
