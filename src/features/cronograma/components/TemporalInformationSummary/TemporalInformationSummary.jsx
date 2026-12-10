@@ -8,6 +8,8 @@ import {
   ListOrdered,
 } from 'lucide-react';
 
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
+
 import { PanelNotice } from '../PanelNotice/index.js';
 import { StatusChip } from '../StatusChip/index.js';
 
@@ -21,6 +23,7 @@ function formatValue(value) {
  */
 export function TemporalInformationSummary({
   participantName,
+  cohortName,
   temporalUnitName,
   temporalUnitOrder,
   calculationDateText,
@@ -52,6 +55,10 @@ export function TemporalInformationSummary({
           >
             {formatValue(participantName)}
           </h2>
+          <ParticipantCohortLabel
+            cohortName={cohortName}
+            className="mt-[var(--space-1)]"
+          />
         </div>
 
         {completed ? (

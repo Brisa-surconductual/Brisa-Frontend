@@ -6,6 +6,8 @@ import {
   CirclePause,
 } from 'lucide-react';
 
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
+
 import {
   PARTICIPANT_PROGRESS_STATUS,
   PARTICIPANT_PROGRESS_STATUS_LABEL,
@@ -27,6 +29,7 @@ function formatProgressValue(value) {
 
 export function ParticipantProgressCard({
   participantName,
+  cohortName,
   temporalUnitName,
   currentWeek,
   currentDay,
@@ -52,6 +55,8 @@ export function ParticipantProgressCard({
             {statusLabel}
           </StatusChip>
         </div>
+
+        <ParticipantCohortLabel cohortName={cohortName} />
 
         <dl className="m-0 flex flex-wrap gap-x-[var(--space-6)] gap-y-[var(--space-2)] text-[length:var(--font-size-sm)]">
           <div className="flex min-w-0 items-center gap-[var(--space-2)]">

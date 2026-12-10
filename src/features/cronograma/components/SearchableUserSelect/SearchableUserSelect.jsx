@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { CircleCheck, Search } from 'lucide-react';
 
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
+import { getCohortName } from '@/shared/utils/cohortName.js';
+
 import { searchStudents } from '../../api/pausasAdministrativas/searcherStudents';
 import { getNextActiveIndex } from '../../utils/comboboxNavigation.js';
 
@@ -27,6 +30,7 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
   // Correo elegido: al escribirlo en el campo se repite la búsqueda,
   // pero la lista no vuelve a abrirse sobre una selección ya hecha.
   const [selectedEmail, setSelectedEmail] = useState('');
+  const [selectedCohort, setSelectedCohort] = useState();
 
   useEffect(() => {
     if (!query || query.trim().length < 2) {
@@ -63,6 +67,7 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
 
     setQuery(email);
     setSelectedEmail(email);
+    setSelectedCohort(getCohortName(user.cohorte));
     setIsOpen(false);
     setActiveIndex(-1);
     onChange(user.idUsuario);
@@ -163,11 +168,12 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
                 aria-selected={index === activeOption}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleSelectUser(user)}
-                className={`flex min-h-[44px] cursor-pointer items-center rounded-[var(--radius-sm)] px-[var(--space-3)] text-[13px] [overflow-wrap:anywhere] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)] motion-reduce:transition-none ${
+                className={`flex min-h-[44px] cursor-pointer flex-col justify-center rounded-[var(--radius-sm)] px-[var(--space-3)] py-[var(--space-1)] text-[13px] [overflow-wrap:anywhere] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)] motion-reduce:transition-none ${
                   index === activeOption ? 'bg-[var(--brand-50)] font-semibold' : ''
                 }`}
               >
-                {getUserEmail(user, 'Sin correo')}
+                <span>{getUserEmail(user, 'Sin correo')}</span>
+                <ParticipantCohortLabel cohortName={getCohortName(user.cohorte)} />
               </li>
             ))}
         </ul>
@@ -196,6 +202,8 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
           Participante seleccionado
         </p>
       )}
+
+      {value && <ParticipantCohortLabel cohortName={selectedCohort} />}
     </div>
   );
 }

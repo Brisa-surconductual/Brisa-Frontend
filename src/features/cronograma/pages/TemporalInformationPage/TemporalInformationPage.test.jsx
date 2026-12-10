@@ -75,6 +75,19 @@ describe('Información temporal del participante', () => {
     expect(hookStub.setters[S.info]).toHaveBeenCalledWith(INFO);
   });
 
+  it('toma la cohorte de la ubicación temporal', async () => {
+    mocks.ubicacion.mockResolvedValue({
+      ...RAW,
+      cohorte: { id_cohorte: 'c1', nombre_cohorte: 'Cohorte 2026-2' },
+    });
+    mocks.contenido.mockResolvedValue([]);
+    await runLoad();
+
+    expect(hookStub.setters[S.info]).toHaveBeenCalledWith({ ...INFO, cohortName: 'Cohorte 2026-2' });
+    expect(markup({ [S.info]: { ...INFO, cohortName: null }, [S.loading]: false }))
+      .toContain('Sin cohorte asignada');
+  });
+
   it('CP-16 muestra el resumen, el estado y el contenido vigente', () => {
     const html = markup({
       [S.info]: INFO,

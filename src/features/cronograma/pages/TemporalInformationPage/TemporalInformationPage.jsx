@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, CalendarOff, FileStack } from 'lucide-react';
 
+import { getCohortName } from '@/shared/utils/cohortName.js';
+
 import { BackButton } from '@/features/cronograma/components/BackButton/index.js';
 import { CurrentContentCard } from '@/features/cronograma/components/CurrentContentCard/index.js';
 import { PanelNotice } from '@/features/cronograma/components/PanelNotice/index.js';
@@ -46,6 +48,7 @@ function mapTemporalInformation(participant) {
 
   return {
     participantName: participant.correo_electronico,
+    cohortName: getCohortName(participant.cohorte),
     temporalUnitName: participant.nombre_unidad,
     temporalUnitOrder: participant.orden_unidad,
     calculationDateText: formatDate(
@@ -177,6 +180,7 @@ export function TemporalInformationPage({
         <>
           <TemporalInformationSummary
             participantName={temporalInformation.participantName}
+            cohortName={temporalInformation.cohortName}
             temporalUnitName={temporalInformation.temporalUnitName}
             temporalUnitOrder={temporalInformation.temporalUnitOrder}
             calculationDateText={temporalInformation.calculationDateText}
