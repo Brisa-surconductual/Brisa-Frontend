@@ -2,6 +2,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, FileQuestion, FileWarning, MessagesSquare } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
 
 import { ChatSessionCard } from '../../components/ChatSessionCard/index.js';
 import { CohortNotice } from '../../components/CohortNotice/index.js';
@@ -82,6 +83,8 @@ function ParticipantSessions({ participantCode }) {
           )}
         </h1>
 
+        {ready && <ParticipantCohortLabel cohortName={page.cohortName} />}
+
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-md)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
           Sesiones conversacionales del participante, de la más reciente a la más antigua.
           Selecciona una para ver su trazabilidad completa.
@@ -91,7 +94,8 @@ function ParticipantSessions({ participantCode }) {
       <ReadOnlyNotice>
         Consulta de solo lectura: las sesiones y sus respuestas provienen del
         chat y no pueden modificarse, eliminarse, reenviarse ni descargarse
-        desde aquí. Solo se muestra el código seudonimizado del participante.
+        desde aquí. Del participante solo se muestran su código
+        seudonimizado y su cohorte.
       </ReadOnlyNotice>
 
       {status === TRACE_QUERY_STATUS.INVALID_ROUTE && (
