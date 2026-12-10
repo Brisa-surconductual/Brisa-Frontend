@@ -143,3 +143,20 @@ describe('interpretSessionTrace (RF-38)', () => {
     expect(interpret(value)).toEqual({ ok: false, status: S.INVALID_RESPONSE });
   });
 });
+
+describe('Cohorte del participante en la trazabilidad', () => {
+  const trace = (changes) => interpret(data([record()], changes)).trace;
+
+  it('proyecta el nombre de la cohorte', () => {
+    const cohorte = { id_cohorte: 'c1', nombre_cohorte: 'Cohorte 2026-2' };
+
+    expect(trace({ cohorte }).cohortName).toBe('Cohorte 2026-2');
+    expect(trace({ cohorte: null }).cohortName).toBeNull();
+  });
+
+  it('sin el campo o con una forma inválida no invalida los registros', () => {
+    expect(trace({}).cohortName).toBeUndefined();
+    expect(trace({ cohorte: 7 }).cohortName).toBeUndefined();
+    expect(trace({ cohorte: 7 }).records).toHaveLength(1);
+  });
+});

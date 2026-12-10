@@ -1,3 +1,5 @@
+import { getCohortName } from '@/shared/utils/cohortName.js';
+
 import {
   HISTORICAL_CONTENT,
   TRACE_QUERY_STATUS,
@@ -19,7 +21,9 @@ import { isUuid } from './chatTraceabilityIds.js';
  *    confirmado.
  * 4. Orden ascendente por `secuencia`; una secuencia repetida o no
  *    entera invalida la respuesta completa (INVALID_RESPONSE).
- * 5. Lista explícita de campos: lo que no está aquí no se proyecta.
+ * 5. Lista explícita de campos: lo que no está aquí no se proyecta. De
+ *    `cohorte` solo se toma el nombre; si falta o no cumple la forma, los
+ *    registros siguen siendo válidos.
  */
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -109,6 +113,7 @@ export function interpretSessionTrace(data, { sessionId, code }) {
     trace: Object.freeze({
       sessionId,
       code,
+      cohortName: getCohortName(data.cohorte),
       records: Object.freeze(ordered),
     }),
   });

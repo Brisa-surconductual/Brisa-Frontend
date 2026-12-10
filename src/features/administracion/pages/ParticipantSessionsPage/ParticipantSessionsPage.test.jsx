@@ -169,3 +169,20 @@ describe('ParticipantSessionsPage (RF-38)', () => {
     expect(html).not.toMatch(/Editar|Eliminar|Reenviar|Descargar|Exportar/);
   });
 });
+
+describe('ParticipantSessionsPage · cohorte del participante', () => {
+  const withCohort = (cohortName) => renderPage(state({ page: { ...PAGE, cohortName } }));
+
+  it('la muestra en la cabecera, bajo el código y fuera del título', () => {
+    expect(withCohort('Cohorte 2026-2')).toMatch(/<\/h1>.*Cohorte 2026-2.*<\/header>/);
+  });
+
+  it('indica cuando no tiene cohorte', () => {
+    expect(withCohort(null)).toContain('Sin cohorte asignada');
+  });
+
+  it('no afirma nada mientras carga ni si el dato no llega', () => {
+    expect(renderPage(state({ status: S.LOADING, page: null }))).not.toContain('Cohorte:');
+    expect(renderPage(state())).not.toContain('Cohorte:');
+  });
+});

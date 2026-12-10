@@ -118,3 +118,28 @@ describe('appendSessionsPage', () => {
     expect(appendSessionsPage(first, { ...second, code: 'P-FFFFFFFF' })).toEqual({ ok: false, status: S.MISMATCH });
   });
 });
+
+describe('Cohorte del participante en las sesiones', () => {
+  const cohorte = { id_cohorte: 'c1', nombre_cohorte: 'Cohorte 2026-2' };
+  const page = (changes) => interpretParticipantSessions(data(changes), { code: CODE }).page;
+
+  it('proyecta el nombre y descarta el resto', () => {
+    expect(page({ cohorte }).cohortName).toBe('Cohorte 2026-2');
+    expect(page({ cohorte })).not.toHaveProperty('cohorte');
+    expect(page({ cohorte: null }).cohortName).toBeNull();
+  });
+
+  it('sin el campo o con una forma inválida la consulta sigue siendo válida', () => {
+    expect(page({}).cohortName).toBeUndefined();
+    expect(page({ cohorte: 'texto' }).cohortName).toBeUndefined();
+    expect(page({ cohorte: 'texto' }).sessions).toHaveLength(1);
+  });
+
+  it('al cargar más conserva la cohorte, y manda la respuesta más reciente', () => {
+    const first = page({ cohorte, total: 2, siguiente_cursor: 'c' });
+    const next = (changes) => page({ items: [item(2)], total: 2, ...changes });
+
+    expect(appendSessionsPage(first, next({})).page.cohortName).toBe('Cohorte 2026-2');
+    expect(appendSessionsPage(first, next({ cohorte: null })).page.cohortName).toBeNull();
+  });
+});

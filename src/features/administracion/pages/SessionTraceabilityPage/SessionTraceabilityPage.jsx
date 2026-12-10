@@ -1,6 +1,8 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, FileQuestion, FileWarning, ListOrdered } from 'lucide-react';
 
+import { ParticipantCohortLabel } from '@/shared/components/ui/ParticipantCohortLabel/index.js';
+
 import { CohortNotice } from '../../components/CohortNotice/index.js';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice/index.js';
 import { TraceQueryNotice } from '../../components/TraceQueryNotice/index.js';
@@ -79,6 +81,10 @@ function SessionTraceability({ participantCode, sessionId }) {
             </>
           )}
         </h1>
+
+        {status === TRACE_QUERY_STATUS.READY && trace && (
+          <ParticipantCohortLabel cohortName={trace.cohortName} />
+        )}
 
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-md)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
           Secuencia de contenidos y respuestas registradas, en orden. El texto

@@ -1,3 +1,5 @@
+import { getCohortName } from '@/shared/utils/cohortName.js';
+
 import { TRACE_QUERY_STATUS } from '../types/chatTraceability.js';
 
 import { isUuid } from './chatTraceabilityIds.js';
@@ -10,7 +12,8 @@ import { isUuid } from './chatTraceabilityIds.js';
  *    si no, no se muestra nada (MISMATCH).
  * 2. Lista explícita de campos: solo se proyectan id_sesion, modalidad,
  *    estado, fecha_inicio y fecha_ultima_interaccion. Cualquier otro
- *    campo que llegue se descarta.
+ *    campo que llegue se descarta. De `cohorte` solo se toma el nombre;
+ *    si falta o no cumple la forma, la consulta sigue siendo válida.
  * 3. `total` es el total sin paginar: no equivale a los elementos
  *    cargados. `siguiente_cursor` es opaco: se guarda tal cual, sin
  *    decodificarlo ni modificarlo.
@@ -73,6 +76,7 @@ export function interpretParticipantSessions(data, { code }) {
     ok: true,
     page: Object.freeze({
       code,
+      cohortName: getCohortName(data.cohorte),
       sessions: Object.freeze(sessions),
       total,
       nextCursor: cursor,
@@ -100,6 +104,8 @@ export function appendSessionsPage(current, next) {
     ok: true,
     page: Object.freeze({
       code: current.code,
+      // null es un dato (sin cohorte); undefined conserva lo ya sabido.
+      cohortName: next.cohortName === undefined ? current.cohortName : next.cohortName,
       sessions: Object.freeze([...current.sessions, ...next.sessions]),
       total: next.total,
       nextCursor: next.nextCursor,
