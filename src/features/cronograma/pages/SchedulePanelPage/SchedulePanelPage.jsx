@@ -30,8 +30,7 @@ import {
   findUnitContinuityIssues,
   getNextUnitStartDate,
 } from '../../utils/temporalUnitContinuity.js';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { getTemporalUnitStatus } from '../../utils/temporalUnitStatus.js';
 
 export function SchedulePanelPage() {
   const navigate = useNavigate();
@@ -66,23 +65,10 @@ export function SchedulePanelPage() {
           ? response
           : response?.data || [];
 
-        const formattedUnits = dataArray.map((unit) => {
-          const now = new Date();
-          const start = new Date(unit.fechaInicio);
-          // La fecha de fin es el último día de la unidad: termina
-          // al acabar ese día.
-          const end = new Date(new Date(unit.fechaFin).getTime() + MS_PER_DAY);
-
-          let currentStatus = 'POR_DEFINIR';
-          if (now >= start && now < end) currentStatus = 'ACTIVA';
-          else if (now >= end) currentStatus = 'COMPLETADA';
-          else if (now < start) currentStatus = 'BLOQUEADA';
-
-          return {
-            ...unit,
-            status: currentStatus,
-          };
-        });
+        const formattedUnits = dataArray.map((unit) => ({
+          ...unit,
+          status: getTemporalUnitStatus(unit),
+        }));
 
         formattedUnits.sort((a, b) => (a.orden || 0) - (b.orden || 0));
         if (mounted) setUnits(formattedUnits);

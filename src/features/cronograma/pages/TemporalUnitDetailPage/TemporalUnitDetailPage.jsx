@@ -25,6 +25,8 @@ import { PanelNotice } from '@/features/cronograma/components/PanelNotice/index.
 import { SchedulePageHeader } from '@/features/cronograma/components/SchedulePageHeader/index.js';
 import { TemporalUnitStatusBadge } from '@/features/cronograma/components/TemporalUnitStatusBadge/index.js';
 import { obtenerContenidosUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/obtenerContenidosUnidadTemporal.jsx';
+import { getUnitTemporalByShulde } from '@/features/cronograma/api/unidadTemporal/getUnitTemporalByShulde.jsx';
+import { getTemporalUnitStatus } from '@/features/cronograma/utils/temporalUnitStatus.js';
 import { SCHEDULED_CONTENT_STATUS } from '@/features/cronograma/types/contentTypes.js';
 
 const PAGE_CLASS =
@@ -71,6 +73,10 @@ export function TemporalUnitDetailPage() {
   const [associatedContents, setAssociatedContents] = useState([]);
   const [isLoadingContents, setIsLoadingContents] = useState(true);
   const [contentsError, setContentsError] = useState('');
+  const [isLoadingUnit, setIsLoadingUnit] = useState(!unit);
+
+  // Contenido recién creado y asociado desde la pantalla de recursos.
+  const associatedContentName = location.state?.associatedContentName;
 
   useEffect(() => {
     async function loadAssociatedContents() {
@@ -98,8 +104,38 @@ export function TemporalUnitDetailPage() {
     }
   }, [scheduleId, unitId]);
 
+  // Sin la unidad en el state (enlace directo o regreso tras crear un
+  // contenido) se consulta entre las del cronograma.
+  useEffect(() => {
+    if (unit || !scheduleId || !unitId) return undefined;
+
+    let cancelled = false;
+
+    getUnitTemporalByShulde(scheduleId)
+      .then(({ data }) => {
+        const found = data.find((item) => item.idUnidadTemporal === unitId);
+        if (cancelled || !found) return;
+        setUnit({ ...found, status: getTemporalUnitStatus(found) });
+        setEditForm({
+          nombre: found.nombreUnidadTemporal || '',
+          fecha_inicio: found.fechaInicio?.split('T')[0] || '',
+          fecha_fin: found.fechaFin?.split('T')[0] || '',
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoadingUnit(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [unit, scheduleId, unitId]);
+
   function handleBack() {
-    navigate(-1);
+    navigate(
+      `/app/administrativo/cronograma/${encodeURIComponent(scheduleId)}/panel`,
+    );
   }
 
   function handleAssociateContent() {
@@ -203,6 +239,19 @@ export function TemporalUnitDetailPage() {
   // Tras eliminar, la unidad ya no existe: sus acciones quedan
   // deshabilitadas mientras se regresa al panel.
   const isDeleted = Boolean(successMessage);
+
+  if (!unit && isLoadingUnit) {
+    return (
+      <div className={PAGE_CLASS} aria-busy="true">
+        <p
+          role="status"
+          className="m-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)]"
+        >
+          Cargando la unidad temporal...
+        </p>
+      </div>
+    );
+  }
 
   if (!unit) {
     return (
@@ -312,6 +361,14 @@ export function TemporalUnitDetailPage() {
           role="alert"
         >
           {actionError}
+        </PanelNotice>
+      )}
+
+      {associatedContentName !== undefined && !successMessage && (
+        <PanelNotice tone="success" icon={CircleCheck} role="status">
+          {associatedContentName
+            ? `El contenido «${associatedContentName}» quedó asociado a esta unidad.`
+            : 'El contenido quedó asociado a esta unidad.'}
         </PanelNotice>
       )}
 
