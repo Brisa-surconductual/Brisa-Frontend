@@ -1,6 +1,8 @@
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 
 export const LOGIN_PATH = '/login';
+export const INDIVIDUAL_PERMISSIONS_PATH =
+  '/app/administrativo/permisos-individuales';
 
 const ROLE_HOME_PATH = Object.freeze({
   [USER_ROLE.ESTUDIANTE]: '/app/estudiante',

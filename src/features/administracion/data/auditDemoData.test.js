@@ -17,8 +17,9 @@ describe('Catálogos de auditoría (RF-123)', () => {
       'AUTORIZACION_TRANSICION', 'GESTION_PERMISO_INDIVIDUAL', 'GESTION_ALERTA', 'VALIDACION_MAPEO_NARRATIVO',
       'DESCARGA_REPORTE', 'INTENTO_ACCESO_NO_AUTORIZADO', 'INTENTO_ESCRITURA_BLOQUEADO',
       'INTENTO_EXTRACCION_RESTRINGIDA', 'REGISTRO', 'MODIFICACION', 'ELIMINACION', 'CONSULTA_DIARIO',
+      'CAMBIO_MODALIDAD_ACCESO',
     ]));
-    expect(Object.values(AUDIT_ACTION)).toHaveLength(23);
+    expect(Object.values(AUDIT_ACTION)).toHaveLength(24);
     expect(Object.isFrozen(AUDIT_ACTION)).toBe(true);
   });
 

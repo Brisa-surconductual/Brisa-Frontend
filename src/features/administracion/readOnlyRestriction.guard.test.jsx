@@ -134,6 +134,8 @@ describe('RF-148: límites del módulo administrativo', () => {
     );
 
     expect(http.map(({ name }) => name).sort()).toEqual([
+      // RF-04: modalidad de acceso individual.
+      'api/accessModeApi.js',
       // RF-146 / RF-147: bandeja de alertas pendientes y su atención.
       'api/alertasPendientesApi.js',
       'api/chatTraceability/fetchParticipantSessions.js',

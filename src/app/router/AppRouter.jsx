@@ -67,8 +67,10 @@ import {
   SessionTraceabilityPage,
   PendingAlertsPage,
   ParticipantDiaryPage,
+  IndividualPermissionsPage,
 } from '@/features/administracion/index.js';
 
+import { CoordinatorAccessSettings } from './CoordinatorAccessSettings.jsx';
 import { LandingRoute } from './LandingRoute.jsx';
 import { RequireAuth } from './RequireAuth.jsx';
 import { RoleHomeRedirect } from './RoleHomeRedirect.jsx';
@@ -240,9 +242,23 @@ export function AppRouter() {
               <Route
                 path="administrativo"
                 element={
-                  <PsychologyHomePage cohortDashboard={<CohortDashboard />} />
+                  <PsychologyHomePage
+                    cohortDashboard={<CohortDashboard />}
+                    settingsExtra={<CoordinatorAccessSettings />}
+                  />
                 }
               />
+
+              <Route
+                element={
+                  <RequireAuth allowedRoles={[USER_ROLE.COORDINADOR_PSI]} />
+                }
+              >
+                <Route
+                  path="administrativo/permisos-individuales"
+                  element={<IndividualPermissionsPage />}
+                />
+              </Route>
 
               <Route
                 path="administrativo/cronograma"
