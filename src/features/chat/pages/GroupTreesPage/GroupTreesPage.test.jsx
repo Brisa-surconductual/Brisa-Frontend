@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
+import {
+  FILTROS_UNIDAD_VACIOS,
+  opcionesFiltros,
+} from '../../services/filtrosUnidad.js';
+
 import { initialGroupTreesState } from './utils/groupTreesState.js';
 import { GroupTreesPage } from './GroupTreesPage.jsx';
 
@@ -42,9 +47,14 @@ const listado = {
 function render(state) {
   pageState = {
     ...initialGroupTreesState,
+    filtros: FILTROS_UNIDAD_VACIOS,
+    opciones: opcionesFiltros(state.unidades ?? [], FILTROS_UNIDAD_VACIOS),
+    estado: '',
     changeNombre: noop,
     createFlow: noop,
     changeEstado: noop,
+    changeFiltros: noop,
+    clearFiltros: noop,
     changePage: noop,
     retry: noop,
     ...state,
@@ -99,11 +109,72 @@ describe('GroupTreesPage (RF-25, listar y crear)', () => {
     });
 
     expect(html).toMatch(
-      /<option value="u-1" selected="">Cronograma A · Unidad 1/,
+      /Se creará en:.*<strong[^>]*>Cronograma A · Unidad 1 · Semana 1/,
     );
     expect(html).toMatch(/<p[^>]*>Cronograma A · Unidad 1 · Semana 1/);
     expect(html).toContain('Sin unidad temporal: se conserva');
     expect(html).toContain('Elige la unidad temporal del flujo.');
+  });
+
+  it('busca con un control por dato y cuenta los resultados', () => {
+    const html = render({
+      status: 'ready',
+      listado,
+      hayFiltros: true,
+      filtros: { ...FILTROS_UNIDAD_VACIOS, cronograma: 'cr-1' },
+      unidades: [
+        {
+          id: 'u-1',
+          nombre: 'Semana 1',
+          orden: 1,
+          fechaInicio: '2026-12-08',
+          fechaFin: '2026-12-15',
+          idCronograma: 'cr-1',
+          nombreCronograma: 'Cronograma A',
+        },
+      ],
+    });
+
+    expect(html).toContain('<option value="cr-1" selected="">Cronograma A<');
+    expect(html).toContain('<option value="1">Unidad 1<');
+    expect(html).toContain('<option value="Semana 1">Semana 1<');
+    expect(html).toMatch(/<button[^>]*id="filtro-fechas"[^>]*>Todas</);
+    expect(html).toContain('2 flujos encontrados');
+    expect(html).toContain('Limpiar filtros');
+    expect(html).toContain('hasta dejar una sola unidad temporal');
+  });
+
+  it('avisa si ninguna unidad incluye las fechas', () => {
+    const html = render({
+      status: 'ready',
+      listado: { ...listado, items: [], total: 0 },
+      unidades: [],
+      hayFiltros: true,
+      sinUnidades: true,
+      filtros: {
+        ...FILTROS_UNIDAD_VACIOS,
+        desde: '2030-01-01',
+        hasta: '2030-01-05',
+      },
+    });
+
+    expect(html).toContain('Ninguna unidad incluye esas fechas.');
+    expect(html).toContain('0 flujos encontrados');
+  });
+
+  it('si fallan las unidades lo dice y los flujos se siguen viendo', () => {
+    const html = render({
+      status: 'ready',
+      listado,
+      unidades: [],
+      unidadesError: 'Sin permisos.',
+    });
+
+    expect(html).toContain('No se pudieron consultar las unidades');
+    expect(html).toContain('Grupal base');
+    expect(html).toMatch(
+      /<select(?=[^>]*id="filtro-cronograma")[^>]*disabled=""/,
+    );
   });
 
   it('con un borrador en la unidad deshabilita crear y ofrece abrirlo', () => {
@@ -144,10 +215,11 @@ describe('GroupTreesPage (RF-25, listar y crear)', () => {
     const html = render({
       status: 'ready',
       estado: 'ARCHIVADO',
+      hayFiltros: true,
       listado: { ...listado, items: [] },
     });
 
-    expect(html).toContain('No hay flujos grupales con ese estado');
+    expect(html).toContain('No hay flujos grupales con esos filtros');
   });
 
   it('error al consultar: mensaje del backend y Reintentar', () => {

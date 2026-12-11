@@ -8,30 +8,35 @@ import {
 const reduce = (state, action) => groupTreesReducer(state, action);
 
 describe('groupTreesReducer', () => {
-  it('arranca cargando, sin filtro y en la primera página', () => {
+  it('arranca cargando y en la primera página', () => {
     expect(initialGroupTreesState.status).toBe('loading');
-    expect(initialGroupTreesState.estado).toBe('');
     expect(initialGroupTreesState.page).toBe(1);
   });
 
-  it('filtrar vuelve a cargar con el filtro y la página pedidos', () => {
-    const next = reduce(initialGroupTreesState, {
-      type: 'FILTER',
-      estado: 'BORRADOR',
-      page: 2,
-    });
+  it('filtrar vuelve a la primera página, sin recargar y sin avisos', () => {
+    const enPagina2 = reduce(
+      {
+        ...initialGroupTreesState,
+        status: 'ready',
+        unidadError: 'x',
+        creation: { status: 'success', message: 'y' },
+      },
+      { type: 'PAGE', page: 2 },
+    );
+    expect(enPagina2.page).toBe(2);
 
-    expect(next).toMatchObject({
-      estado: 'BORRADOR',
-      page: 2,
-      status: 'loading',
+    expect(reduce(enPagina2, { type: 'FILTER' })).toMatchObject({
+      page: 1,
+      status: 'ready',
+      unidadError: '',
+      creation: { status: 'idle' },
     });
   });
 
   it('carga y error del listado', () => {
     const ok = reduce(initialGroupTreesState, {
       type: 'LOADED',
-      listado: { items: [] },
+      flujos: [],
     });
     expect(ok.status).toBe('ready');
 
@@ -57,7 +62,6 @@ describe('groupTreesReducer', () => {
       {
         ...initialGroupTreesState,
         nombre: 'Flujo',
-        estado: 'PUBLICADO',
         page: 3,
       },
       { type: 'CREATE_OK', message: 'Creado.' },
@@ -65,7 +69,6 @@ describe('groupTreesReducer', () => {
 
     expect(next).toMatchObject({
       nombre: '',
-      estado: '',
       page: 1,
       status: 'loading',
       reloadKey: 1,

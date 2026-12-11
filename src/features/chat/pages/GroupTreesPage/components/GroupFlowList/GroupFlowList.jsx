@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
-import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 
 import { ChatAdminNotice } from '../../../../components/ChatAdminNotice/index.js';
 import { FlowStatusBadge } from '../../../../components/FlowStatusBadge/index.js';
@@ -17,7 +16,6 @@ import {
   buscarUnidad,
   describirUnidad,
 } from '../../../../services/unidadesAdmin.js';
-import { ESTADO_FLUJO_ETIQUETA } from '../../../../types/estadoFlujo.js';
 import { formatDateTime } from '../../../../utils/formatDateTime.js';
 
 function textoUnidad(flujo, unidades) {
@@ -75,11 +73,7 @@ export function GroupFlowList({
   listado,
   loadError,
   unidades = [],
-  idUnidad = '',
-  estado,
-  estadoOptions,
-  page,
-  onChangeEstado,
+  hayFiltros = false,
   onChangePage,
   onRetry,
 }) {
@@ -96,19 +90,6 @@ export function GroupFlowList({
         >
           Flujos grupales
         </h2>
-
-        <SelectField
-          id="filtro-estado"
-          label="Estado"
-          placeholder="Todos"
-          className="w-full min-[480px]:w-[200px]"
-          value={estado}
-          options={estadoOptions.map((value) => ({
-            value,
-            label: ESTADO_FLUJO_ETIQUETA[value] ?? value,
-          }))}
-          onChange={(event) => onChangeEstado(event.target.value)}
-        />
       </div>
 
       {status === 'loading' && (
@@ -142,11 +123,9 @@ export function GroupFlowList({
 
       {status === 'ready' && listado.items.length === 0 && (
         <ChatAdminNotice tone="neutral" icon={GitBranch}>
-          {estado
-            ? 'No hay flujos grupales con ese estado.'
-            : idUnidad
-              ? 'Esta unidad aún no tiene un flujo. Créalo con el formulario de arriba.'
-              : 'Aún no hay flujos grupales. Crea el primero con el formulario de arriba.'}
+          {hayFiltros
+            ? 'No hay flujos grupales con esos filtros.'
+            : 'Aún no hay flujos grupales. Crea el primero con el formulario de arriba.'}
         </ChatAdminNotice>
       )}
 
@@ -165,8 +144,8 @@ export function GroupFlowList({
         >
           <Button
             variant="secondary"
-            disabled={page <= 1}
-            onClick={() => onChangePage(page - 1)}
+            disabled={listado.page <= 1}
+            onClick={() => onChangePage(listado.page - 1)}
           >
             <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
             Anterior
@@ -178,8 +157,8 @@ export function GroupFlowList({
 
           <Button
             variant="secondary"
-            disabled={page >= listado.totalPages}
-            onClick={() => onChangePage(page + 1)}
+            disabled={listado.page >= listado.totalPages}
+            onClick={() => onChangePage(listado.page + 1)}
           >
             Siguiente
             <ChevronRight size={18} strokeWidth={1.8} aria-hidden="true" />

@@ -1,12 +1,11 @@
 import { ESTADO_FLUJO } from '../../../types/estadoFlujo.js';
 
 export const initialGroupTreesState = Object.freeze({
-  // Listado
-  estado: '',
+  // Listado: todos los flujos grupales; los filtros van en la dirección.
   page: 1,
   reloadKey: 0,
   status: 'loading', // loading | ready | error
-  listado: null,
+  flujos: Object.freeze([]),
   loadError: '',
   // Catálogo de estados para el filtro (enum del backend)
   estadoOptions: Object.values(ESTADO_FLUJO),
@@ -22,13 +21,18 @@ export const initialGroupTreesState = Object.freeze({
 
 export function groupTreesReducer(state, action) {
   switch (action.type) {
+    // Otro filtro: se vuelve a la primera página. Puede cambiar la unidad del
+    // flujo nuevo, así que se limpian sus avisos.
     case 'FILTER':
       return {
         ...state,
-        estado: action.estado,
-        page: action.page,
-        status: 'loading',
+        page: 1,
+        unidadError: '',
+        creation: initialGroupTreesState.creation,
       };
+
+    case 'PAGE':
+      return { ...state, page: action.page };
 
     case 'RELOAD':
       return { ...state, status: 'loading', reloadKey: state.reloadKey + 1 };
@@ -37,7 +41,7 @@ export function groupTreesReducer(state, action) {
       return {
         ...state,
         status: 'ready',
-        listado: action.listado,
+        flujos: action.flujos,
         loadError: '',
       };
 
@@ -52,16 +56,6 @@ export function groupTreesReducer(state, action) {
 
     case 'UNIDADES_ERROR':
       return { ...state, unidades: [], unidadesError: action.message };
-
-    // Otra unidad en la dirección: se vuelve a la primera página.
-    case 'UNIDAD_CHANGE':
-      return {
-        ...state,
-        page: 1,
-        status: 'loading',
-        unidadError: '',
-        creation: initialGroupTreesState.creation,
-      };
 
     case 'UNIDAD_ERROR':
       return { ...state, unidadError: action.message };
@@ -86,8 +80,7 @@ export function groupTreesReducer(state, action) {
         nombre: '',
         nombreError: '',
         creation: { status: 'success', message: action.message },
-        // El nuevo borrador aparece al volver a la primera página, sin filtro.
-        estado: '',
+        // El nuevo borrador es el primero de la lista.
         page: 1,
         status: 'loading',
         reloadKey: state.reloadKey + 1,
