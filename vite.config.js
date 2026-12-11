@@ -73,8 +73,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Material de marca, no forma parte de la app.
-        globIgnores: ['brisa-identidad/**'],
+        // Material de marca y push-sw.js (lo carga importScripts) no van al
+        // precaché.
+        globIgnores: ['brisa-identidad/**', 'push-sw.js'],
+        // Eventos push, notificationclick y pushsubscriptionchange (M07).
+        importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
         // /api es el proxy de Cloudflare hacia el backend: nunca desde caché.
         navigateFallbackDenylist: [/^\/api\//],
@@ -85,6 +88,19 @@ export default defineConfig({
       },
     }),
   ],
+
+  // Prueba local de la PWA ya compilada. Con VITE_API_URL=/api las llamadas
+  // pasan por este proxy y el túnel HTTPS (trycloudflare) funciona sin CORS.
+  preview: {
+    port: 4173,
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
 
   resolve: {
     alias: {

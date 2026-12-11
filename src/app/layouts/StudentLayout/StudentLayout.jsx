@@ -2,12 +2,15 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 
 import { SosButton } from '@/features/chat/components/SosButton/index.js';
+import { PushNotificationsPrompt } from '@/features/notifications/index.js';
 import { SuggestedWordsCloud } from '@/features/diario/components/SuggestedWordsCloud/index.js';
+import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
 import {
   STUDENT_NAV_ITEMS,
+  STUDENT_SECTION,
   getActiveStudentSection,
 } from './studentNavigation.js';
 
@@ -131,6 +134,13 @@ export function StudentLayout() {
         tabIndex={-1}
         className="mx-auto w-full max-w-[1040px] flex-1 px-[var(--space-4)] pt-[var(--space-6)] pb-[calc(64px+env(safe-area-inset-bottom)+var(--space-6))] focus:outline-none md:px-[var(--space-6)] md:pt-[var(--space-8)] md:pb-[var(--space-10)]"
       >
+        {/* M07: el aviso solo se ve en el inicio; la revisión de la
+            suscripción corre en cualquier pantalla del estudiante. */}
+        <PushNotificationsPrompt
+          showBanner={activeSection === STUDENT_SECTION.INICIO}
+        />
+        <NotificationNavigationListener />
+
         <Outlet />
 
         {/* RF-43: hueco del botón SOS flotante, para que no tape el final

@@ -33,6 +33,14 @@ El build de producción define `VITE_API_URL=/api`. El navegador llama a su prop
 
 Configurar en Render `PWA_ORIGINS` con el origen HTTPS de este frontend. Las solicitudes `/api` consumen el cupo de Pages Functions/Workers; consultar los límites vigentes de la cuenta. La suspensión de Render sigue afectando al primer acceso y a sus jobs. Los archivos estáticos de Pages no dependen de que el backend esté despierto.
 
+## Notificaciones push (M07)
+
+El service worker carga `public/push-sw.js` con `importScripts` (eventos `push`, `notificationclick`, `notificationclose` y `pushsubscriptionchange`). `public/_headers` lo sirve con `Cache-Control: no-cache`, igual que `sw.js`; sin eso las correcciones tardan en llegar a la app instalada.
+
+En Settings > Variables and Secrets de Cloudflare Pages, definir `VITE_VAPID_PUBLIC_KEY` con la clave pública VAPID de producción (la misma que `VAPID_PUBLIC_KEY` en Render) y volver a desplegar: las variables `VITE_*` se incorporan al compilar. Sin ella la app no ofrece activar notificaciones. No cambiar el par al migrar de proveedor: los usuarios tendrían que suscribirse de nuevo.
+
+El service worker solo se registra en producción: para probar las notificaciones en local usar `npm run build` y `npm run preview` (no `npm run dev`), con la API detrás de `/api` y un túnel HTTPS para el celular. iPhone y iPad requieren iOS 16.4 o superior y Brisa agregada a la pantalla de inicio.
+
 ## Validación antes de aprobar
 
 ```sh
