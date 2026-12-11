@@ -1,7 +1,6 @@
 import { CheckCircle2, Plus } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
-import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
 import { BorradorExistenteNotice } from '../../../../components/BorradorExistenteNotice/index.js';
@@ -10,18 +9,15 @@ import { describirUnidad } from '../../../../services/unidadesAdmin.js';
 import { NOMBRE_FLUJO_MAX } from '../../../../types/estadoFlujo.js';
 
 /*
- * Crea un flujo grupal en borrador (RF-25). Pide la unidad temporal y el
- * nombre: la modalidad GRUPAL la fija el frontend y el backend asigna la
+ * Crea un flujo grupal en borrador (RF-25). La unidad temporal es la
+ * que dejan los filtros de búsqueda: la modalidad GRUPAL la fija el frontend y el backend asigna la
  * siguiente versión de la unidad. Si la unidad ya tiene un borrador, el
  * formulario se deshabilita y se ofrece abrirlo (un borrador por unidad).
  */
 export function CreateGroupFlowForm({
-  unidades = [],
-  unidadesError = '',
-  idUnidad = '',
+  unidad = null,
   unidadError = '',
   borrador = null,
-  onChangeUnidad,
   nombre,
   nombreError,
   creation,
@@ -43,26 +39,28 @@ export function CreateGroupFlowForm({
         Nuevo flujo grupal
       </h2>
 
-      <SelectField
-        id="flujo-unidad"
-        label="Unidad temporal"
-        placeholder={
-          unidades === null ? 'Consultando unidades...' : 'Todas las unidades'
-        }
-        value={idUnidad}
-        disabled={saving}
-        options={(unidades ?? []).map((unidad) => ({
-          value: unidad.id,
-          label: describirUnidad(unidad),
-        }))}
-        error={
-          unidadError ||
-          (unidadesError &&
-            `No se pudieron consultar las unidades. ${unidadesError}`)
-        }
-        hint="El flujo nuevo pertenece a esta unidad y el listado muestra solo los suyos."
-        onChange={(event) => onChangeUnidad(event.target.value)}
-      />
+      <div>
+        <p className="m-0 text-[length:var(--font-size-sm)] [overflow-wrap:anywhere] text-[var(--text-secondary)]">
+          {unidad ? (
+            <>
+              Se creará en:{' '}
+              <strong className="text-[var(--text-primary)]">
+                {describirUnidad(unidad)}
+              </strong>
+            </>
+          ) : (
+            'Usa los filtros de arriba hasta dejar una sola unidad temporal: ahí se creará el flujo.'
+          )}
+        </p>
+        {unidadError && (
+          <p
+            role="alert"
+            className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] font-semibold text-[var(--danger-text)]"
+          >
+            {unidadError}
+          </p>
+        )}
+      </div>
 
       <form
         noValidate
