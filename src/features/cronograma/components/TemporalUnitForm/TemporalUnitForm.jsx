@@ -6,6 +6,7 @@ import { TextField } from '@/shared/components/ui/TextField/index.js';
 export function TemporalUnitForm({
   form,
   errors = {},
+  minStartDate = '',
   submitText = 'Crear unidad',
   submitLoading = false,
   submitLoadingText = 'Guardando...',
@@ -62,6 +63,12 @@ export function TemporalUnitForm({
           name="startDate"
           type="date"
           label="Fecha de inicio"
+          min={minStartDate || undefined}
+          hint={
+            minStartDate
+              ? `Desde el ${minStartDate}, fecha de activación del cronograma.`
+              : ''
+          }
           value={form.startDate}
           error={errors.startDate}
           onChange={onChange}
@@ -74,6 +81,7 @@ export function TemporalUnitForm({
           type="date"
           label="Fecha de finalización"
           hint="Es el último día de la unidad: la siguiente empieza el día después."
+          min={form.startDate || minStartDate || undefined}
           value={form.endDate}
           error={errors.endDate}
           onChange={onChange}

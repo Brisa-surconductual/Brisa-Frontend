@@ -22,6 +22,8 @@ export function CreateTemporalUnitPage() {
   // Extraemos el schedule que viene del panel para no perderlo
   const schedule = location.state?.schedule;
 
+  const minStartDate = schedule?.fechaActivacion ?? '';
+
   // Estado para controlar nuestra alerta visual de éxito
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -35,6 +37,7 @@ export function CreateTemporalUnitPage() {
   } = useCreateTemporalUnitForm({
     onValidSubmit: handleValidSubmit,
     initialStartDate: location.state?.suggestedStartDate ?? '',
+    minStartDate,
   });
 
   async function handleValidSubmit(formValues) {
@@ -158,6 +161,7 @@ export function CreateTemporalUnitPage() {
       <TemporalUnitForm
         form={form}
         errors={errors}
+        minStartDate={minStartDate}
         onChange={handleChange}
         onSubmit={handleSubmit}
         onCancel={handleBack}

@@ -207,6 +207,45 @@ describe('Crear unidad temporal', () => {
   });
 });
 
+describe('Crear unidad temporal · fecha de activación', () => {
+  const validar = (startDate) => {
+    const onValidSubmit = vi.fn();
+    const { handleSubmit } = renderDirect(
+      () =>
+        useCreateTemporalUnitForm({
+          onValidSubmit,
+          minStartDate: '2026-11-02',
+        }),
+      { 0: { name: 'QA', startDate, endDate: '2026-11-08' } },
+    );
+    handleSubmit({ preventDefault: vi.fn() });
+    return onValidSubmit;
+  };
+
+  it('no envía una unidad que empieza antes de la activación', () => {
+    expect(validar('2026-11-01')).not.toHaveBeenCalled();
+    expect(hookStub.setters[1]).toHaveBeenCalledWith({
+      startDate:
+        'No puede ser anterior a la activación del cronograma (2026-11-02).',
+    });
+  });
+
+  it('admite empezar el mismo día de la activación', () => {
+    expect(validar('2026-11-02')).toHaveBeenCalled();
+  });
+
+  it('el calendario no ofrece días anteriores y lo explica', () => {
+    mocks.location = {
+      state: { schedule: { ...SCHEDULE, fechaActivacion: '2026-11-02' } },
+    };
+    capture();
+    const html = renderToStaticMarkup(renderDirect(CreateTemporalUnitPage));
+
+    expect(html).toContain('min="2026-11-02"');
+    expect(html).toContain('Desde el 2026-11-02, fecha de activación');
+  });
+});
+
 describe('Crear unidad temporal · unidades continuas', () => {
   it('propone como inicio el día siguiente al fin de la última unidad', () => {
     mocks.location = {
