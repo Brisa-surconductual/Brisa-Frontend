@@ -39,6 +39,8 @@ import { reordenarRecursosContenido } from '@/features/cronograma/api/recursoCon
 
 import { actualizarRecursoContenido } from '@/features/cronograma/api/recursoContenido/actualizarRecursoContenido.jsx';
 import { eliminarRecursoContenido } from '@/features/cronograma/api/recursoContenido/eliminarRecursoContenido.jsx';
+import { asociarContenidoUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/asociarContenidoUnidadTemporal.jsx';
+import { associationErrorMessage } from '../../utils/associationErrorMessage.js';
 import { getApiErrorMessage } from '../../utils/apiErrorMessage.js';
 import { contentFormReturnPath } from '../../utils/contentFormReturnPath.js';
 import {
@@ -414,7 +416,40 @@ export function ContentResourcesPage({ content: contentProp }) {
     navigate(contentFormReturnPath(location.state?.returnToAssociation));
   }
 
-  const fromAssociation = Boolean(location.state?.returnToAssociation);
+  const association = location.state?.returnToAssociation;
+  const fromAssociation = Boolean(association);
+
+  // Último paso al crear el contenido desde una unidad: se asocia y se vuelve
+  // a la unidad. Si falla, se queda aquí con el motivo para reintentar.
+  async function handleFinish() {
+    if (!fromAssociation) {
+      handleBack();
+      return;
+    }
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSubmitError('');
+
+    try {
+      await asociarContenidoUnidadTemporal({
+        contentId,
+        temporalUnitId: association.unitId,
+      });
+      navigate(
+        `/app/administrativo/cronograma/${encodeURIComponent(association.scheduleId)}/unidades/${encodeURIComponent(association.unitId)}`,
+        {
+          replace: true,
+          state: { associatedContentName: content?.name ?? '' },
+        },
+      );
+    } catch (error) {
+      setSubmitError(associationErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   const contentTypeLabel = content
     ? (PSYCHOEDUCATIONAL_CONTENT_TYPE_LABEL[content.type] ?? content.type)
     : '';
@@ -471,7 +506,7 @@ export function ContentResourcesPage({ content: contentProp }) {
 
           <Button
             disabled={!resourcesReady || !canManage || isSubmitting}
-            onClick={handleBack}
+            onClick={handleFinish}
             className="shrink-0"
           >
             {fromAssociation

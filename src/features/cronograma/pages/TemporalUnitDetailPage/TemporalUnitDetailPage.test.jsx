@@ -19,6 +19,11 @@ const mocks = vi.hoisted(() => ({
   location: { state: null },
   update: vi.fn(),
   remove: vi.fn(),
+  units: vi.fn(),
+}));
+
+vi.mock('@/features/cronograma/api/unidadTemporal/getUnitTemporalByShulde.jsx', () => ({
+  getUnitTemporalByShulde: (...args) => mocks.units(...args),
 }));
 
 vi.mock('react', async (importOriginal) =>
@@ -78,6 +83,7 @@ const S = Object.freeze({
   contents: 8,
   loadingContents: 9,
   contentsError: 10,
+  loadingUnit: 11,
 });
 
 const loaded = (extra = {}) => ({
@@ -275,9 +281,39 @@ describe('Detalle de unidad temporal', () => {
     expect(empty).not.toContain('role="alert"');
   });
 
-  it('CP-19 sin la unidad en el state ofrece volver a cronogramas', () => {
-    mocks.location = { state: null };
+  it('sin la unidad en el state la consulta en su cronograma', async () => {
+    mocks.location = { state: { associatedContentName: 'Nuevo QA' } };
+    mocks.units.mockResolvedValue({ data: [{ ...UNIT, status: undefined }] });
     const tree = renderDirect(TemporalUnitDetailPage);
+
+    expect(renderToStaticMarkup(tree)).toContain('Cargando la unidad temporal...');
+    hookStub.effects.at(-1)();
+    await vi.waitFor(() =>
+      expect(hookStub.setters[S.loadingUnit]).toHaveBeenCalledWith(false));
+    expect(mocks.units).toHaveBeenCalledWith('qa-1');
+    expect(hookStub.setters[S.unit]).toHaveBeenCalledWith(
+      expect.objectContaining({ idUnidadTemporal: 'u-1', status: expect.any(String) }),
+    );
+  });
+
+  it('confirma el contenido recién asociado', () => {
+    mocks.location = { state: { unit: UNIT, associatedContentName: 'Nuevo QA' } };
+
+    expect(html(loaded())).toContain('El contenido «Nuevo QA» quedó asociado a esta unidad.');
+    mocks.location = { state: { unit: UNIT } };
+    expect(html(loaded())).not.toContain('quedó asociado');
+  });
+
+  it('volver lleva siempre al panel de su cronograma', () => {
+    const tree = renderDirect(TemporalUnitDetailPage, loaded());
+
+    tree.props.children[0].props.onClick();
+    expect(mocks.navigate).toHaveBeenCalledWith('/app/administrativo/cronograma/qa-1/panel');
+  });
+
+  it('CP-19 si la unidad no existe ofrece volver a cronogramas', () => {
+    mocks.location = { state: null };
+    const tree = renderDirect(TemporalUnitDetailPage, { [S.loadingUnit]: false });
 
     expect(renderToStaticMarkup(tree)).toContain('Unidad no encontrada o datos perdidos.');
     buttonWith(tree, 'Volver a cronogramas').props.onClick();

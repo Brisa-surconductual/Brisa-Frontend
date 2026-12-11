@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   listar: vi.fn(),
   solicitarUrl: vi.fn(),
   subir: vi.fn(),
+  asociar: vi.fn(),
   resetForm: vi.fn(),
   formOptions: null,
 }));
@@ -41,6 +42,9 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useParams: () => ({ contentId: 'c-1' }),
 }));
 
+vi.mock('@/features/cronograma/api/contenidoUnidadTemporal/asociarContenidoUnidadTemporal.jsx', () => ({
+  asociarContenidoUnidadTemporal: (...args) => mocks.asociar(...args),
+}));
 vi.mock('@/features/cronograma/api/recursoContenido/crearRecursoContenido.jsx', () => ({
   crearRecursoContenido: (...args) => mocks.crear(...args),
 }));
@@ -191,14 +195,44 @@ describe('Recursos del contenido', () => {
     expect(mocks.eliminar).toHaveBeenCalledWith('r-2');
   });
 
-  it('CP-04 el flujo de creación conserva el regreso a la asociación', () => {
+  it('CP-04 el flujo de creación asocia el contenido y vuelve a la unidad', async () => {
     mocks.location = { state: { creationFlow: true, returnToAssociation: { scheduleId: 'qa-1', unitId: 'u-1' } } };
     const tree = renderDirect(ContentResourcesPage, ready());
     const [next] = findByText(tree, 'Continuar y asociar a la unidad', Button);
 
     expect(next.props.disabled).toBe(false);
-    next.props.onClick();
-    expect(mocks.navigate).toHaveBeenCalledWith('/app/administrativo/cronograma/qa-1/unidades/u-1/contenido');
+    await next.props.onClick();
+    expect(mocks.asociar).toHaveBeenCalledWith({ contentId: 'c-1', temporalUnitId: 'u-1' });
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      '/app/administrativo/cronograma/qa-1/unidades/u-1',
+      { replace: true, state: { associatedContentName: 'Craving QA' } },
+    );
+  });
+
+  it('CP-04 si la asociación falla se queda y muestra el motivo', async () => {
+    mocks.location = { state: { creationFlow: true, returnToAssociation: { scheduleId: 'qa-1', unitId: 'u-1' } } };
+    mocks.asociar.mockImplementation(async () => {
+      throw { response: { status: 409, data: { message: 'Cronograma activo.' } } };
+    });
+    const [next] = findByText(
+      renderDirect(ContentResourcesPage, ready()),
+      'Continuar y asociar a la unidad',
+      Button,
+    );
+
+    await next.props.onClick();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(hookStub.setters[S.submitError]).toHaveBeenCalledWith('Cronograma activo.');
+    expect(hookStub.setters[S.isSubmitting]).toHaveBeenLastCalledWith(false);
+  });
+
+  it('CP-04 fuera de una unidad, finalizar solo vuelve al catálogo', async () => {
+    mocks.location = { state: { creationFlow: true } };
+    const [next] = findByText(renderDirect(ContentResourcesPage, ready()), 'Finalizar contenido', Button);
+
+    await next.props.onClick();
+    expect(mocks.asociar).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/app/administrativo/cronograma/contenidos');
   });
 
   it('sin permiso de gestión no hay formulario y se indica solo consulta', () => {
