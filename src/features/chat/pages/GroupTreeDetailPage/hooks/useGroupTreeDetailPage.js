@@ -13,6 +13,7 @@ import { publicarFlujo } from '../../../api/arbol/publicarFlujo.js';
 import { listarTaxonomiaVariables } from '../../../api/taxonomia/listarTaxonomiaVariables.js';
 import { listarUnidades } from '../../../api/unidad/listarUnidades.js';
 import { useAutoDismiss } from '../../../hooks/useAutoDismiss.js';
+import { useBorradorDeUnidad } from '../../../hooks/useBorradorDeUnidad.js';
 import { mapContenidos } from '../../../services/contenidosAdmin.js';
 import {
   ACCION_FLUJO,
@@ -22,6 +23,7 @@ import {
   describirCondicionesGrafoInvalido,
   describirCondicionesUnidad,
   describirErrorAdmin,
+  esBorradorExistente,
   mapArbol,
   MENSAJE_ACCION_FLUJO,
   ordenNodoSugerido,
@@ -103,6 +105,11 @@ export function useGroupTreeDetailPage() {
   const { reloadKey, editor, transitionEditor, arbol } = state;
   const arbolCargado = arbol !== null;
   const idUnidad = arbol?.flujo.idUnidadTemporal ?? null;
+  const puedeVersionar =
+    idUnidad !== null && arbol.flujo.estado !== ESTADO_FLUJO.BORRADOR;
+  // Un borrador por unidad: con uno ya creado no se versiona, se abre.
+  const { borrador: borradorUnidad, recargar: recargarBorrador } =
+    useBorradorDeUnidad(puedeVersionar ? idUnidad : null);
 
   useEffect(() => {
     let cancelado = false;
@@ -392,13 +399,14 @@ export function useGroupTreeDetailPage() {
         type: 'ESTADO_ACCION_ERROR',
         message: describirErrorAdmin(error),
       });
+      if (esBorradorExistente(error)) recargarBorrador();
     }
   }
 
   return {
     ...state,
-    puedeVersionar:
-      idUnidad !== null && arbol.flujo.estado !== ESTADO_FLUJO.BORRADOR,
+    puedeVersionar,
+    borradorUnidad,
     crearNuevaVersion,
     // Solo un borrador se puede editar (el backend rechaza el resto).
     canEdit: arbol?.flujo.estado === ESTADO_FLUJO.BORRADOR,

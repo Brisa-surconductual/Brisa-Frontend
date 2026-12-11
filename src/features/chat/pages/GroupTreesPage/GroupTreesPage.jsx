@@ -28,6 +28,7 @@ export function GroupTreesPage() {
           unidadesError={page.unidadesError}
           idUnidad={page.idUnidad}
           unidadError={page.unidadError}
+          borrador={page.borrador}
           onChangeUnidad={page.changeUnidad}
           nombre={page.nombre}
           nombreError={page.nombreError}

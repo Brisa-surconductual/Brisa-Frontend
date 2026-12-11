@@ -347,6 +347,19 @@ describe('GroupTreeDetailPage (RF-25, vista del árbol)', () => {
     );
   });
 
+  it('con un borrador en la unidad deshabilita la nueva versión y ofrece abrirlo', () => {
+    const html = render({
+      status: 'ready',
+      arbol: conUnidad,
+      puedeVersionar: true,
+      borradorUnidad: { id: 'f-borrador', nombre: 'Semana 1 v2' },
+    });
+
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Crear nueva versión/s);
+    expect(html).toContain('Ya hay un borrador: ábrelo o archívalo.');
+    expect(html).toContain('href="/app/administrativo/chat/grupal/f-borrador"');
+  });
+
   it('muestra el aviso de éxito tras guardar', () => {
     expect(
       render({ status: 'ready', arbol, notice: 'Nodo creado.' }),

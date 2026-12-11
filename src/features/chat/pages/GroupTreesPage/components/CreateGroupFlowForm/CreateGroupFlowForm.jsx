@@ -4,6 +4,7 @@ import { Button } from '@/shared/components/ui/Button/index.js';
 import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
+import { BorradorExistenteNotice } from '../../../../components/BorradorExistenteNotice/index.js';
 import { ChatAdminNotice } from '../../../../components/ChatAdminNotice/index.js';
 import { describirUnidad } from '../../../../services/unidadesAdmin.js';
 import { NOMBRE_FLUJO_MAX } from '../../../../types/estadoFlujo.js';
@@ -11,13 +12,15 @@ import { NOMBRE_FLUJO_MAX } from '../../../../types/estadoFlujo.js';
 /*
  * Crea un flujo grupal en borrador (RF-25). Pide la unidad temporal y el
  * nombre: la modalidad GRUPAL la fija el frontend y el backend asigna la
- * siguiente versión de la unidad.
+ * siguiente versión de la unidad. Si la unidad ya tiene un borrador, el
+ * formulario se deshabilita y se ofrece abrirlo (un borrador por unidad).
  */
 export function CreateGroupFlowForm({
   unidades = [],
   unidadesError = '',
   idUnidad = '',
   unidadError = '',
+  borrador = null,
   onChangeUnidad,
   nombre,
   nombreError,
@@ -26,6 +29,7 @@ export function CreateGroupFlowForm({
   onSubmit,
 }) {
   const saving = creation.status === 'saving';
+  const bloqueado = Boolean(borrador);
 
   return (
     <section
@@ -75,7 +79,7 @@ export function CreateGroupFlowForm({
           value={nombre}
           maxLength={NOMBRE_FLUJO_MAX}
           required
-          disabled={saving}
+          disabled={saving || bloqueado}
           error={nombreError}
           hint="Se crea como borrador."
           onChange={(event) => onChangeNombre(event.target.value)}
@@ -86,12 +90,20 @@ export function CreateGroupFlowForm({
           size="large"
           loading={saving}
           loadingText="Creando..."
+          disabled={bloqueado}
           className="md:mt-[26px]"
         >
           <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
           Crear flujo
         </Button>
       </form>
+
+      {bloqueado && (
+        <BorradorExistenteNotice
+          idFlujo={borrador.id}
+          nombre={borrador.nombre}
+        />
+      )}
 
       {creation.status === 'success' && (
         <ChatAdminNotice tone="success" icon={CheckCircle2} role="status">

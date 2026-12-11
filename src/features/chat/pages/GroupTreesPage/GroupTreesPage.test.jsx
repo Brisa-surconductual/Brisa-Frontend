@@ -106,6 +106,31 @@ describe('GroupTreesPage (RF-25, listar y crear)', () => {
     expect(html).toContain('Elige la unidad temporal del flujo.');
   });
 
+  it('con un borrador en la unidad deshabilita crear y ofrece abrirlo', () => {
+    const html = render({
+      status: 'ready',
+      listado,
+      idUnidad: 'u-1',
+      borrador: { id: 'f-2', nombre: 'Grupal v2' },
+    });
+
+    expect(html).toContain('Ya hay un borrador: ábrelo o archívalo.');
+    expect(html).toMatch(
+      /href="\/app\/administrativo\/chat\/grupal\/f-2"[^>]*>Abrir el borrador «Grupal v2»/,
+    );
+    expect(html).toMatch(/<input(?=[^>]*id="flujo-nombre")[^>]*disabled=""/);
+    expect(html).toMatch(/<button(?=[^>]*type="submit")[^>]*disabled=""/);
+  });
+
+  it('sin borrador en la unidad el formulario queda habilitado', () => {
+    const html = render({ status: 'ready', listado, idUnidad: 'u-1' });
+
+    expect(html).not.toContain('Ya hay un borrador');
+    expect(html).not.toMatch(
+      /<input(?=[^>]*id="flujo-nombre")[^>]*disabled=""/,
+    );
+  });
+
   it('sin flujos invita a crear el primero', () => {
     const html = render({
       status: 'ready',
