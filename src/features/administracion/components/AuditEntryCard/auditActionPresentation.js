@@ -16,6 +16,7 @@ import {
   MessageSquareText,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   UserPlus,
@@ -55,4 +56,8 @@ export const ACTION_PRESENTATION = Object.freeze({
   [AUDIT_ACTION.UPDATE]: action('Modificación', FilePen),
   [AUDIT_ACTION.DELETE]: action('Eliminación', Trash2),
   [AUDIT_ACTION.DIARY_QUERY]: action('Consulta de diario', BookOpen),
+  [AUDIT_ACTION.ACCESS_MODE_CHANGE]: action(
+    'Cambio de modalidad de acceso',
+    ShieldCheck,
+  ),
 });

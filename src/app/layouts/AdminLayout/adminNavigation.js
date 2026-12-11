@@ -119,6 +119,11 @@ export function getActiveAdminSection(pathname, search = '') {
     return ADMIN_SECTION.AUDITORIA;
   }
 
+  // Permisos individuales (RF-04) se abre desde Ajustes.
+  if (path.startsWith(`${ADMIN_HOME}/permisos-individuales`)) {
+    return ADMIN_SECTION.AJUSTES;
+  }
+
   if (path === ADMIN_HOME) {
     const tab = new URLSearchParams(search).get('tab');
 

@@ -17,6 +17,7 @@ import {
   ParticipantSessionsPage,
   SessionTraceabilityPage,
   ParticipantDiaryPage,
+  IndividualPermissionsPage,
 } from '@/features/administracion/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
@@ -171,6 +172,16 @@ describe('Rutas administrativas protegidas', () => {
       codigoParticipante: 'P-1A2B3C4D',
       idSesion: '00000000-0000-4000-8000-000000000001',
     });
+  });
+
+  it('RF-04: los permisos individuales son exclusivos de la coordinación y quedan en Ajustes', () => {
+    const path = '/app/administrativo/permisos-individuales';
+    const matches = match(path);
+
+    expect(matches.at(-1).route.element.type).toBe(IndividualPermissionsPage);
+    expect(guardRoles(matches).at(-1)).toEqual([USER_ROLE.COORDINADOR_PSI]);
+    expect(hasProtectedLayout(matches)).toBe(true);
+    expect(getActiveAdminSection(path)).toBe(ADMIN_SECTION.AJUSTES);
   });
 
   it('RF-48 y RF-52: el diario del participante monta su página con el código A7, para ambos roles del área y sin el estudiante', () => {
@@ -495,6 +506,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/administrativo/permisos-individuales',
         ...ADMIN_PATHS.map((path) =>
           path
             .replace(/\/cohortes\/co-1(?=\/|$)/, '/cohortes/:idCohorte')

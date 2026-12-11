@@ -33,6 +33,7 @@ export function SettingsPanel({
   email,
   roleLabel,
   onLogout,
+  children,
 }) {
   return (
     <div className="flex w-full max-w-[720px] flex-col gap-[var(--space-6)]">
@@ -88,6 +89,8 @@ export function SettingsPanel({
           </div>
         </dl>
       </section>
+
+      {children}
 
       <section
         aria-labelledby="ajustes-pendientes-titulo"

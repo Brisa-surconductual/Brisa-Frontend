@@ -227,6 +227,7 @@ describe('Registro de auditoría', () => {
       MODIFICACION: 'Modificación',
       ELIMINACION: 'Eliminación',
       CONSULTA_DIARIO: 'Consulta de diario',
+      CAMBIO_MODALIDAD_ACCESO: 'Cambio de modalidad de acceso',
     });
   });
 

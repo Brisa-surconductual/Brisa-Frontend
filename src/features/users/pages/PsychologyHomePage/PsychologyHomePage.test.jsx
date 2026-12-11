@@ -24,7 +24,12 @@ vi.mock('./components/PopulationPanel.jsx', () => ({
 }));
 
 vi.mock('./components/SettingsPanel.jsx', () => ({
-  SettingsPanel: () => <p>panel-ajustes</p>,
+  SettingsPanel: ({ children }) => (
+    <>
+      <p>panel-ajustes</p>
+      {children}
+    </>
+  ),
 }));
 
 function render(tab, props = {}) {
@@ -43,6 +48,13 @@ describe('Panel administrativo dentro del nuevo layout', () => {
     expect(html).toContain(`>${title}</h1>`);
     expect(html).toContain(panel);
     expect(html.match(/panel-/g)).toHaveLength(1);
+  });
+
+  it('el ajuste inyectado por el router solo aparece en Ajustes', () => {
+    const props = { settingsExtra: <p>ajuste-extra</p> };
+
+    expect(render('AJUSTES', props)).toContain('ajuste-extra');
+    expect(render('DASHBOARD', props)).not.toContain('ajuste-extra');
   });
 
   it('no repite encabezado, pestañas ni landmark principal', () => {

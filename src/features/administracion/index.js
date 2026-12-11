@@ -6,6 +6,10 @@ export { validateCohortForm } from './services/cohortValidation.js';
 
 // Páginas
 
+export { IndividualPermissionsPage } from './pages/IndividualPermissionsPage/index.js';
+
+export { AccessModeCard } from './components/AccessModeCard/index.js';
+
 export { CohortListPage } from './pages/CohortListPage/index.js';
 
 export { CohortFormPage } from './pages/CohortFormPage/index.js';

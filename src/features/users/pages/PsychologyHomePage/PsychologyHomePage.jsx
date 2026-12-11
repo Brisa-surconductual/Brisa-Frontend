@@ -17,8 +17,12 @@ import { usePsychologyHomePage } from './hooks/usePsychologyHomePage.js';
  * módulo administrativo). Lo inyecta app/router, porque las features
  * no se importan entre sí; se muestra primero en el Dashboard, por
  * encima de los indicadores del programa y los accesos de gestión.
+ * `settingsExtra` (opcional): ajustes de otra feature para ?tab=AJUSTES.
  */
-export function PsychologyHomePage({ cohortDashboard = null }) {
+export function PsychologyHomePage({
+  cohortDashboard = null,
+  settingsExtra = null,
+}) {
   const {
     email,
     roleLabel,
@@ -74,7 +78,9 @@ export function PsychologyHomePage({ cohortDashboard = null }) {
           email={email}
           roleLabel={roleLabel}
           onLogout={handleLogout}
-        />
+        >
+          {settingsExtra}
+        </SettingsPanel>
       )}
     </div>
   );
