@@ -8,9 +8,11 @@ const INITIAL_FORM = Object.freeze({
 
 // initialStartDate: día siguiente al fin de la última unidad, para
 // que las unidades queden continuas (sin días libres).
+// minStartDate: activación del cronograma; ninguna unidad empieza antes.
 export function useCreateTemporalUnitForm({
   onValidSubmit,
   initialStartDate = '',
+  minStartDate = '',
 } = {}) {
   const [form, setForm] = useState(() => ({
     ...INITIAL_FORM,
@@ -44,6 +46,8 @@ export function useCreateTemporalUnitForm({
     if (!form.name.trim()) newErrors.name = 'El nombre es obligatorio.';
     if (!form.startDate)
       newErrors.startDate = 'La fecha de inicio es obligatoria.';
+    else if (minStartDate && form.startDate < minStartDate)
+      newErrors.startDate = `No puede ser anterior a la activación del cronograma (${minStartDate}).`;
     if (!form.endDate) newErrors.endDate = 'La fecha de fin es obligatoria.';
 
     // Validar coherencia de fechas

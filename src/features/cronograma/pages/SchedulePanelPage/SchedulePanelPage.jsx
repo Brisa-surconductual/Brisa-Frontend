@@ -134,7 +134,9 @@ export function SchedulePanelPage() {
       {
         state: {
           schedule,
-          suggestedStartDate: getNextUnitStartDate(units),
+          // La primera unidad puede empezar el día de la activación.
+          suggestedStartDate:
+            getNextUnitStartDate(units) || (schedule.fechaActivacion ?? ''),
         },
       },
     );
