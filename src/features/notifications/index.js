@@ -1,0 +1,5 @@
+// Superficie pública de la feature de notificaciones push (M07).
+export { PushNotificationsPrompt } from './components/PushNotificationsPrompt/index.js';
+export { PUSH_MESSAGE } from './types/pushMessages.js';
+export { pushStore } from './utils/pushStore.js';
+export { onServiceWorkerMessage } from './utils/serviceWorkerMessages.js';
