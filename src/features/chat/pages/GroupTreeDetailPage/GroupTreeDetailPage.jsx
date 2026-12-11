@@ -14,6 +14,7 @@ import {
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
 
+import { BorradorExistenteNotice } from '../../components/BorradorExistenteNotice/index.js';
 import { ChatAdminHeader } from '../../components/ChatAdminHeader/index.js';
 import { ChatAdminModal } from '../../components/ChatAdminModal/index.js';
 import { ChatAdminNotice } from '../../components/ChatAdminNotice/index.js';
@@ -200,15 +201,21 @@ export function GroupTreeDetailPage() {
         )}
 
         {status === 'ready' && page.puedeVersionar && (
-          <div>
+          <div className="flex flex-col items-start gap-[var(--space-3)]">
             <Button
               variant="secondary"
-              disabled={page.cambiandoEstado}
+              disabled={page.cambiandoEstado || Boolean(page.borradorUnidad)}
               onClick={page.crearNuevaVersion}
             >
               <CopyPlus size={18} strokeWidth={1.8} aria-hidden="true" />
               Crear nueva versión
             </Button>
+            {page.borradorUnidad && (
+              <BorradorExistenteNotice
+                idFlujo={page.borradorUnidad.id}
+                nombre={page.borradorUnidad.nombre}
+              />
+            )}
           </div>
         )}
 

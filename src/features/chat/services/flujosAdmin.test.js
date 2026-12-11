@@ -9,6 +9,7 @@ import {
   describirCondicionesCapturaPerfil,
   describirCondicionesCoberturaIncompleta,
   describirErrorAdmin,
+  esBorradorExistente,
   mapArbol,
   mapFlujo,
   mapListadoFlujos,
@@ -101,6 +102,26 @@ describe('describirErrorAdmin', () => {
     expect(
       describirErrorAdmin(createChatApiError({ code: 'X', status: 500 })),
     ).toMatch(/No fue posible/);
+  });
+});
+
+describe('esBorradorExistente (un borrador por unidad)', () => {
+  it('reconoce el 409 por su código, no por el texto', () => {
+    expect(
+      esBorradorExistente(
+        createChatApiError({
+          code: 'BORRADOR_EXISTENTE_EN_UNIDAD',
+          status: 409,
+          detalles: { id_flujo: 'f-1' },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      esBorradorExistente(
+        createChatApiError({ code: 'ESTADO_INVALIDO', status: 409 }),
+      ),
+    ).toBe(false);
+    expect(esBorradorExistente(null)).toBe(false);
   });
 });
 

@@ -30,6 +30,9 @@ vi.mock('react-router-dom', () => ({
 vi.mock('../../../hooks/useAutoDismiss.js', () => ({
   useAutoDismiss: () => {},
 }));
+vi.mock('../../../hooks/useBorradorDeUnidad.js', () => ({
+  useBorradorDeUnidad: () => ({ borrador: null, recargar: () => {} }),
+}));
 vi.mock('../../../api/arbol/crearNodo.js', () => ({
   crearNodo: (...args) => mocks.crearNodo(...args),
 }));

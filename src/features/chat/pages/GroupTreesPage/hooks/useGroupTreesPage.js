@@ -5,8 +5,10 @@ import { crearFlujoGrupal } from '../../../api/arbol/crearFlujoGrupal.js';
 import { listarFlujos } from '../../../api/arbol/listarFlujos.js';
 import { obtenerCatalogos } from '../../../api/arbol/obtenerCatalogos.js';
 import { listarUnidades } from '../../../api/unidad/listarUnidades.js';
+import { useBorradorDeUnidad } from '../../../hooks/useBorradorDeUnidad.js';
 import {
   describirErrorAdmin,
+  esBorradorExistente,
   mapFlujo,
   mapListadoFlujos,
   validarNombreFlujo,
@@ -54,6 +56,8 @@ export function useGroupTreesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const idUnidad = searchParams.get(PARAM_UNIDAD) ?? '';
   const { estado, page, reloadKey } = state;
+  const { borrador, recargar: recargarBorrador } =
+    useBorradorDeUnidad(idUnidad);
 
   useEffect(() => {
     let cancelado = false;
@@ -118,6 +122,9 @@ export function useGroupTreesPage() {
       return;
     }
 
+    // Ya hay un borrador en la unidad: el formulario está deshabilitado.
+    if (borrador) return;
+
     const mensajeNombre = validarNombreFlujo(state.nombre);
 
     if (mensajeNombre) {
@@ -139,14 +146,18 @@ export function useGroupTreesPage() {
         type: 'CREATE_OK',
         message: `Flujo «${creado.nombre}» creado como borrador (versión ${creado.version}).`,
       });
+      recargarBorrador();
     } catch (error) {
       dispatch({ type: 'CREATE_ERROR', message: describirErrorAdmin(error) });
+      // Otra persona creó el borrador mientras tanto: se consulta cuál es.
+      if (esBorradorExistente(error)) recargarBorrador();
     }
   }
 
   return {
     ...state,
     idUnidad,
+    borrador,
     changeUnidad: (id) => {
       dispatch({ type: 'UNIDAD_CHANGE' });
       setSearchParams(id ? { [PARAM_UNIDAD]: id } : {}, { replace: true });

@@ -53,6 +53,14 @@ export function validarNombreFlujo(nombre) {
 
 // El `message` del backend se muestra tal cual (el 401 y los errores sin
 // texto usan los del frontend).
+// Una unidad temporal tiene a lo sumo un borrador: crear otro o una versión
+// nueva responde 409 con este código y `detalles.id_flujo` (el borrador).
+export const CODIGO_BORRADOR_EXISTENTE = 'BORRADOR_EXISTENTE_EN_UNIDAD';
+
+export function esBorradorExistente(error) {
+  return error?.code === CODIGO_BORRADOR_EXISTENTE;
+}
+
 export function describirErrorAdmin(error) {
   if (error?.code === CHAT_CLIENT_ERROR.SIN_CONEXION) {
     return MENSAJE_SIN_CONEXION;
