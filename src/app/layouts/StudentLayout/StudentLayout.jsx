@@ -5,6 +5,7 @@ import { SosButton } from '@/features/chat/components/SosButton/index.js';
 import { PushNotificationsPrompt } from '@/features/notifications/index.js';
 import { SuggestedWordsCloud } from '@/features/diario/components/SuggestedWordsCloud/index.js';
 import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
+import { AppearanceMenu } from '@/app/theme/AppearanceMenu/index.js';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
@@ -131,6 +132,8 @@ export function StudentLayout() {
               <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
               <span className="hidden md:inline">Notificaciones</span>
             </Link>
+
+            <AppearanceMenu />
 
             <button
               type="button"
