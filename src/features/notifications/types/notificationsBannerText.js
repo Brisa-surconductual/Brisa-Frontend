@@ -22,7 +22,7 @@ export const NOTIFICATIONS_BANNER_TEXT = Object.freeze({
   },
   needsInstall: {
     title: 'Instala Brisa para recibir notificaciones',
-    body: 'En iPhone y iPad las notificaciones funcionan cuando Brisa está agregada a la pantalla de inicio. Toca Compartir y elige Agregar a pantalla de inicio.',
+    body: 'En iPhone y iPad las notificaciones funcionan cuando Brisa está agregada a la pantalla de inicio. Toca los tres puntos «⋯», luego Compartir y elige Agregar a pantalla de inicio.',
     understood: 'Entendido',
   },
 });
