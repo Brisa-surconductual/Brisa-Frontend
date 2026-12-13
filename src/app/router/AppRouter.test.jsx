@@ -280,7 +280,12 @@ describe('Rutas administrativas protegidas', () => {
     expect(getActiveAdminSection('/app/administrativo/cohortes/demo-cohorte-b/vista-notificaciones')).toBe(
       ADMIN_SECTION.COHORTES,
     );
-    expect(ADMIN_NAV_ITEMS.map(({ label }) => label)).not.toContain('Notificaciones');
+    // «Notificaciones» del menú es el contenido (RF-138), no esta vista.
+    expect(
+      ADMIN_NAV_ITEMS.map(({ to }) => to.pathname).filter((pathname) =>
+        pathname.includes('vista-notificaciones'),
+      ),
+    ).toEqual([]);
     expect(match('/app/administrativo/cohortes/demo-cohorte-b/vista-agregada').at(-1).route.element.type).toBe(
       CohortAggregatePage,
     );
@@ -506,6 +511,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/administrativo/notificaciones',
         '/app/administrativo/permisos-individuales',
         ...ADMIN_PATHS.map((path) =>
           path
