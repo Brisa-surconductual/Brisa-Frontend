@@ -69,6 +69,7 @@ import {
   ParticipantDiaryPage,
   IndividualPermissionsPage,
 } from '@/features/administracion/index.js';
+import { NotificationContentPage } from '@/features/notifications/index.js';
 
 import { CoordinatorAccessSettings } from './CoordinatorAccessSettings.jsx';
 import { LandingRoute } from './LandingRoute.jsx';
@@ -394,6 +395,11 @@ export function AppRouter() {
               <Route
                 path="administrativo/cohortes/:idCohorte/editar"
                 element={<CohortFormPage mode="edit" />}
+              />
+
+              <Route
+                path="administrativo/notificaciones"
+                element={<NotificationContentPage />}
               />
 
               <Route

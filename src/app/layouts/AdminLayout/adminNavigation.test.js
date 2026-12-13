@@ -58,18 +58,24 @@ describe('Sección administrativa activa', () => {
   ])('%s pertenece a Auditoría', (pathname) =>
     expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.AUDITORIA));
 
+  it('/app/administrativo/notificaciones pertenece a Notificaciones', () =>
+    expect(getActiveAdminSection('/app/administrativo/notificaciones')).toBe(
+      ADMIN_SECTION.NOTIFICACIONES,
+    ));
+
   it('fuera del área administrativa no marca ninguna sección', () =>
     expect(getActiveAdminSection('/app/estudiante')).toBeNull());
 });
 
 describe('Elementos de navegación', () => {
-  it('ofrece las siete secciones reales en orden', () =>
+  it('ofrece las ocho secciones reales en orden', () =>
     expect(ADMIN_NAV_ITEMS.map(({ label }) => label)).toEqual([
       'Dashboard',
       'Población',
       'Cronogramas',
       'Cohortes',
       'Chat',
+      'Notificaciones',
       'Auditoría',
       'Ajustes',
     ]));
