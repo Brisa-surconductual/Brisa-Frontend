@@ -84,7 +84,8 @@ export const ABOUT = Object.freeze({
     iosTitle: 'Instalar en iPhone o iPad',
     iosSteps: [
       'Abre esta página en Safari.',
-      'Toca el botón Compartir.',
+      'Toca los tres puntos «⋯».',
+      'Elige «Compartir».',
       'Elige «Agregar a pantalla de inicio».',
     ],
     otherTitle: 'Instalar desde tu navegador',

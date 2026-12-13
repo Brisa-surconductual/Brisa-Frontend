@@ -11,7 +11,7 @@ import {
 import { sesionActual } from '../../features/users/api/sesion.jsx';
 import { cerrarSesion } from '../../features/users/api/logout.jsx';
 import { pushStore } from '../../features/notifications/index.js';
-import { toApiError } from '../../shared/utils/apiError.js';
+import { shouldRemovePushSubscription } from './pushSessionPolicy.js';
 
 export function AuthProvider({ children }) {
   const [state, dispatch] = useReducer(authReducer, initialAuthState);
@@ -82,7 +82,7 @@ export function AuthProvider({ children }) {
          * que va antes de invalidarla. Nunca lanza ni retrasa el cierre más
          * de unos segundos.
          */
-        await pushStore.deactivate();
+        if (shouldRemovePushSubscription(reason)) await pushStore.deactivate();
 
         const result = await closeRemoteSession({
           requestLogout: cerrarSesion,
@@ -158,13 +158,6 @@ export function AuthProvider({ children }) {
         });
       } catch (error) {
         console.error('Error rehidratando la sesión:', error);
-
-        /*
-         * Sin sesión (401) el dispositivo no debe seguir recibiendo mensajes
-         * de la cuenta anterior. Otros errores (p. ej. sin conexión) no
-         * prueban que la sesión terminó.
-         */
-        if (toApiError(error).status === 401) void pushStore.releaseLocal();
       } finally {
         if (isMounted) {
           setIsLoading(false);

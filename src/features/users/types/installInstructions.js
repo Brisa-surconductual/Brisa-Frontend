@@ -74,16 +74,18 @@ export const INSTALL_INSTRUCTIONS = deepFreeze({
   [INSTALL_PLATFORM.IOS]: {
     steps: [
       [
-        'Toca el botón Compartir ',
-        key(INSTALL_KEY.COMPARTIR),
+        'Toca los tres puntos ',
+        key(INSTALL_KEY.MENU_HORIZONTAL),
         ' en la barra inferior.',
       ],
+      ['Elige ', bold('«Compartir»'), ' ', key(INSTALL_KEY.COMPARTIR), '.'],
       ['Desliza y elige ', bold('«Agregar a inicio»'), '.'],
       ['Toca ', bold('«Agregar»'), ' arriba a la derecha.'],
     ],
     note:
-      'Desde iOS 16.4 también funciona en Chrome y Edge. Si no ves la ' +
-      'opción, abre esta página en Safari.',
+      'Si ya ves el botón Compartir, tócalo directamente. Desde iOS 16.4 ' +
+      'también funciona en Chrome y Edge; si no ves la opción, abre esta ' +
+      'página en Safari.',
   },
   [INSTALL_PLATFORM.DESKTOP]: {
     intro:
