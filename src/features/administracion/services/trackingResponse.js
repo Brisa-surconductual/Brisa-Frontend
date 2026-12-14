@@ -4,12 +4,15 @@ import {
   TRACKING_OUTCOME,
 } from '../types/participantTracking.js';
 
+import { toCalculationStates } from './calculationState.js';
+
 /*
  * Interpretación de una página del listado de seguimiento (RF-142). Pura.
  *
  * Contrato real: { items: [{ codigo_participante, nivel_progreso,
  * tasa_adherencia, alertas_activas, alertas_atendidas,
- * tipos_alerta_activa }], total, offset, limit, mensaje? }.
+ * tipos_alerta_activa, estado_adherencia?, estado_nivel? }], total, offset,
+ * limit, mensaje? }.
  *
  * - La respuesta no trae campos de autorización ni de cohorte: el acceso
  *   lo deciden las guardas del backend y una respuesta 200 basta. No se
@@ -58,6 +61,7 @@ function toEntry(item) {
     activeAlertCount: active,
     attendedAlertCount: attended,
     activeAlertTypes: Object.freeze([...new Set(types)]),
+    ...toCalculationStates({ level: item.estado_nivel, adherence: item.estado_adherencia }),
   });
 }
 

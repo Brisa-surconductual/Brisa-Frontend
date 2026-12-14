@@ -32,6 +32,7 @@ import { NotificationInteractionSection } from '../../components/NotificationInt
 import { ParticipantDiaryLink } from '../../components/ParticipantDiaryLink/index.js';
 import { ParticipantExportButton } from '../../components/ParticipantExportButton/index.js';
 import { ParticipantSessionsLink } from '../../components/ParticipantSessionsLink/index.js';
+import { IndicatorStateBadge } from '../../components/IndicatorStateBadge/index.js';
 import { ProfileIndicator } from '../../components/ProfileIndicator/index.js';
 import { ProfileTabs, panelId, tabId } from '../../components/ProfileTabs/index.js';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice/index.js';
@@ -359,6 +360,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                   value={profile.progressLevel === null ? null : progressLevelLabel(profile.progressLevel)}
                   detail={unitsLabel(profile.completedUnits)}
                   description="Categoría reportada por el módulo de seguimiento."
+                  state={profile.states?.level}
                 />
                 <ProfileIndicator
                   icon={Activity}
@@ -366,14 +368,16 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                   value={profile.adherence === null ? null : adherenceLabel(profile.adherence)}
                   detail={daysLabel(profile.daysWithRecord)}
                   description="Reportada por el módulo de seguimiento."
+                  state={profile.states?.adherence ?? profile.states?.daysWithRecord}
                 />
                 <div className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-[var(--space-5)] shadow-[var(--shadow-sm)]">
                   <dt className="inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--text-secondary)]">
                     <ChartLine size={18} strokeWidth={1.8} className="shrink-0 text-[var(--brand-600)]" aria-hidden="true" />
                     Tendencia de consumo
                   </dt>
-                  <dd className="m-0">
+                  <dd className="m-0 flex flex-col gap-[var(--space-2)]">
                     <ConsumptionTrendBadge trend={profile.trend} />
+                    <IndicatorStateBadge state={profile.states?.trend} />
                   </dd>
                 </div>
               </dl>

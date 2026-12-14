@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { BellRing, CheckCheck, ChevronRight, CircleCheck } from 'lucide-react';
 
 import { alertTypeLabel } from '../../utils/alertLabels.js';
+import { IndicatorStateBadge } from '../IndicatorStateBadge/index.js';
 import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLabel } from '../../utils/trackingLabels.js';
 
 /*
@@ -13,18 +14,23 @@ import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLab
  * indicador sin dato se muestra como no disponible, nunca como 0. Con
  * `detailPath` enlaza a la ficha individual (RF-128).
  */
-function ProgressIndicator({ level }) {
+function ProgressIndicator({ level, state }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
       <dt className="text-[var(--text-secondary)]">Nivel de progreso</dt>
       <dd className={`m-0 font-bold ${level === null ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'}`}>
         {progressLevelLabel(level)}
       </dd>
+      {state && (
+        <dd className="m-0 w-full text-right">
+          <IndicatorStateBadge state={state} />
+        </dd>
+      )}
     </div>
   );
 }
 
-function AdherenceIndicator({ value }) {
+function AdherenceIndicator({ value, state }) {
   const percent = adherencePercent(value);
 
   return (
@@ -39,6 +45,7 @@ function AdherenceIndicator({ value }) {
             <span className="block h-full rounded-[var(--radius-full)] bg-[var(--brand-500)]" style={{ width: `${percent}%` }} />
           </span>
         )}
+        <IndicatorStateBadge state={state} />
       </dd>
     </div>
   );
@@ -94,8 +101,8 @@ export function TrackingEntryCard({ entry, detailPath = null }) {
       </h3>
 
       <dl className="m-0 flex flex-col gap-[var(--space-3)] text-[length:var(--font-size-sm)]">
-        <ProgressIndicator level={entry.progressLevel} />
-        <AdherenceIndicator value={entry.adherence} />
+        <ProgressIndicator level={entry.progressLevel} state={entry.states?.level} />
+        <AdherenceIndicator value={entry.adherence} state={entry.states?.adherence} />
         <AlertsIndicator active={entry.activeAlertCount} attended={entry.attendedAlertCount} types={entry.activeAlertTypes} />
       </dl>
 

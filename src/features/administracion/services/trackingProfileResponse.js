@@ -3,6 +3,8 @@ import {
   READ_ONLY_MODE,
 } from '../types/participantTracking.js';
 
+import { toCalculationStates } from './calculationState.js';
+
 /*
  * Interpretación de la ficha individual (RF-128). Pura.
  *
@@ -10,7 +12,8 @@ import {
  * { tasa_adherencia, dias_con_registro }, indicadores_progreso:
  * { nivel_progreso, unidades_completadas }, tendencia_consumo,
  * alertas_activas: [{ id_alerta, tipo_alerta, fecha_generacion,
- * estado_resolucion }], fecha_actualizacion, modo_consulta }.
+ * estado_resolucion }], fecha_actualizacion, modo_consulta,
+ * estados_indicadores? (RF-56) }.
  * `null` equivale al 204 (M05 no tiene perfil).
  *
  * 1. No hay campo de autorización: la autorización es la respuesta 200
@@ -71,6 +74,12 @@ function toProfile(data) {
     trend: text(data.tendencia_consumo),
     activeAlerts: Object.freeze(data.alertas_activas.map(toAlert)),
     updatedAt: text(data.fecha_actualizacion),
+    ...toCalculationStates({
+      level: data.estados_indicadores?.nivel_progreso,
+      adherence: data.estados_indicadores?.tasa_adherencia,
+      daysWithRecord: data.estados_indicadores?.dias_con_registro,
+      trend: data.estados_indicadores?.tendencia_consumo,
+    }),
   });
 }
 
