@@ -473,7 +473,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-25C | Consulta de árboles personalizados | `chat` · `PersonalizedTreesPage` | Parcial: solo consulta, sin HTTP |
 | RF-26 a RF-29 | Mensajes, entradas estructuradas, validación, transición | `chat` (`types/`, `services/`) | Pendiente |
 | RF-30 a RF-35 | Persistencia, estado, recuperación, multimedia, offline, sincronización | `chat` | Pendiente |
-| RF-43 | Botón SOS Craving | `chat` · `SosButton` (global en `StudentLayout`), `SosInterventionPage` (`/app/estudiante/sos`), `services/sos/` | Parcial: MVP frontend implementado y probado con HTTP simulado; integración contra el backend desplegado y medición de < 300 ms en navegador pendientes (ver nota) |
+| RF-43 | Botón SOS Craving | `chat` · `SosButton` (global en `StudentLayout`), `SosInterventionPage` (`/app/estudiante/sos`), `services/sos/`; autoría del flujo: `SosFlowsPage` (`/app/administrativo/chat/sos`) y el árbol en `/sos/:flowId` | Parcial: MVP frontend implementado y probado con HTTP simulado; integración contra el backend desplegado y medición de < 300 ms en navegador pendientes (ver «Nota RF-43» y «Nota RF-43, autoría del flujo») |
 | RF-40 | Creación de entradas de diario | `diario` · `api/configuracion/`, `api/entradas/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Implementado con los endpoints de `develop` y probado con mocks; pendiente la prueba manual con el backend y la BD de desarrollo. CA-8 (sugerencia aceptada) cubierto con RF-49 |
 | RF-42 | Registro de estado emocional en la entrada | `diario` · `api/catalogos/`, `services/`, `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
 | RF-44 | Captura automática de contexto temporal | `diario` · `api/entradas/`, `services/` (nunca envía fecha ni hora), `pages/NewDiaryEntryPage/` (`/app/estudiante/diario/nueva`) | Parcial: implementado, pendiente del merge de BE #106 (ver nota) |
@@ -736,6 +736,15 @@ Nota RF-43 (botón SOS «Tengo ganas de vapear», MVP; rama `feat/m03-rf43-sos-c
   - **Verificado con pruebas automatizadas** (Vitest en `node`, HTTP simulado): adaptadores, controlador (activación, RF-30, nodo final y `COMPLETADA`, cierre anticipado, expiración, latencia, desfase y suspensión, respuestas tardías, 400, 401, 404, 409 y red), almacén, retorno y reanudación, botón, página, layouts y router.
   - **Pendiente:** integración contra el backend desplegado con un estudiante de prueba. Incluye activar a mitad de sesión y recuperar el mismo nodo, completar dentro de 60 s, y cerrar hacia los 15 s comprobando `INCOMPLETA` y la duración real. También queda pendiente la medición de < 300 ms en navegador y la revisión visual (360, 768 y 1024 px).
   - **Limitaciones:** el hook de la página no tiene prueba propia (ADR-0002, sin DOM). Su lógica está en servicios probados.
+
+Nota RF-43, autoría del flujo del botón SOS (rama `feat/sos-admin-flujo`): psicología crea y edita la conversación del botón en `/app/administrativo/chat/sos` (pestaña «Botón SOS»).
+
+- **Alta:** `POST /chat/admin/flujos-sos` (`api/arbol/crearFlujoSos.js`), solo con el nombre. La lista usa `GET /chat/admin/flujos?modalidad=SOS`.
+- **Un borrador a la vez:** con un borrador abierto el formulario se deshabilita y se enlaza. Es una regla de la interfaz; el backend admite varios.
+- **Editor:** el árbol usa `GroupTreeDetailPage`. Con `modalidad: 'SOS'` se ocultan «Contenido asociado» y «Captura de perfil clínico», el regreso y el clon van a la lista SOS y los textos de confirmación no hablan de unidad temporal.
+- **Publicación:** reemplaza la versión publicada en la misma operación (requiere el backend de la rama `feat/seguimiento-consolidacion-chat-rf53`; con un backend anterior responde 409 y hay que archivar la publicada primero).
+- **Contenido:** la guía de la pantalla pide la pregunta «Del 0 al 10…» no obligatoria y ligada a `NIVEL_CRAVING`, y un recorrido de 60 s como máximo. El texto de los ejercicios lo define psicología; la interfaz no los valida.
+- **Estado:** probado con HTTP simulado; pendiente la prueba contra el backend real.
 
 Nota de diseño: inicio del estudiante centrado en el chat (rama `feat/estudiante-redisenio-inicio-juan`; solo presentación, sin cambios de endpoints ni de reglas de negocio). El chat terapéutico (M03) pasa a ser la acción principal del inicio.
 
@@ -1210,3 +1219,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.24 | 2026-12-10 | Metodología de manejo de errores alineada con el refactor de excepciones del backend (sección 2.3.7 de su SDD): recorrido del error, C-ERR-6 a C-ERR-13 (una sola frontera, forma única del error, responsabilidad por capa, decisiones en `services/`, cancelación, `Blob` y 401, privacidad, contrato de error y pruebas) y lista de revisión para el PR. C-ARQ-3 y C-API-4 dejan de exigir errores con `code`; `apiError.js` se agrega a la tabla de `shared/utils/` y las desviaciones actuales a la sección 3.1. |
 | v0.25 | 2026-12-10 | Cohorte del participante en cronograma: selector de participantes, historial de pausas, progreso e información temporal; filas RF-22, RF-22B y RF-23 y aclaración A-084. |
 | v0.26 | 2026-12-10 | RF-38: cohorte del participante en las sesiones y en la trazabilidad del chat; fila en la sección 6. |
+| v0.27 | 2026-12-13 | RF-43: pantalla administrativa para crear, editar y publicar el flujo del botón SOS. |

@@ -56,6 +56,7 @@ export function NodeEditorForm({
   contenidos = [],
   unidad = null,
   variables = [],
+  esSos = false,
   // RF-25: indicación del campo Orden, bloqueo del nodo inicial y orden
   // propuesto por el backend tras un salto ("Usar N").
   ordenHint = '',
@@ -182,21 +183,23 @@ export function NodeEditorForm({
         )}
       </div>
 
-      <SelectField
-        id="nodo-contenido-cronograma"
-        label="Contenido asociado"
-        disabled={saving}
-        value={values.idContenido}
-        options={opcionesContenido(contenidos)}
-        placeholder="Sin contenido asociado"
-        hint={
-          unidad
-            ? 'Solo contenidos de esta unidad con al menos un recurso para el chat.'
-            : 'Solo contenido ya programado en una unidad temporal de un cronograma.'
-        }
-        error={errors.idContenido}
-        onChange={(event) => onChange('idContenido', event.target.value)}
-      />
+      {!esSos && (
+        <SelectField
+          id="nodo-contenido-cronograma"
+          label="Contenido asociado"
+          disabled={saving}
+          value={values.idContenido}
+          options={opcionesContenido(contenidos)}
+          placeholder="Sin contenido asociado"
+          hint={
+            unidad
+              ? 'Solo contenidos de esta unidad con al menos un recurso para el chat.'
+              : 'Solo contenido ya programado en una unidad temporal de un cronograma.'
+          }
+          error={errors.idContenido}
+          onChange={(event) => onChange('idContenido', event.target.value)}
+        />
+      )}
 
       {!values.esNodoFinal && (
         <TaxonomyVariablePicker
@@ -523,7 +526,7 @@ export function NodeEditorForm({
         </div>
       )}
 
-      {!values.esNodoFinal && (
+      {!esSos && !values.esNodoFinal && (
         <SelectField
           id="nodo-captura-perfil"
           label="Captura de perfil clínico"

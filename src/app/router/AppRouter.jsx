@@ -10,6 +10,7 @@ import {
   ChatOfflinePage,
   GroupTreeDetailPage,
   GroupTreesPage,
+  SosFlowsPage,
   TaxonomyVariablesPage,
   ProgramModalityScreen,
   PersonalizedTreesScreen,
@@ -419,6 +420,17 @@ export function AppRouter() {
 
               <Route
                 path="administrativo/chat/grupal/:flowId"
+                element={<GroupTreeDetailPage />}
+              />
+
+              {/* RF-43: flujo del botón SOS; el árbol usa el mismo editor. */}
+              <Route
+                path="administrativo/chat/sos"
+                element={<SosFlowsPage />}
+              />
+
+              <Route
+                path="administrativo/chat/sos/:flowId"
                 element={<GroupTreeDetailPage />}
               />
 

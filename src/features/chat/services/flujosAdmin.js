@@ -20,6 +20,7 @@ export function mapFlujo(flujo) {
     nombre: flujo.nombre,
     estado: flujo.estado,
     version: flujo.version,
+    ...(flujo.modalidad && { modalidad: flujo.modalidad }),
     idUnidadTemporal: flujo.id_unidad_temporal ?? null,
     fechaCreacion: flujo.fecha_creacion,
     fechaPublicacion: flujo.fecha_publicacion ?? null,
