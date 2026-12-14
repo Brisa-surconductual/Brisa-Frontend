@@ -11,6 +11,9 @@ vi.mock('./hooks/useMessageBank.js', () => ({
 vi.mock('./hooks/useRestrictedTerms.js', () => ({
   useRestrictedTerms: () => ({}),
 }));
+vi.mock('./hooks/useNotificationSettings.js', () => ({
+  useNotificationSettings: () => ({ errors: {} }),
+}));
 
 function render(changes) {
   bank.value = {
@@ -35,12 +38,14 @@ function render(changes) {
 }
 
 describe('Página de notificaciones', () => {
-  it('tiene las dos pestañas', () => {
+  it('tiene las tres pestañas, con una sola en el tabulador', () => {
     const html = render();
 
     expect(html).toContain('Mensajes');
     expect(html).toContain('Términos restringidos');
-    expect(html.match(/role="tab"/g)).toHaveLength(2);
+    expect(html).toContain('Horarios y límites');
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html.match(/tabindex="-1"/g)).toHaveLength(2);
   });
 
   it('distingue la carga de la lista vacía', () => {

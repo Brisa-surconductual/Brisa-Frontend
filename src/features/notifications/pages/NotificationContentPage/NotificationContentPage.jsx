@@ -8,19 +8,23 @@ import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 
 import { NotificationMessageCard } from '../../components/NotificationMessageCard/index.js';
 import { NotificationMessageForm } from '../../components/NotificationMessageForm/index.js';
+import { NotificationSettingsPanel } from '../../components/NotificationSettingsPanel/index.js';
 import { RestrictedTermsEditor } from '../../components/RestrictedTermsEditor/index.js';
 import {
   MESSAGE_STATE,
   MESSAGE_TYPES,
   PAGE_SIZE,
 } from '../../types/notificationMessages.js';
+import { nextTab } from '../../services/notificationSettings.js';
 
 import { useMessageBank } from './hooks/useMessageBank.js';
+import { useNotificationSettings } from './hooks/useNotificationSettings.js';
 import { useRestrictedTerms } from './hooks/useRestrictedTerms.js';
 
 const TABS = Object.freeze([
   { id: 'mensajes', label: 'Mensajes' },
   { id: 'terminos', label: 'Términos restringidos' },
+  { id: 'envio', label: 'Horarios y límites' },
 ]);
 
 const STATE_OPTIONS = Object.freeze([
@@ -31,13 +35,27 @@ const STATE_OPTIONS = Object.freeze([
 const MUTED = 'm-0 text-[var(--text-secondary)]';
 
 /*
- * Contenido de las notificaciones (RF-138): banco de mensajes y términos
- * restringidos. Las reglas las aplica el backend (M07).
+ * Notificaciones: banco de mensajes y términos restringidos (RF-138) y
+ * reglas de envío (RF-137). Las reglas las aplica el backend (M07).
  */
 export function NotificationContentPage() {
   const [tab, setTab] = useState(TABS[0].id);
   const bank = useMessageBank();
   const terms = useRestrictedTerms();
+  const settings = useNotificationSettings();
+
+  const onTabKeyDown = (event) => {
+    const next = nextTab(
+      TABS.map(({ id }) => id),
+      tab,
+      event.key,
+    );
+
+    if (!next) return;
+    event.preventDefault();
+    setTab(next);
+    document.getElementById(`pestana-${next}`)?.focus();
+  };
 
   // Lo que se corrige desde la lista de afectados sale de esa lista.
   const saveMessage = async (values) => {
@@ -64,12 +82,12 @@ export function NotificationContentPage() {
           Notificaciones
         </h1>
         <p className={MUTED}>
-          Mensajes que se envían a los estudiantes y palabras que no pueden
-          aparecer en ellos.
+          Mensajes que se envían a los estudiantes, palabras que no pueden
+          aparecer en ellos y cuándo pueden enviarse.
         </p>
       </header>
 
-      <div role="tablist" className="flex gap-[var(--space-2)]">
+      <div role="tablist" className="flex flex-wrap gap-[var(--space-2)]">
         {TABS.map(({ id, label }) => (
           <button
             key={id}
@@ -78,7 +96,9 @@ export function NotificationContentPage() {
             id={`pestana-${id}`}
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
+            onKeyDown={onTabKeyDown}
             className={`min-h-[44px] cursor-pointer rounded-[var(--radius-md)] border px-[var(--space-4)] font-bold ${
               tab === id
                 ? 'border-[var(--brand-500)] bg-[var(--brand-500)] text-[var(--button-primary-text)]'
@@ -96,10 +116,23 @@ export function NotificationContentPage() {
         aria-labelledby={`pestana-${tab}`}
         className="flex flex-col gap-[var(--space-4)]"
       >
-        {tab === 'mensajes' ? (
+        {tab === 'mensajes' && (
           <MessagesPanel bank={bank} onSave={saveMessage} />
-        ) : (
+        )}
+        {tab === 'terminos' && (
           <TermsPanel terms={terms} bank={bank} onEdit={editAffected} />
+        )}
+        {tab === 'envio' && (
+          <NotificationSettingsPanel
+            settings={settings.settings}
+            isLoading={settings.isLoading}
+            loadError={settings.loadError}
+            savingTypes={settings.savingTypes}
+            errors={settings.errors}
+            notice={settings.notice}
+            onSave={settings.save}
+            onRetry={settings.retry}
+          />
         )}
       </section>
 
