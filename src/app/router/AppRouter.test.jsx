@@ -107,6 +107,8 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/chat/grupal/f-1',
   '/app/administrativo/chat/arboles',
   '/app/administrativo/chat/variables',
+  '/app/administrativo/chat/sos',
+  '/app/administrativo/chat/sos/f-1',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones/00000000-0000-4000-8000-000000000001/trazabilidad',
   '/app/administrativo/participantes/P-1A2B3C4D/diario',
@@ -522,6 +524,7 @@ describe('Rutas sin cambios', () => {
             .replace('/s-1/unidades/u-1', '/:scheduleId/unidades/:unitId')
             .replace('/s-1/', '/:idSchedule/')
             .replace('/grupal/f-1', '/grupal/:flowId')
+            .replace('/chat/sos/f-1', '/chat/sos/:flowId')
             .replace('/participantes/P-1A2B3C4D/', '/participantes/:codigoParticipante/')
             .replace('/sesiones/00000000-0000-4000-8000-000000000001/', '/sesiones/:idSesion/'),
         ),
