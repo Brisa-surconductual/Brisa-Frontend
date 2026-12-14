@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
 
 import { SORT_DIRECTION, TRACKING_SORT_FIELD } from '../../types/participantTracking.js';
 import { alertTypeLabel } from '../../utils/alertLabels.js';
+import { IndicatorStateBadge } from '../IndicatorStateBadge/index.js';
 import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLabel } from '../../utils/trackingLabels.js';
 
 /*
@@ -88,7 +89,8 @@ export function TrackingTable({ rows, sort, onSort }) {
                   <span className="font-[family-name:var(--font-mono)]">{entry.code}</span>
                 </th>
                 <td className={`${CELL} ${entry.progressLevel === null ? 'text-[var(--text-secondary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
-                  {progressLevelLabel(entry.progressLevel)}
+                  <span className="block">{progressLevelLabel(entry.progressLevel)}</span>
+                  <IndicatorStateBadge state={entry.states?.level} />
                 </td>
                 <td className={CELL}>
                   <span className={`block font-semibold tabular-nums ${percent === null ? 'font-normal text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'}`}>
@@ -99,6 +101,7 @@ export function TrackingTable({ rows, sort, onSort }) {
                       <span className="block h-full rounded-[var(--radius-full)] bg-[var(--brand-500)]" style={{ width: `${percent}%` }} />
                     </span>
                   )}
+                  <IndicatorStateBadge state={entry.states?.adherence} />
                 </td>
                 <td className={CELL}>
                   <span className={`block tabular-nums ${entry.activeAlertCount === 0 ? 'text-[var(--text-secondary)]' : 'font-bold text-[var(--warning-text)]'}`}>

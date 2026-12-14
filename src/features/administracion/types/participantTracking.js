@@ -133,6 +133,13 @@ export const INDICATOR_STATE = Object.freeze({
   NOT_CALCULABLE: 'NOT_CALCULABLE',
 });
 
+// Estados del último cálculo de un indicador que hay que avisar (RF-56).
+export const CALCULATION_STATE = Object.freeze({
+  CALCULATING: 'CALCULANDO',
+  ERROR: 'ERROR_CALCULO',
+  OUTDATED: 'DESACTUALIZADO',
+});
+
 // Niveles de progreso de M05 (RF-70), en su orden canónico.
 export const PROGRESS_LEVELS = Object.freeze(['INICIAL', 'EN_AVANCE', 'AVANZADO', 'COMPLETADO']);
 
