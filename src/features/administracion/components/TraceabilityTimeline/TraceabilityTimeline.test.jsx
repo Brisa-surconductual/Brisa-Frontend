@@ -65,6 +65,15 @@ describe('TraceabilityTimeline (RF-38)', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
+  it('avisa las respuestas atrasadas y no marca las demás', () => {
+    expect(render([record(1, { atraso: 'ATRASADA_EN_UNIDAD' })])).toContain('Respondida después de su día');
+    expect(render([record(1, { atraso: 'UNIDAD_TERMINADA' })])).toContain('Respondida con la unidad terminada');
+
+    for (const atraso of ['A_TIEMPO', null, undefined]) {
+      expect(render([record(1, { atraso })])).not.toContain('Respondida');
+    }
+  });
+
   it('nodo verificado sin texto', () => {
     expect(render([record(1, { texto_nodo: null })])).toContain('Este contenido no tiene texto');
   });

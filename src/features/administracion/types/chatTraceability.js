@@ -42,6 +42,19 @@ export const HISTORICAL_CONTENT = Object.freeze({
   UNVERIFIABLE: 'NO_VERIFICABLE',
 });
 
+// Marca del backend sobre cuándo se respondió una pregunta.
+export const ANSWER_LATENESS = Object.freeze({
+  ON_TIME: 'A_TIEMPO',
+  LATE_IN_UNIT: 'ATRASADA_EN_UNIDAD',
+  UNIT_ENDED: 'UNIDAD_TERMINADA',
+});
+
+// A tiempo no lleva etiqueta: solo se avisan las atrasadas.
+export const LATE_ANSWER_LABEL = Object.freeze({
+  [ANSWER_LATENESS.LATE_IN_UNIT]: 'Respondida después de su día',
+  [ANSWER_LATENESS.UNIT_ENDED]: 'Respondida con la unidad terminada',
+});
+
 // Motivos de NO_VERIFICABLE del contrato, explicados para Psicología.
 export const UNVERIFIABLE_REASON_LABEL = Object.freeze({
   NODO_NO_DISPONIBLE: 'El contenido ya no existe en el árbol conversacional.',
