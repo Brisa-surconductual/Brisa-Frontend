@@ -49,7 +49,26 @@ describe('interpretSessionTrace (RF-38)', () => {
       nodeType: 'PREGUNTA',
       nodeText: '¿Dormiste bien?',
       answerLabel: 'Sí, bien',
+      lateness: null,
     });
+  });
+
+  it('conserva la marca de atraso, también si el contenido no es verificable', () => {
+    const { trace } = interpret(
+      data([
+        record({ secuencia: 1, atraso: 'ATRASADA_EN_UNIDAD' }),
+        record({
+          secuencia: 2,
+          atraso: 'UNIDAD_TERMINADA',
+          contenido_historico: 'NO_VERIFICABLE',
+          motivo_no_verificable: 'NODO_NO_DISPONIBLE',
+        }),
+        record({ secuencia: 3, atraso: 'A_TIEMPO' }),
+        record({ secuencia: 4, atraso: 'OTRO' }),
+      ]),
+    );
+
+    expect(trace.records.map((r) => r.lateness)).toEqual(['ATRASADA_EN_UNIDAD', 'UNIDAD_TERMINADA', 'A_TIEMPO', null]);
   });
 
   it('no verificable: descarta texto, tipo y etiqueta aunque lleguen', () => {

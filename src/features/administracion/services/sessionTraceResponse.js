@@ -1,6 +1,7 @@
 import { getCohortName } from '@/shared/utils/cohortName.js';
 
 import {
+  ANSWER_LATENESS,
   HISTORICAL_CONTENT,
   TRACE_QUERY_STATUS,
 } from '../types/chatTraceability.js';
@@ -21,7 +22,9 @@ import { isUuid } from './chatTraceabilityIds.js';
  *    confirmado.
  * 4. Orden ascendente por `secuencia`; una secuencia repetida o no
  *    entera invalida la respuesta completa (INVALID_RESPONSE).
- * 5. Lista explícita de campos: lo que no está aquí no se proyecta. De
+ * 5. `atraso` no depende de la verificación del contenido; un valor
+ *    desconocido o ausente queda en null.
+ * 6. Lista explícita de campos: lo que no está aquí no se proyecta. De
  *    `cohorte` solo se toma el nombre; si falta o no cumple la forma, los
  *    registros siguen siendo válidos.
  */
@@ -34,6 +37,8 @@ const isLabel = (value) =>
   value === null ||
   typeof value === 'string' ||
   (Array.isArray(value) && value.every((item) => typeof item === 'string'));
+
+const KNOWN_LATENESS = new Set(Object.values(ANSWER_LATENESS));
 
 const failure = (status) => Object.freeze({ ok: false, status });
 
@@ -82,6 +87,7 @@ function toRecord(item) {
     nodeType: verified ? item.tipo_nodo : null,
     nodeText: verified ? item.texto_nodo : null,
     answerLabel: Array.isArray(label) ? Object.freeze([...label]) : label,
+    lateness: KNOWN_LATENESS.has(item.atraso) ? item.atraso : null,
   });
 }
 
