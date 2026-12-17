@@ -67,11 +67,23 @@ describe('Layout administrativo', () => {
     ['/app/administrativo/cronograma/s-1/panel', 'Cronogramas'],
     ['/app/administrativo/cronograma/contenidos/c-1/recursos', 'Cronogramas'],
     ['/app/administrativo/chat/arboles', 'Chat'],
+    ['/app/administrativo/configuracion/umbrales', 'Parámetros'],
   ])('en %s marca activa la sección %s', (path, label) => {
     const links = activeLinks(render(path));
 
     // Barra lateral (escritorio) y barra compacta (tableta).
     expect(links).toEqual([label, label]);
+  });
+
+  it('RF-79 y RF-136: Parámetros enlaza a la configuración de umbrales en escritorio y tableta, sin duplicar Ajustes', () => {
+    const html = render('/app/administrativo/configuracion/umbrales');
+    const links = (href) => html.split(`href="${href}"`).slice(1);
+
+    // Barra lateral (escritorio) y barra compacta (tableta); el menú móvil usa la misma lista.
+    expect(links('/app/administrativo/configuracion/umbrales')).toHaveLength(2);
+    expect(links('/app/administrativo?tab=AJUSTES')).toHaveLength(2);
+    expect(html).toMatch(/<span class="truncate font-bold[^"]*">Parámetros<\/span>/);
+    expect(html.match(/<main/g)).toHaveLength(1);
   });
 
   it('identifica el área y ofrece cerrar sesión', () => {

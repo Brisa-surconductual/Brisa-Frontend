@@ -142,6 +142,9 @@ describe('RF-148: límites del módulo administrativo', () => {
       'api/chatTraceability/fetchSessionTraceability.js',
       'api/cohortExportApi.js',
       'api/cohortesApi.js',
+      // RF-79 / RF-136: parámetros globales de seguimiento (GET y PATCH a /admin/configuracion).
+      'api/configuracion/actualizarUmbral.js',
+      'api/configuracion/listarUmbrales.js',
       'api/individualPermissionsApi.js',
       'api/listAuditRecords.js',
       'api/observeReadOnlyRejections.js',

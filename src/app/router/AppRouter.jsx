@@ -69,6 +69,7 @@ import {
   PendingAlertsPage,
   ParticipantDiaryPage,
   IndividualPermissionsPage,
+  ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
 import { NotificationContentPage } from '@/features/notifications/index.js';
 
@@ -406,6 +407,12 @@ export function AppRouter() {
               <Route
                 path="administrativo/auditoria"
                 element={<AuditLogPage />}
+              />
+
+              {/* RF-79 y RF-136: parámetros globales de seguimiento (PATCH con control optimista). */}
+              <Route
+                path="administrativo/configuracion/umbrales"
+                element={<ThresholdSettingsPage />}
               />
 
               <Route
