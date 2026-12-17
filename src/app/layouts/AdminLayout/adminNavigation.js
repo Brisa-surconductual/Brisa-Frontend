@@ -5,6 +5,7 @@ import {
   MessagesSquare,
   ScrollText,
   Settings,
+  SlidersHorizontal,
   Users,
 } from 'lucide-react';
 
@@ -21,6 +22,9 @@ export const ADMIN_SECTION = Object.freeze({
   CHAT: ADMINISTRATIVE_TAB.CHAT,
   // Auditoría (M08, RF-123) tampoco es una pestaña del panel.
   AUDITORIA: 'AUDITORIA',
+  // Parámetros de seguimiento (M08, RF-79 y RF-136): ruta propia, no es
+  // una pestaña del panel ni reemplaza a Ajustes.
+  PARAMETROS: 'PARAMETROS',
   AJUSTES: ADMINISTRATIVE_TAB.AJUSTES,
 });
 
@@ -72,6 +76,12 @@ export const ADMIN_NAV_ITEMS = Object.freeze([
     to: Object.freeze({ pathname: `${ADMIN_HOME}/auditoria` }),
   }),
   Object.freeze({
+    id: ADMIN_SECTION.PARAMETROS,
+    label: 'Parámetros',
+    Icon: SlidersHorizontal,
+    to: Object.freeze({ pathname: `${ADMIN_HOME}/configuracion/umbrales` }),
+  }),
+  Object.freeze({
     id: ADMIN_SECTION.AJUSTES,
     label: 'Ajustes',
     Icon: Settings,
@@ -117,6 +127,10 @@ export function getActiveAdminSection(pathname, search = '') {
 
   if (path.startsWith(`${ADMIN_HOME}/auditoria`)) {
     return ADMIN_SECTION.AUDITORIA;
+  }
+
+  if (path.startsWith(`${ADMIN_HOME}/configuracion/umbrales`)) {
+    return ADMIN_SECTION.PARAMETROS;
   }
 
   // Permisos individuales (RF-04) se abre desde Ajustes.

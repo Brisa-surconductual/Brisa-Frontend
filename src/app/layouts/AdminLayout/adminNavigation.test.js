@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ScrollText } from 'lucide-react';
+import { ScrollText, SlidersHorizontal } from 'lucide-react';
 
 import {
   ADMIN_NAV_ITEMS,
@@ -58,12 +58,18 @@ describe('Sección administrativa activa', () => {
   ])('%s pertenece a Auditoría', (pathname) =>
     expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.AUDITORIA));
 
+  it.each([
+    '/app/administrativo/configuracion/umbrales',
+    '/app/administrativo/configuracion/umbrales/',
+  ])('%s pertenece a Parámetros (RF-79, RF-136), no a Ajustes', (pathname) =>
+    expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.PARAMETROS));
+
   it('fuera del área administrativa no marca ninguna sección', () =>
     expect(getActiveAdminSection('/app/estudiante')).toBeNull());
 });
 
 describe('Elementos de navegación', () => {
-  it('ofrece las siete secciones reales en orden', () =>
+  it('ofrece las ocho secciones reales en orden', () =>
     expect(ADMIN_NAV_ITEMS.map(({ label }) => label)).toEqual([
       'Dashboard',
       'Población',
@@ -71,6 +77,7 @@ describe('Elementos de navegación', () => {
       'Cohortes',
       'Chat',
       'Auditoría',
+      'Parámetros',
       'Ajustes',
     ]));
 
@@ -79,6 +86,17 @@ describe('Elementos de navegación', () => {
 
     expect(item.Icon).toBe(ScrollText);
     expect(item.to).toEqual({ pathname: '/app/administrativo/auditoria' });
+  });
+
+  it('Parámetros usa SlidersHorizontal, su propia ruta y no duplica Ajustes', () => {
+    const item = ADMIN_NAV_ITEMS.find(({ id }) => id === ADMIN_SECTION.PARAMETROS);
+    const settings = ADMIN_NAV_ITEMS.find(({ id }) => id === ADMIN_SECTION.AJUSTES);
+
+    expect(item.Icon).toBe(SlidersHorizontal);
+    expect(item.to).toEqual({ pathname: '/app/administrativo/configuracion/umbrales' });
+    expect(settings.to).toEqual({ pathname: '/app/administrativo', search: '?tab=AJUSTES' });
+    expect(ADMIN_NAV_ITEMS.filter(({ label }) => label === 'Ajustes')).toHaveLength(1);
+    expect(new Set(ADMIN_NAV_ITEMS.map(({ id }) => id)).size).toBe(ADMIN_NAV_ITEMS.length);
   });
 
   it('cada enlace marca activa su propia sección', () => {
@@ -91,6 +109,7 @@ describe('Elementos de navegación', () => {
     expect(getAdminSectionLabel(ADMIN_SECTION.CRONOGRAMA)).toBe('Cronogramas');
     expect(getAdminSectionLabel(ADMIN_SECTION.COHORTES)).toBe('Cohortes');
     expect(getAdminSectionLabel(ADMIN_SECTION.AUDITORIA)).toBe('Auditoría');
+    expect(getAdminSectionLabel(ADMIN_SECTION.PARAMETROS)).toBe('Parámetros');
     expect(getAdminSectionLabel(null)).toBe('');
   });
 });

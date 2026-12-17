@@ -39,6 +39,9 @@ export { SessionTraceabilityPage } from './pages/SessionTraceabilityPage/index.j
 // Consulta administrativa seudonimizada y auditada del diario (RF-48, RF-52).
 export { ParticipantDiaryPage } from './pages/ParticipantDiaryPage/index.js';
 
+// Parámetros globales de seguimiento (RF-79, RF-136).
+export { ThresholdSettingsPage } from './pages/ThresholdSettingsPage/index.js';
+
 // Bandeja de alertas pendientes y su atención (RF-146, RF-147).
 export { PendingAlertsPage } from './pages/PendingAlertsPage/index.js';
 

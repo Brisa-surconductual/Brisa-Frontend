@@ -18,6 +18,7 @@ import {
   SessionTraceabilityPage,
   ParticipantDiaryPage,
   IndividualPermissionsPage,
+  ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
@@ -110,6 +111,7 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones/00000000-0000-4000-8000-000000000001/trazabilidad',
   '/app/administrativo/participantes/P-1A2B3C4D/diario',
+  '/app/administrativo/configuracion/umbrales',
 ]);
 
 describe('Rutas administrativas protegidas', () => {
@@ -198,6 +200,21 @@ describe('Rutas administrativas protegidas', () => {
     ]);
     // Ninguna ruta del estudiante monta la consulta administrativa.
     expect(match('/app/estudiante/diario').at(-1).route.element.type).not.toBe(ParticipantDiaryPage);
+  });
+
+  it('RF-79 y RF-136: los parámetros de seguimiento se declaran una vez, para ambos roles del área, en la sección Parámetros', () => {
+    const path = '/app/administrativo/configuracion/umbrales';
+    const matches = match(path);
+
+    expect(leafPaths(ROUTES).filter((route) => route === path)).toHaveLength(1);
+    expect(matches.at(-1).route.element.type).toBe(ThresholdSettingsPage);
+    expect(matches.some(({ route }) => route.element?.type === AdminLayout)).toBe(true);
+    expect(guardRoles(matches)).toEqual([null, [USER_ROLE.ADMINISTRATIVO, USER_ROLE.COORDINADOR_PSI]]);
+    expect(guardRoles(matches)[1]).not.toContain(USER_ROLE.ESTUDIANTE);
+    expect(hasProtectedLayout(matches)).toBe(true);
+    expect(getActiveAdminSection(path)).toBe(ADMIN_SECTION.PARAMETROS);
+    // Ninguna ruta del estudiante monta la configuración.
+    expect(leafPaths(ROUTES).filter((route) => route.startsWith('/app/estudiante') && route.includes('umbrales'))).toEqual([]);
   });
 
   it('el listado de cohortes (M08) se declara una sola vez y monta su página', () => {
