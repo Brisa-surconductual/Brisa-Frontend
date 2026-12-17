@@ -12,9 +12,17 @@ export const SOS_ADMIN_PATH = '/app/administrativo/chat/sos';
 // por eso no está en MODALIDAD.
 export const MODALIDAD_FLUJO_SOS = 'SOS';
 
+// Forma fija del primer nodo (contrato RF-43 del backend).
+export const NODO_INICIAL_SOS = Object.freeze({
+  tipo: 'ESCALA',
+  min: 0,
+  max: 10,
+  variable: 'NIVEL_CRAVING',
+});
+
 export const GUIA_FLUJO_SOS = Object.freeze([
-  'Primer nodo, marcado como inicial: «Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?», con respuesta de escala de 0 a 10.',
-  'En ese nodo elige la variable NIVEL_CRAVING y desmarca «La respuesta es obligatoria», para que el estudiante pueda no contestar.',
+  'El primer nodo ya viene creado: «Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?», con escala de 0 a 10, que el estudiante puede no contestar. Puedes cambiar su texto.',
+  'Desde ese nodo crea una transición hacia el primer ejercicio, para cualquier respuesta.',
   'Sigue con los ejercicios cortos (respiración, distracción, recordatorio de motivos) y marca el último como nodo final.',
   'Todo el recorrido dura como máximo 60 segundos, incluida la pregunta.',
   'El flujo SOS no usa contenido del cronograma ni captura el perfil clínico.',

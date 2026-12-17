@@ -2,6 +2,7 @@
 // El contenido que se edita aquí es `contenido.texto` y, opcionalmente,
 // `contenido.entrada` (PR4: qué respuesta espera el nodo); el resto de las
 // claves de `contenido` se conservan intactas al editar.
+import { conTextoDeNodo } from './contenidoNodo.js';
 import {
   ALIAS_TIPO_ENTRADA,
   FORMATO_FECHA,
@@ -564,7 +565,7 @@ export function payloadActualizarNodo(nodo, valores) {
     capturaPerfilCambio ||
     variableCambio
   ) {
-    const contenido = { ...nodo.contenido, texto: valores.texto };
+    const contenido = conTextoDeNodo(nodo.contenido, valores.texto);
     if (entradaNueva) contenido.entrada = entradaNueva;
     else delete contenido.entrada;
     if (capturaPerfilCambio) {

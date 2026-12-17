@@ -47,7 +47,7 @@ describe('SosFlowsPage (RF-43, flujo del botón SOS)', () => {
     expect(html).toContain(
       'Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?',
     );
-    expect(html).toContain('NIVEL_CRAVING');
+    expect(html).toContain('El primer nodo ya viene creado');
     expect(html).toContain('60 segundos');
   });
 
