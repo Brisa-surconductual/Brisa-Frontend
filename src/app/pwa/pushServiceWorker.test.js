@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -85,7 +85,7 @@ describe('push-sw.js: push', () => {
     );
 
     expect(sw.self.registration.showNotification).toHaveBeenCalledWith(
-      'Hola',
+      'Brisa',
       expect.objectContaining({
         body: 'Un paso a la vez.',
         tag: 'n-1',
@@ -108,6 +108,37 @@ describe('push-sw.js: push', () => {
         'Brisa',
         expect.objectContaining({ body: expect.any(String) }),
       );
+    },
+  );
+});
+
+describe('push-sw.js: identidad de Brisa (RF-170)', () => {
+  it.each(['CHAT', 'DIARIO', 'GAMIFICACION'])(
+    'un aviso de %s usa el mismo nombre, ícono y badge',
+    async (destino) => {
+      const sw = loadServiceWorker();
+
+      await dispatch(
+        sw.handlers.push,
+        pushEvent({ titulo: 'Otro', cuerpo: 'Hola', destino }),
+      );
+
+      expect(sw.self.registration.showNotification).toHaveBeenCalledWith(
+        'Brisa',
+        expect.objectContaining({
+          icon: '/pwa-192x192-v2.png',
+          badge: '/badge-96.png',
+        }),
+      );
+    },
+  );
+
+  it.each(['pwa-192x192-v2.png', 'badge-96.png'])(
+    'la imagen %s está publicada',
+    (file) => {
+      const url = new URL(`../../../public/${file}`, import.meta.url);
+
+      expect(existsSync(fileURLToPath(url))).toBe(true);
     },
   );
 });

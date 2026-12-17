@@ -2,6 +2,10 @@
 
 Cada entrada indica el módulo, las versiones del prototipo, la fecha, la tarea, la pantalla afectada y la justificación de cada cambio. La entrada más reciente va arriba.
 
+## M07 · RF-170 · identidad de las notificaciones y de la app instalada · 2026-12-17
+
+No cambia ninguna pantalla de los prototipos. Desde RF-170, el favicon, las notificaciones y el ícono de instalación usan la mascota Brisa y no el isotipo; el logo dentro de la app no cambia. Las fuentes están en `public/brisa-identidad/11-mascota-brisa.svg` y `12-mascota-brisa-badge.svg`.
+
 ## M01 · v1.3 → v1.3.1 · 2026-10-17 · FE-M01-HOME
 
 Pantalla afectada: `s-splash` y la hoja «Instalar Brisa». Alinea el prototipo con lo implementado tras las revisiones y la prueba manual.

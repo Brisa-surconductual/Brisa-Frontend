@@ -18,9 +18,11 @@ var DESTINATION_PATHS = {
   GAMIFICACION: '/app/estudiante',
 };
 var DEFAULT_PATH = '/app/estudiante';
-var FALLBACK_TITLE = 'Brisa';
+// RF-170: emisor e imágenes fijos, sin importar el tipo de mensaje.
+var SENDER_NAME = 'Brisa';
 var FALLBACK_BODY = 'Tienes un mensaje nuevo en Brisa.';
-var ICON = '/pwa-192x192.png';
+var ICON = '/pwa-192x192-v2.png';
+var BADGE = '/badge-96.png';
 
 function text(value) {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
@@ -67,7 +69,7 @@ self.addEventListener('push', function (event) {
   var options = {
     body: text(payload.cuerpo) || FALLBACK_BODY,
     icon: ICON,
-    badge: ICON,
+    badge: BADGE,
     lang: 'es',
     data: {
       id_notificacion: id,
@@ -79,10 +81,7 @@ self.addEventListener('push', function (event) {
   if (id) options.tag = id;
 
   event.waitUntil(
-    self.registration.showNotification(
-      text(payload.titulo) || FALLBACK_TITLE,
-      options,
-    ),
+    self.registration.showNotification(SENDER_NAME, options),
   );
 });
 
