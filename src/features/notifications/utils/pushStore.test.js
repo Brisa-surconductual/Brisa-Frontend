@@ -39,6 +39,7 @@ function setup({
       userAgent: 'Chrome',
       serviceWorker: {
         ready: Promise.resolve({ pushManager }),
+        getRegistration: async () => ({ pushManager }),
         addEventListener: (_, fn) => messageListeners.add(fn),
         removeEventListener: (_, fn) => messageListeners.delete(fn),
       },
@@ -352,6 +353,16 @@ describe('deactivate (cierre de sesión)', () => {
 
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
+
+  // En desarrollo no se registra service worker: `ready` no se resuelve nunca.
+  it('sin service worker registrado termina y no bloquea el cierre', async () => {
+    const { store, win } = setup({ permission: 'granted', stored: ENDPOINT });
+
+    win.navigator.serviceWorker.ready = new Promise(() => {});
+    win.navigator.serviceWorker.getRegistration = async () => undefined;
+
+    await expect(store.deactivate()).resolves.toBeUndefined();
+  }, 500);
 
   it('sin suscripción guardada no llama al servidor', async () => {
     const { store, api } = setup({ permission: 'granted' });

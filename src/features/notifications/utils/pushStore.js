@@ -296,8 +296,11 @@ export function createPushStore({
       try {
         if (!win?.navigator?.serviceWorker) return;
 
-        const registration = await getRegistration();
-        const subscription = await registration.pushManager.getSubscription();
+        // No se usa `ready`: sin service worker registrado (desarrollo) no se
+        // resuelve nunca y dejaría colgado el cierre de sesión.
+        const registration =
+          await win.navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager.getSubscription();
 
         await subscription?.unsubscribe();
       } catch {
