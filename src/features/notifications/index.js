@@ -3,3 +3,4 @@ export { PushNotificationsPrompt } from './components/PushNotificationsPrompt/in
 export { PUSH_MESSAGE } from './types/pushMessages.js';
 export { pushStore } from './utils/pushStore.js';
 export { onServiceWorkerMessage } from './utils/serviceWorkerMessages.js';
+export { NotificationContentPage } from './pages/NotificationContentPage/index.js';

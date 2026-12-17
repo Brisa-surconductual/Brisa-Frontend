@@ -108,6 +108,8 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/chat/grupal/f-1',
   '/app/administrativo/chat/arboles',
   '/app/administrativo/chat/variables',
+  '/app/administrativo/chat/sos',
+  '/app/administrativo/chat/sos/f-1',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones',
   '/app/administrativo/chat/participantes/P-1A2B3C4D/sesiones/00000000-0000-4000-8000-000000000001/trazabilidad',
   '/app/administrativo/participantes/P-1A2B3C4D/diario',
@@ -297,7 +299,12 @@ describe('Rutas administrativas protegidas', () => {
     expect(getActiveAdminSection('/app/administrativo/cohortes/demo-cohorte-b/vista-notificaciones')).toBe(
       ADMIN_SECTION.COHORTES,
     );
-    expect(ADMIN_NAV_ITEMS.map(({ label }) => label)).not.toContain('Notificaciones');
+    // «Notificaciones» del menú es el contenido (RF-138), no esta vista.
+    expect(
+      ADMIN_NAV_ITEMS.map(({ to }) => to.pathname).filter((pathname) =>
+        pathname.includes('vista-notificaciones'),
+      ),
+    ).toEqual([]);
     expect(match('/app/administrativo/cohortes/demo-cohorte-b/vista-agregada').at(-1).route.element.type).toBe(
       CohortAggregatePage,
     );
@@ -523,6 +530,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/administrativo/notificaciones',
         '/app/administrativo/permisos-individuales',
         ...ADMIN_PATHS.map((path) =>
           path
@@ -533,6 +541,7 @@ describe('Rutas sin cambios', () => {
             .replace('/s-1/unidades/u-1', '/:scheduleId/unidades/:unitId')
             .replace('/s-1/', '/:idSchedule/')
             .replace('/grupal/f-1', '/grupal/:flowId')
+            .replace('/chat/sos/f-1', '/chat/sos/:flowId')
             .replace('/participantes/P-1A2B3C4D/', '/participantes/:codigoParticipante/')
             .replace('/sesiones/00000000-0000-4000-8000-000000000001/', '/sesiones/:idSesion/'),
         ),

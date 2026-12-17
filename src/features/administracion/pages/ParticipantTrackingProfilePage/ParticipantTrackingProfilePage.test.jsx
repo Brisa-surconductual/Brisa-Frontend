@@ -84,6 +84,16 @@ afterEach(() => {
 });
 
 describe('Ficha individual (RF-128): presentación', () => {
+  it('avisa el estado de cálculo de nivel, adherencia y tendencia (RF-56)', () => {
+    const text = textOf(render({
+      profile: { ...PROFILE, states: { level: 'CALCULANDO', daysWithRecord: 'ERROR_CALCULO', trend: 'DESACTUALIZADO' } },
+    }));
+
+    expect(text).toContain('Calculando');
+    expect(text).toContain('Error de cálculo');
+    expect(text).toContain('Desactualizado');
+  });
+
   it('pide la ficha con la cohorte y el código auténtico de la ruta, y vuelve al listado', () => {
     const html = render({});
 

@@ -22,6 +22,7 @@ import { ChatSectionTabs } from '../../components/ChatSectionTabs/index.js';
 import { FlowStatusBadge } from '../../components/FlowStatusBadge/index.js';
 import { ACCION_FLUJO } from '../../services/flujosAdmin.js';
 import { describirUnidad } from '../../services/unidadesAdmin.js';
+import { MODALIDAD_FLUJO_SOS, SOS_ADMIN_PATH } from '../../types/sos.js';
 import {
   opcionesNodoDestino,
   opcionesNodoOrigen,
@@ -85,6 +86,22 @@ const TEXTO_CONFIRMACION_ESTADO = Object.freeze({
   },
 });
 
+// RF-43: el flujo SOS no pertenece a una unidad temporal.
+const TEXTO_CONFIRMACION_SOS = Object.freeze({
+  [ACCION_FLUJO.PUBLICAR]: {
+    title: '¿Publicar este flujo del botón SOS?',
+    description:
+      'Será lo que vean los estudiantes al tocar el botón. La versión publicada antes, si la hay, se archiva en la misma operación.',
+    confirmText: 'Publicar',
+  },
+  [ACCION_FLUJO.ARCHIVAR]: {
+    title: '¿Archivar este flujo?',
+    description:
+      'Si es el publicado, el botón SOS dejará de funcionar hasta que publiques otro. No puede volver a borrador ni a publicado.',
+    confirmText: 'Archivar',
+  },
+});
+
 /*
  * RF-25 · Árbol de un flujo grupal: nodos y transiciones. El "Flujo del
  * árbol" (FlowTreeDiagram) dibuja cada nodo como una hoja y cada transición
@@ -100,8 +117,11 @@ export function GroupTreeDetailPage() {
   const { status, arbol, error, retry, editor, transitionEditor, canEdit } =
     page;
   const flujo = arbol?.flujo;
+  const esSos = flujo?.modalidad === MODALIDAD_FLUJO_SOS;
+  const listPath = esSos ? SOS_ADMIN_PATH : LIST_PATH;
   const confirmacionEstado = page.confirmEstado
-    ? TEXTO_CONFIRMACION_ESTADO[page.confirmEstado]
+    ? (esSos && TEXTO_CONFIRMACION_SOS[page.confirmEstado]) ||
+      TEXTO_CONFIRMACION_ESTADO[page.confirmEstado]
     : null;
 
   return (
@@ -112,8 +132,8 @@ export function GroupTreeDetailPage() {
         <Link
           to={
             flujo?.idUnidadTemporal
-              ? `${LIST_PATH}?unidad=${flujo.idUnidadTemporal}`
-              : LIST_PATH
+              ? `${listPath}?unidad=${flujo.idUnidadTemporal}`
+              : listPath
           }
           className="inline-flex min-h-[44px] w-fit items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
         >
@@ -212,6 +232,7 @@ export function GroupTreeDetailPage() {
             </Button>
             {page.borradorUnidad && (
               <BorradorExistenteNotice
+                base={listPath}
                 idFlujo={page.borradorUnidad.id}
                 nombre={page.borradorUnidad.nombre}
               />
@@ -298,6 +319,7 @@ export function GroupTreeDetailPage() {
             contenidos={page.contenidos}
             unidad={page.unidad}
             variables={page.variables}
+            esSos={esSos}
             ordenHint={page.ordenNodo?.hint}
             ordenFijo={page.ordenNodo?.fijo}
             ordenSugerencia={page.ordenNodo?.sugerencia ?? null}

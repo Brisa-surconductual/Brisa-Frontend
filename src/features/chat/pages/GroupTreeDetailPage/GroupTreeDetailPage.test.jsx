@@ -609,3 +609,19 @@ describe('GroupTreeDetailPage · vista de árbol o de lista (RF-25)', () => {
     expect(html).toContain('Agregar transición');
   });
 });
+
+describe('GroupTreeDetailPage con el flujo SOS (RF-43)', () => {
+  it('vuelve a la lista del botón SOS', () => {
+    const html = render({
+      status: 'ready',
+      arbol: {
+        ...arbol,
+        flujo: { ...arbol.flujo, modalidad: 'SOS', idUnidadTemporal: null },
+      },
+    });
+
+    expect(html).toMatch(
+      /href="\/app\/administrativo\/chat\/sos"[^>]*>(?:(?!<\/a>).)*Volver a los flujos/,
+    );
+  });
+});

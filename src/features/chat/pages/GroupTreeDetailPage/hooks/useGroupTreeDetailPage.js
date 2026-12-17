@@ -7,6 +7,7 @@ import { archivarFlujo } from '../../../api/arbol/archivarFlujo.js';
 import { clonarVersionFlujo } from '../../../api/arbol/clonarVersionFlujo.js';
 import { crearNodo } from '../../../api/arbol/crearNodo.js';
 import { crearTransicion } from '../../../api/arbol/crearTransicion.js';
+import { listarTodosLosFlujos } from '../../../api/arbol/listarTodosLosFlujos.js';
 import { obtenerArbolFlujo } from '../../../api/arbol/obtenerArbolFlujo.js';
 import { obtenerCatalogos } from '../../../api/arbol/obtenerCatalogos.js';
 import { publicarFlujo } from '../../../api/arbol/publicarFlujo.js';
@@ -25,6 +26,7 @@ import {
   describirErrorAdmin,
   esBorradorExistente,
   mapArbol,
+  mapFlujo,
   MENSAJE_ACCION_FLUJO,
   ordenNodoSugerido,
 } from '../../../services/flujosAdmin.js';
@@ -52,6 +54,7 @@ import {
 } from '../../../services/taxonomiaVariables.js';
 import { buscarUnidad, mapUnidades } from '../../../services/unidadesAdmin.js';
 import { ESTADO_FLUJO } from '../../../types/estadoFlujo.js';
+import { MODALIDAD_FLUJO_SOS, SOS_ADMIN_PATH } from '../../../types/sos.js';
 import {
   hayCambios,
   initialTreeDetailState,
@@ -105,11 +108,37 @@ export function useGroupTreeDetailPage() {
   const { reloadKey, editor, transitionEditor, arbol } = state;
   const arbolCargado = arbol !== null;
   const idUnidad = arbol?.flujo.idUnidadTemporal ?? null;
+  const esSos = arbol?.flujo.modalidad === MODALIDAD_FLUJO_SOS;
   const puedeVersionar =
-    idUnidad !== null && arbol.flujo.estado !== ESTADO_FLUJO.BORRADOR;
+    (idUnidad !== null || esSos) &&
+    arbol.flujo.estado !== ESTADO_FLUJO.BORRADOR;
   // Un borrador por unidad: con uno ya creado no se versiona, se abre.
   const { borrador: borradorUnidad, recargar: recargarBorrador } =
     useBorradorDeUnidad(puedeVersionar ? idUnidad : null);
+  // RF-43: el SOS no tiene unidad; su borrador abierto se busca por modalidad.
+  useEffect(() => {
+    if (!esSos || !puedeVersionar) return undefined;
+
+    let cancelado = false;
+
+    listarTodosLosFlujos({
+      modalidad: MODALIDAD_FLUJO_SOS,
+      estado: ESTADO_FLUJO.BORRADOR,
+    })
+      .then((filas) => {
+        if (!cancelado) {
+          dispatch({
+            type: 'BORRADOR_SOS',
+            borrador: filas[0] ? mapFlujo(filas[0]) : null,
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelado = true;
+    };
+  }, [esSos, puedeVersionar]);
 
   useEffect(() => {
     let cancelado = false;
@@ -393,7 +422,9 @@ export function useGroupTreeDetailPage() {
     try {
       const { id_flujo: idNuevo } = await clonarVersionFlujo(flowId);
       dispatch({ type: 'ESTADO_ACCION_OK', message: 'Nueva versión creada.' });
-      navigate(`/app/administrativo/chat/grupal/${idNuevo}`);
+      navigate(
+        `${esSos ? SOS_ADMIN_PATH : '/app/administrativo/chat/grupal'}/${idNuevo}`,
+      );
     } catch (error) {
       dispatch({
         type: 'ESTADO_ACCION_ERROR',
@@ -406,7 +437,7 @@ export function useGroupTreeDetailPage() {
   return {
     ...state,
     puedeVersionar,
-    borradorUnidad,
+    borradorUnidad: esSos ? state.borradorSos : borradorUnidad,
     crearNuevaVersion,
     // Solo un borrador se puede editar (el backend rechaza el resto).
     canEdit: arbol?.flujo.estado === ESTADO_FLUJO.BORRADOR,

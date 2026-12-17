@@ -10,6 +10,7 @@ import {
   ChatOfflinePage,
   GroupTreeDetailPage,
   GroupTreesPage,
+  SosFlowsPage,
   TaxonomyVariablesPage,
   ProgramModalityScreen,
   PersonalizedTreesScreen,
@@ -70,6 +71,7 @@ import {
   IndividualPermissionsPage,
   ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
+import { NotificationContentPage } from '@/features/notifications/index.js';
 
 import { CoordinatorAccessSettings } from './CoordinatorAccessSettings.jsx';
 import { LandingRoute } from './LandingRoute.jsx';
@@ -398,6 +400,11 @@ export function AppRouter() {
               />
 
               <Route
+                path="administrativo/notificaciones"
+                element={<NotificationContentPage />}
+              />
+
+              <Route
                 path="administrativo/auditoria"
                 element={<AuditLogPage />}
               />
@@ -420,6 +427,17 @@ export function AppRouter() {
 
               <Route
                 path="administrativo/chat/grupal/:flowId"
+                element={<GroupTreeDetailPage />}
+              />
+
+              {/* RF-43: flujo del botón SOS; el árbol usa el mismo editor. */}
+              <Route
+                path="administrativo/chat/sos"
+                element={<SosFlowsPage />}
+              />
+
+              <Route
+                path="administrativo/chat/sos/:flowId"
                 element={<GroupTreeDetailPage />}
               />
 

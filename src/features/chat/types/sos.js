@@ -6,6 +6,20 @@
 
 export const SOS_PATH = '/app/estudiante/sos';
 
+export const SOS_ADMIN_PATH = '/app/administrativo/chat/sos';
+
+// Modalidad del flujo SOS en el backend. No es una modalidad del estudiante,
+// por eso no está en MODALIDAD.
+export const MODALIDAD_FLUJO_SOS = 'SOS';
+
+export const GUIA_FLUJO_SOS = Object.freeze([
+  'Primer nodo, marcado como inicial: «Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?», con respuesta de escala de 0 a 10.',
+  'En ese nodo elige la variable NIVEL_CRAVING y desmarca «La respuesta es obligatoria», para que el estudiante pueda no contestar.',
+  'Sigue con los ejercicios cortos (respiración, distracción, recordatorio de motivos) y marca el último como nodo final.',
+  'Todo el recorrido dura como máximo 60 segundos, incluida la pregunta.',
+  'El flujo SOS no usa contenido del cronograma ni captura el perfil clínico.',
+]);
+
 // Ampliación B: módulo desde el que se oprimió el botón.
 export const MODULO_ORIGEN_SOS = Object.freeze({
   CHAT: 'CHAT',

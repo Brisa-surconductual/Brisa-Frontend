@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarRange,
   LayoutDashboard,
   Layers,
@@ -20,6 +21,8 @@ export const ADMIN_SECTION = Object.freeze({
   // Cohortes (M08) no es una pestaña del panel: su id es local.
   COHORTES: 'COHORTES',
   CHAT: ADMINISTRATIVE_TAB.CHAT,
+  // Contenido de notificaciones (RF-138), tampoco es pestaña del panel.
+  NOTIFICACIONES: 'NOTIFICACIONES',
   // Auditoría (M08, RF-123) tampoco es una pestaña del panel.
   AUDITORIA: 'AUDITORIA',
   // Parámetros de seguimiento (M08, RF-79 y RF-136): ruta propia, no es
@@ -66,6 +69,12 @@ export const ADMIN_NAV_ITEMS = Object.freeze([
     label: 'Chat',
     Icon: MessagesSquare,
     to: Object.freeze({ pathname: `${ADMIN_HOME}/chat/modalidad` }),
+  }),
+  Object.freeze({
+    id: ADMIN_SECTION.NOTIFICACIONES,
+    label: 'Notificaciones',
+    Icon: Bell,
+    to: Object.freeze({ pathname: `${ADMIN_HOME}/notificaciones` }),
   }),
   // Provisional: visible para el rol administrativo; la autorización
   // real de la consulta la decide el backend (RF-123, RF-04).
@@ -123,6 +132,10 @@ export function getActiveAdminSection(pathname, search = '') {
 
   if (path.startsWith(`${ADMIN_HOME}/chat`)) {
     return ADMIN_SECTION.CHAT;
+  }
+
+  if (path.startsWith(`${ADMIN_HOME}/notificaciones`)) {
+    return ADMIN_SECTION.NOTIFICACIONES;
   }
 
   if (path.startsWith(`${ADMIN_HOME}/auditoria`)) {

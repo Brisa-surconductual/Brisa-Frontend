@@ -115,6 +115,7 @@ export const initialTreeDetailState = Object.freeze({
   variables: [],
   // Unidad temporal del flujo (null: aún no carga o el flujo no tiene).
   unidad: null,
+  borradorSos: null,
   // RF-25/RF-24: contenidos (ya mapeados) con dónde está programado cada uno.
   contenidos: [],
   editor: EDITOR_CERRADO,
@@ -153,6 +154,8 @@ export function treeDetailReducer(state, action) {
         contenidos: action.contenidos,
       };
 
+    case 'BORRADOR_SOS':
+      return { ...state, borradorSos: action.borrador };
     case 'UNIDAD':
       return { ...state, unidad: action.unidad };
 

@@ -58,11 +58,16 @@ describe('Sección administrativa activa', () => {
   ])('%s pertenece a Auditoría', (pathname) =>
     expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.AUDITORIA));
 
-  it.each([
-    '/app/administrativo/configuracion/umbrales',
-    '/app/administrativo/configuracion/umbrales/',
-  ])('%s pertenece a Parámetros (RF-79, RF-136), no a Ajustes', (pathname) =>
-    expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.PARAMETROS));
+it.each([
+  '/app/administrativo/configuracion/umbrales',
+  '/app/administrativo/configuracion/umbrales/',
+])('%s pertenece a Parámetros (RF-79, RF-136), no a Ajustes', (pathname) =>
+  expect(getActiveAdminSection(pathname)).toBe(ADMIN_SECTION.PARAMETROS));
+
+it('/app/administrativo/notificaciones pertenece a Notificaciones', () =>
+  expect(getActiveAdminSection('/app/administrativo/notificaciones')).toBe(
+    ADMIN_SECTION.NOTIFICACIONES,
+  ));
 
   it('fuera del área administrativa no marca ninguna sección', () =>
     expect(getActiveAdminSection('/app/estudiante')).toBeNull());
@@ -76,6 +81,7 @@ describe('Elementos de navegación', () => {
       'Cronogramas',
       'Cohortes',
       'Chat',
+      'Notificaciones',
       'Auditoría',
       'Parámetros',
       'Ajustes',

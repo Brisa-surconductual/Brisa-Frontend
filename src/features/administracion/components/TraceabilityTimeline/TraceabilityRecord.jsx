@@ -1,7 +1,8 @@
-import { ArrowDown, Flag, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { ArrowDown, Clock, Flag, ShieldCheck, ShieldQuestion } from 'lucide-react';
 
 import {
   INPUT_TYPE_LABEL,
+  LATE_ANSWER_LABEL,
   NODE_TYPE_LABEL,
   UNVERIFIABLE_REASON_LABEL,
 } from '../../types/chatTraceability.js';
@@ -32,6 +33,19 @@ function ContentStatus({ record }) {
     <span className="inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-full)] border border-[var(--warning-border)] bg-[var(--warning-bg)] px-[var(--space-2)] py-[2px] text-[length:var(--font-size-xs)] font-bold text-[var(--warning-text)]">
       <ShieldQuestion size={14} strokeWidth={2} aria-hidden="true" />
       Contenido no verificable
+    </span>
+  );
+}
+
+function LatenessBadge({ lateness }) {
+  const label = LATE_ANSWER_LABEL[lateness];
+
+  if (!label) return null;
+
+  return (
+    <span className="inline-flex items-center gap-[var(--space-1)] rounded-[var(--radius-full)] border border-[var(--info-border)] bg-[var(--info-bg)] px-[var(--space-2)] py-[2px] text-[length:var(--font-size-xs)] font-bold text-[var(--info-text)]">
+      <Clock size={14} strokeWidth={1.8} aria-hidden="true" />
+      {label}
     </span>
   );
 }
@@ -108,9 +122,12 @@ export function TraceabilityRecord({ record, isLast }) {
         </section>
 
         <section className="flex flex-col gap-[var(--space-2)]">
-          <h4 className={SECTION_LABEL}>
-            Respuesta registrada · {INPUT_TYPE_LABEL[record.inputType] ?? record.inputType}
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+            <h4 className={SECTION_LABEL}>
+              Respuesta registrada · {INPUT_TYPE_LABEL[record.inputType] ?? record.inputType}
+            </h4>
+            <LatenessBadge lateness={record.lateness} />
+          </div>
           <TraceAnswerValue record={record} />
         </section>
 

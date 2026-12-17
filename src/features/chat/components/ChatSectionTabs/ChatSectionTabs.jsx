@@ -1,5 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { GitBranch, SlidersHorizontal, Tags, Users } from 'lucide-react';
+import {
+  GitBranch,
+  LifeBuoy,
+  SlidersHorizontal,
+  Tags,
+  Users,
+} from 'lucide-react';
 
 const SECTIONS = Object.freeze([
   Object.freeze({
@@ -18,6 +24,12 @@ const SECTIONS = Object.freeze([
     label: 'Árboles',
     path: '/app/administrativo/chat/arboles',
     icon: GitBranch,
+  }),
+  Object.freeze({
+    label: 'Botón SOS',
+    path: '/app/administrativo/chat/sos',
+    icon: LifeBuoy,
+    end: false,
   }),
   // RF-30B: gestión de la taxonomía de variables, junto a "Árboles".
   Object.freeze({
