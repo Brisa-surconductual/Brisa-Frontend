@@ -74,8 +74,17 @@ function valoresDelRango(min, max, paso) {
 }
 
 // Qué pide el formulario según el nodo origen elegido.
-export function configuracionReglaTransicion(nodoOrigen) {
+export function configuracionReglaTransicion(
+  nodoOrigen,
+  { esSos = false } = {},
+) {
   if (!nodoOrigen) return { tipo: null };
+
+  // RF-43: del nodo inicial SOS sale una sola transición, para cualquier
+  // respuesta (también si no elige ningún número).
+  if (esSos && nodoOrigen.esNodoInicial) {
+    return { tipo: TIPO_ENTRADA.ESCALA, soloPorDefecto: true };
+  }
 
   const entrada = nodoOrigen.entrada;
   const tipo = tipoEntrada(entrada);
@@ -300,6 +309,8 @@ export function validarTransicion(
     }
   }
 
+  if (config.soloPorDefecto) return errores;
+
   if (valores.idNodoDestino && !errores.idNodoDestino) {
     if (
       valores.esPorDefecto
@@ -364,6 +375,14 @@ function construirRegla(valores, config) {
 }
 
 export function payloadCrearTransicion(valores, config) {
+  if (config.soloPorDefecto) {
+    return {
+      id_nodo_origen: valores.idNodoOrigen,
+      id_nodo_destino: valores.idNodoDestino,
+      regla_validacion: { operador_condicion: OPERADOR_CONDICION.SIEMPRE },
+    };
+  }
+
   const payload = {
     id_nodo_origen: valores.idNodoOrigen,
     id_nodo_destino: valores.idNodoDestino,

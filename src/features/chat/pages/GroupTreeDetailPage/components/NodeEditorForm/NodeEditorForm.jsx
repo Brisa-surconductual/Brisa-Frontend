@@ -57,6 +57,8 @@ export function NodeEditorForm({
   unidad = null,
   variables = [],
   esSos = false,
+  // RF-43: campos fijos del flujo SOS (ver `bloqueosNodoSos`).
+  bloqueos = {},
   // RF-25: indicación del campo Orden, bloqueo del nodo inicial y orden
   // propuesto por el backend tras un salto ("Usar N").
   ordenHint = '',
@@ -68,6 +70,7 @@ export function NodeEditorForm({
 }) {
   // RF-30B: la variable elegida filtra los tipos de respuesta del nodo.
   const variable = variablePorCodigo(variables, values.variableCodigo);
+  const respuestaFija = saving || Boolean(bloqueos.respuesta);
 
   return (
     <form
@@ -206,7 +209,7 @@ export function NodeEditorForm({
           variables={variables}
           value={values.variableCodigo}
           error={errors.variableCodigo}
-          disabled={saving}
+          disabled={respuestaFija}
           onChange={(codigo) => onChange('variableCodigo', codigo)}
         />
       )}
@@ -214,7 +217,7 @@ export function NodeEditorForm({
       <Checkbox
         id="nodo-tiene-entrada"
         checked={values.tieneEntrada && !values.esNodoFinal}
-        disabled={saving || values.esNodoFinal || Boolean(variable)}
+        disabled={respuestaFija || values.esNodoFinal || Boolean(variable)}
         onChange={(event) => onChange('tieneEntrada', event.target.checked)}
       >
         Este nodo espera una respuesta del estudiante
@@ -233,7 +236,7 @@ export function NodeEditorForm({
             id="nodo-entrada-tipo"
             label="Tipo de respuesta"
             required
-            disabled={saving}
+            disabled={respuestaFija}
             value={values.entradaTipo}
             options={opcionesTipoEntrada(values.entradaTipo, variable)}
             hint={
@@ -412,7 +415,7 @@ export function NodeEditorForm({
                   type="number"
                   inputMode="decimal"
                   required
-                  disabled={saving}
+                  disabled={respuestaFija}
                   value={values.entradaMin}
                   error={errors.entradaMin}
                   onChange={(event) =>
@@ -425,7 +428,7 @@ export function NodeEditorForm({
                   type="number"
                   inputMode="decimal"
                   required
-                  disabled={saving}
+                  disabled={respuestaFija}
                   value={values.entradaMax}
                   error={errors.entradaMax}
                   onChange={(event) =>
@@ -516,7 +519,7 @@ export function NodeEditorForm({
           <Checkbox
             id="nodo-entrada-obligatorio"
             checked={values.entradaObligatorio}
-            disabled={saving}
+            disabled={respuestaFija}
             onChange={(event) =>
               onChange('entradaObligatorio', event.target.checked)
             }
@@ -557,7 +560,11 @@ export function NodeEditorForm({
       <Checkbox
         id="nodo-inicial"
         checked={values.esNodoInicial}
-        disabled={saving || values.esNodoFinal}
+        disabled={
+          saving ||
+          values.esNodoFinal ||
+          Boolean(bloqueos.marcas || bloqueos.inicial)
+        }
         onChange={(event) => onChange('esNodoInicial', event.target.checked)}
       >
         Es el nodo inicial del flujo
@@ -566,7 +573,7 @@ export function NodeEditorForm({
       <Checkbox
         id="nodo-final"
         checked={values.esNodoFinal}
-        disabled={saving || values.esNodoInicial}
+        disabled={saving || values.esNodoInicial || Boolean(bloqueos.marcas)}
         error={errors.esNodoFinal}
         onChange={(event) => onChange('esNodoFinal', event.target.checked)}
       >
@@ -578,6 +585,13 @@ export function NodeEditorForm({
           {values.esNodoFinal
             ? 'El nodo final cierra la terapia: no espera respuesta ni tiene transiciones de salida, y no puede ser el nodo inicial.'
             : 'El nodo inicial no puede ser también el nodo final.'}
+        </p>
+      )}
+
+      {bloqueos.respuesta && (
+        <p className="m-0 text-[length:var(--font-size-xs)] text-[var(--text-secondary)]">
+          Es la pregunta fija del protocolo SOS: puedes cambiar su texto, no su
+          escala ni su variable.
         </p>
       )}
 

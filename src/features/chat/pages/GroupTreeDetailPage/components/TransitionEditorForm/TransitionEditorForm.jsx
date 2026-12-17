@@ -60,6 +60,7 @@ export function TransitionEditorForm({
     !values.esPorDefecto &&
     config.tipo &&
     !config.sinRegla &&
+    !config.soloPorDefecto &&
     !config.noSoportado &&
     !config.faltaRango;
   const hintOrden = !values.idNodoOrigen
@@ -107,7 +108,12 @@ export function TransitionEditorForm({
         />
       </div>
 
-      {values.esPorDefecto ? (
+      {config.soloPorDefecto && !values.esPorDefecto ? (
+        <ChatAdminNotice tone="info" title="Cualquier respuesta">
+          Desde la pregunta del SOS se avanza siempre a este destino, responda
+          lo que responda el estudiante, aunque no elija ningún número.
+        </ChatAdminNotice>
+      ) : values.esPorDefecto ? (
         <ChatAdminNotice tone="info" title="Cualquier otra respuesta">
           Esta transición se toma cuando la respuesta no coincide con ninguna
           otra del mismo origen. Siempre se evalúa al final; solo puedes cambiar
@@ -130,7 +136,7 @@ export function TransitionEditorForm({
         />
       )}
 
-      {!values.esPorDefecto && (
+      {!values.esPorDefecto && !config.soloPorDefecto && (
         <fieldset className="m-0 flex flex-col gap-[var(--space-4)] rounded-[var(--radius-lg)] border border-[var(--surface-border)] p-[var(--space-4)]">
           <legend className="px-[var(--space-1)] text-[13px] font-bold text-[var(--text-primary)]">
             Regla de la transición
