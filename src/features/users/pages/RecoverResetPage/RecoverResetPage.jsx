@@ -41,7 +41,7 @@ export function RecoverResetPage() {
         onBack={goBack}
         eyebrow="Nueva contraseña"
         title="Restablece tu contraseña"
-        description="Si recibiste un código por correo, ingrésalo para continuar."
+        description="Ingresa tu correo electrónico y el código que recibiste para continuar."
       />
 
       <div className={`flex items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-lg)] border px-[var(--space-4)] py-[var(--space-3)] text-[length:var(--font-size-sm)] ${timerBorderClass}`}>

@@ -14,14 +14,18 @@ export const solicitarRecuperacionContrasena = async ({ email }) => {
   }
 };
 
-export const actualizarContrasena = async ({ code, password }) => {
-  const { data } = await apiClient.post(
-    `${USUARIOS}/actualizar-contrasena`,
-    {
-      codigo: code.trim(),
-      nuevaContrasena: password,
-    },
-  );
-
-  return data;
+export const actualizarContrasena = async ({ email, code, password }) => {
+  try {
+    const { data } = await apiClient.post(
+      `${USUARIOS}/actualizar-contrasena`,
+      {
+        correoElectronico: email.trim().toLowerCase(),
+        codigo: code.trim(),
+        nuevaContrasena: password,
+      },
+    );
+    return data;
+  } catch (error) {
+    throw toApiError(error);
+  }
 };
