@@ -21,6 +21,7 @@ import { ChatAdminNotice } from '../../components/ChatAdminNotice/index.js';
 import { ChatSectionTabs } from '../../components/ChatSectionTabs/index.js';
 import { FlowStatusBadge } from '../../components/FlowStatusBadge/index.js';
 import { ACCION_FLUJO } from '../../services/flujosAdmin.js';
+import { bloqueosNodoSos } from '../../services/nodoSos.js';
 import { describirUnidad } from '../../services/unidadesAdmin.js';
 import { MODALIDAD_FLUJO_SOS, SOS_ADMIN_PATH } from '../../types/sos.js';
 import {
@@ -320,6 +321,11 @@ export function GroupTreeDetailPage() {
             unidad={page.unidad}
             variables={page.variables}
             esSos={esSos}
+            bloqueos={bloqueosNodoSos({
+              esSos,
+              nodos: arbol.nodos,
+              nodo: editor.mode === 'edit' ? editor.nodo : null,
+            })}
             ordenHint={page.ordenNodo?.hint}
             ordenFijo={page.ordenNodo?.fijo}
             ordenSugerencia={page.ordenNodo?.sugerencia ?? null}

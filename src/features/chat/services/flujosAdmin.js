@@ -1,3 +1,4 @@
+import { textoDeContenido } from './contenidoNodo.js';
 import { CHAT_CLIENT_ERROR } from '../api/chatApiUtils.js';
 import {
   DIMENSION_PERFIL_CLINICO_ETIQUETA,
@@ -71,10 +72,6 @@ export function describirErrorAdmin(error) {
 }
 
 const ETIQUETA_MAX = 48;
-
-function textoDelNodo(contenido) {
-  return typeof contenido?.texto === 'string' ? contenido.texto : '';
-}
 
 function recortar(texto) {
   return texto.length > ETIQUETA_MAX
@@ -351,7 +348,7 @@ export function mapNodo(nodo) {
     // Contenido completo: al editar solo cambia `texto`, el resto se conserva.
     contenido: nodo.contenido ?? {},
     // Texto del nodo tal cual lo definió psicología (RF-26).
-    texto: textoDelNodo(nodo.contenido),
+    texto: textoDeContenido(nodo.contenido),
     esNodoInicial: nodo.es_nodo_inicial === true,
     // RF-25: nodo de cierre del flujo.
     esNodoFinal: nodo.es_nodo_final === true,

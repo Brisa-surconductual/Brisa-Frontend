@@ -324,6 +324,7 @@ export function useGroupTreeDetailPage() {
     arbol?.nodos.find(
       (nodo) => nodo.id === transitionEditor.values.idNodoOrigen,
     ),
+    { esSos },
   );
 
   async function submitTransitionEditor() {
