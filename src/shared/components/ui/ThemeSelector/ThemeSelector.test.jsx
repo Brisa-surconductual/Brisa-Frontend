@@ -31,5 +31,7 @@ describe('ThemeSelector', () => {
 
     expect(render()).not.toContain(mensaje);
     expect(render({ errorGuardado: true })).toContain(mensaje);
+    // Una sola región viva: evita que el lector repita el aviso.
+    expect(render({ errorGuardado: true })).not.toContain('aria-live');
   });
 });

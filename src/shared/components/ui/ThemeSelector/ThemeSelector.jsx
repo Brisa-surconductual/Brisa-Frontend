@@ -1,9 +1,7 @@
 import { useId } from 'react';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { AlertCircle, Check, Monitor, Moon, Sun } from 'lucide-react';
 
 import { PREFERENCIA_TEMA } from '@/app/theme/themeConstants.js';
-
-import { ApiErrorMessage } from '../ApiErrorMessage';
 
 // Textos literales de RF-163.
 const OPCIONES = Object.freeze([
@@ -16,9 +14,7 @@ const OPCIONES = Object.freeze([
   },
 ]);
 
-const ERROR_GUARDAR = Object.freeze({
-  mensaje: 'No fue posible guardar tu preferencia de tema.',
-});
+const TEXTO_ERROR_GUARDAR = 'No fue posible guardar tu preferencia de tema.';
 
 export function ThemeSelector({ value, onChange, errorGuardado = false }) {
   const name = useId();
@@ -55,10 +51,20 @@ export function ThemeSelector({ value, onChange, errorGuardado = false }) {
         ))}
       </fieldset>
 
-      {/* La región existe siempre para que el aviso se anuncie. */}
+      {/* La región existe siempre para que el aviso se anuncie. Es la única
+          región viva: no se usa ApiErrorMessage porque trae su aria-live
+          y el aviso se leería dos veces. */}
       <div role="status">
         {errorGuardado && (
-          <ApiErrorMessage error={ERROR_GUARDAR} variant="inline" />
+          <p className="m-0 flex items-start gap-[var(--space-1)] text-[length:var(--font-size-sm)] text-[var(--danger-text)]">
+            <AlertCircle
+              size={16}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="mt-px shrink-0"
+            />
+            <span className="text-pretty">{TEXTO_ERROR_GUARDAR}</span>
+          </p>
         )}
       </div>
     </div>
