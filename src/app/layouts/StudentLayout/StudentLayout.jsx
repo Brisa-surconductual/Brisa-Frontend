@@ -39,7 +39,7 @@ function StudentTopNav({ activeSection }) {
               <Link
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-4)] text-[length:var(--font-size-sm)] no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
+                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-3)] whitespace-nowrap lg:px-[var(--space-4)] text-[length:var(--font-size-sm)] no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
                   isActive
                     ? 'bg-[var(--surface-card)] font-bold text-[var(--brand-700)] shadow-[var(--shadow-sm)]'
                     : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
