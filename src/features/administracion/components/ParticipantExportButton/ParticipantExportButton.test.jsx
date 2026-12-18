@@ -105,25 +105,35 @@ describe('Acción «Exportar CSV» de la ficha (RF-145)', () => {
   });
 
   it.each([
-    [S.FORBIDDEN, 'Tu cuenta no tiene autorización para exportar la información individual de este participante.'],
-    [S.NO_INDICATORS, 'El participante todavía no tiene indicadores exportables.'],
-    [S.UNAVAILABLE, 'El seguimiento no está disponible temporalmente.'],
-    [S.ABORTED, 'La exportación no pudo completarse.'],
-    [S.NOT_FOUND, 'El participante solicitado no existe en el sistema.'],
-    [S.INCONSISTENT, 'no corresponde al participante solicitado'],
-    [S.SESSION_REQUIRED, 'Tu sesión no está activa.'],
-    [S.CONNECTION, 'No hubo respuesta del servidor.'],
-    [S.INVALID_RESPONSE, 'no tiene el formato esperado'],
-    [S.INVALID_CODE, 'El código del participante no es válido.'],
-  ])('%s: aviso claro de que no se descargó ningún archivo', (status, message) => {
-    const html = render({ status });
-    const visible = textOf(html);
+    S.INVALID_CODE,
+    S.SESSION_REQUIRED,
+    S.FORBIDDEN,
+    S.NOT_FOUND,
+    S.INCONSISTENT,
+    S.NO_INDICATORS,
+    S.UNAVAILABLE,
+    S.ABORTED,
+  ])('%s: muestra el mensaje del backend tal cual y aclara que no hubo descarga (C-ERR-1)', (status) => {
+    const message = 'Mensaje exacto del backend.';
+    const html = render({ status, message });
 
     expect(html).toContain('role="alert"');
-    expect(visible).toContain('No se exportó el archivo');
-    expect(visible).toContain(message);
-    expect(visible).toMatch(/no se descargó ningún archivo/i);
-    expect(visible).not.toContain('Descarga iniciada');
+    expect(html).toContain(`>${message}</span>`);
+    expect(textOf(html)).toContain('No se exportó el archivo');
+    expect(textOf(html)).toContain('No se descargó ningún archivo.');
+    expect(textOf(html)).not.toContain('Descarga iniciada');
+  });
+
+  it.each([
+    ['sin conexión', S.CONNECTION, 'No hubo respuesta del servidor.'],
+    ['respuesta ilegible', S.INVALID_RESPONSE, 'no tiene el formato esperado'],
+    ['error sin mensaje', S.FORBIDDEN, 'La exportación no pudo completarse.'],
+    ['error desconocido', S.ABORTED, 'La exportación no pudo completarse.'],
+  ])('%s: único caso con texto propio (C-ERR-4)', (_, status, text) => {
+    const visible = textOf(render({ status, message: '' }));
+
+    expect(visible).toContain(text);
+    expect(visible).toContain('No se descargó ningún archivo.');
     expect(visible).not.toMatch(/SIN_PERMISO|EXPORTACION_ABORTADA|\b\d{3}\b|backend|\bRF-?\d/);
   });
 

@@ -37,6 +37,8 @@ import {
 } from '@/features/users/index.js';
 
 import {
+  AssignedScheduleSummary,
+  CurrentContentAccessCard,
   AdministrativePauseHistoryPage,
   AssociateContentPage,
   ContentFormPage,
@@ -183,7 +185,12 @@ export function AppRouter() {
               <Route element={<StudentLayout />}>
                 <Route
                   path="estudiante"
-                  element={<StudentHomePage />}
+                  element={
+                    <StudentHomePage
+                      scheduleSummary={<AssignedScheduleSummary />}
+                      currentContent={<CurrentContentAccessCard variant="compact" />}
+                    />
+                  }
                 />
 
                 <Route

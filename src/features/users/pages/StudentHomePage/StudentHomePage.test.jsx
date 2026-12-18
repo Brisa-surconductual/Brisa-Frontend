@@ -12,14 +12,6 @@ vi.mock('./hooks/useStudentHomePage.js', () => ({
   useStudentHomePage: () => homeState,
 }));
 
-vi.mock('@/features/cronograma/components/CurrentContentAccessCard/index.js', () => ({
-  CurrentContentAccessCard: () => <section>tarjeta-contenido-actual</section>,
-}));
-
-vi.mock('@/features/cronograma/components/AssignedScheduleSummary/index.js', () => ({
-  AssignedScheduleSummary: () => <div>resumen-cronograma</div>,
-}))
-
 function render(state) {
   homeState = {
     displayName: 'estudiante.qa',
@@ -34,7 +26,10 @@ function render(state) {
 
   return renderToStaticMarkup(
     <MemoryRouter>
-      <StudentHomePage />
+      <StudentHomePage
+        scheduleSummary={<div>resumen-cronograma</div>}
+        currentContent={<section>tarjeta-contenido-actual</section>}
+      />
     </MemoryRouter>,
   );
 }

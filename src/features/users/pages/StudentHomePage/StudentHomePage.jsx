@@ -5,8 +5,6 @@ import { TherapeuticSpaceCard } from './components/TherapeuticSpaceCard.jsx';
 import { STUDENT_TOOL_MODULES } from './data/studentModules.js';
 import { useStudentHomePage } from './hooks/useStudentHomePage.js';
 
-import { CurrentContentAccessCard } from '@/features/cronograma/components/CurrentContentAccessCard/index.js';
-
 // Aviso general solo si ninguna herramienta tiene pantalla todavía.
 const TOOLS_UPCOMING = STUDENT_TOOL_MODULES.every(({ to }) => !to);
 
@@ -17,8 +15,11 @@ const TOOLS_UPCOMING = STUDENT_TOOL_MODULES.every(({ to }) => !to);
  * programa → tu contenido actual → otras herramientas. Si el registro
  * no está confirmado, su aviso completo va antes del chat: tiene
  * prioridad y el chat no se presenta como acceso garantizado.
+ *
+ * `scheduleSummary` y `currentContent` son piezas de cronograma que
+ * entrega app/router: las features no se importan entre sí (C-ARQ-2).
  */
-export function StudentHomePage() {
+export function StudentHomePage({ scheduleSummary, currentContent }) {
   const {
     displayName,
     estadoRegistro,
@@ -55,9 +56,10 @@ export function StudentHomePage() {
           view={registrationStatusView}
           estadoRegistro={estadoRegistro}
           onGoToConsent={goToConsent}
+          scheduleSummary={scheduleSummary}
         />
 
-        <CurrentContentAccessCard variant="compact" />
+        {currentContent}
       </div>
 
       <section

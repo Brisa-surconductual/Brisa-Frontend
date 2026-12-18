@@ -25,3 +25,9 @@ export { TemporalInformationPage } from './pages/TemporalInformationPage/index.j
 export { CreateSchedulePage } from './pages/CreateSchedulePage/index.js';
 
 export { SchedulePanelPage } from './pages/SchedulePanelPage/SchedulePanelPage.jsx';
+
+// Piezas que app/router entrega al inicio del estudiante
+
+export { AssignedScheduleSummary } from './components/AssignedScheduleSummary/index.js';
+
+export { CurrentContentAccessCard } from './components/CurrentContentAccessCard/index.js';

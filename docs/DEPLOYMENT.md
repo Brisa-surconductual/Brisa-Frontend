@@ -2,9 +2,7 @@
 
 ## Flujo de aprobación
 
-Trabajar en `feat/despliegue-cloudflare`, creada desde `origin/master`, y abrir PR hacia `master`. Producción usa `master` en ambos repositorios. El workflow comprueba la rama y los PR; publica únicamente desde `master` si `CLOUDFLARE_DEPLOY_ENABLED` vale exactamente `true`. Configurar protección de `master` y aprobación de PR en GitHub cuando se disponga de permisos.
-
-El checkout original puede conservar archivos locales; esta preparación se realizó en un worktree separado para no sobrescribirlos. Publicar la rama desde ese worktree, no desde un `master` local desactualizado.
+Toda rama se crea desde `develop` y su PR va a `develop`. A `master` solo llega lo que ya va a producción: se promueve de `develop` a `master` después de evaluarlo en `test`. Producción usa `master` en ambos repositorios. El workflow corre en cada push a `master` y a la rama de despliegue, no en los PR; publica únicamente desde `master` si `CLOUDFLARE_DEPLOY_ENABLED` vale exactamente `true`. Configurar protección de `master` y aprobación de PR en GitHub cuando se disponga de permisos.
 
 ## Cloudflare Pages
 

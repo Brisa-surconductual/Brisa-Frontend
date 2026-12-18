@@ -93,7 +93,12 @@ export function useParticipantExport({ participantCode, authentic = false, sourc
       setState({ dialogOpen: false, status: S.STARTED, file });
     } catch (error) {
       if (controller.signal.aborted) return;
-      setState({ dialogOpen: false, status: STATUS_BY_CODE[error?.code] ?? S.ABORTED, file: null });
+      setState({
+        dialogOpen: false,
+        status: STATUS_BY_CODE[error?.code] ?? S.ABORTED,
+        file: null,
+        message: error?.mensaje,
+      });
     } finally {
       if (inFlight.current === controller) inFlight.current = null;
     }
@@ -106,6 +111,7 @@ export function useParticipantExport({ participantCode, authentic = false, sourc
     dialogOpen: state.dialogOpen,
     status: state.status,
     file: state.file,
+    message: state.message,
     isExporting: state.status === S.EXPORTING,
     openDialog,
     cancelDialog,

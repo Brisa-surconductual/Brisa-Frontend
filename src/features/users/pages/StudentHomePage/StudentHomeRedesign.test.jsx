@@ -19,13 +19,11 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }));
 
-vi.mock('@/features/cronograma/components/CurrentContentAccessCard/index.js', () => ({
-  CurrentContentAccessCard: () => <section>tarjeta-contenido-actual</section>,
-}));
-
-vi.mock('@/features/cronograma/components/AssignedScheduleSummary/index.js', () => ({
-  AssignedScheduleSummary: () => <div>resumen-cronograma</div>,
-}));
+// Las piezas de cronograma las entrega app/router (C-ARQ-2).
+const SLOTS = Object.freeze({
+  scheduleSummary: <div>resumen-cronograma</div>,
+  currentContent: <section>tarjeta-contenido-actual</section>,
+});
 
 const session = (extra) => ({
   user: { email: 'ana.qa@example.com' },
@@ -49,7 +47,7 @@ describe('Inicio del estudiante: datos reales de la sesión', () => {
   it('CP-01 saluda con la parte local del correo, sin dominio ni nombres ficticios', () => {
     const html = renderToStaticMarkup(
     <MemoryRouter>
-      <StudentHomePage />
+      <StudentHomePage {...SLOTS} />
     </MemoryRouter>,
   );
 
@@ -69,7 +67,7 @@ describe('Inicio del estudiante: datos reales de la sesión', () => {
     auth.value = session({ alcance: 'LIMITADA' });
     const html = renderToStaticMarkup(
     <MemoryRouter>
-      <StudentHomePage />
+      <StudentHomePage {...SLOTS} />
     </MemoryRouter>,
   );
 
@@ -169,7 +167,7 @@ describe('Estructura del inicio (CP-20)', () => {
   it('un solo h1, secciones bajo h2 en el orden acordado y sin <main> propio', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <StudentHomePage />
+        <StudentHomePage {...SLOTS} />
       </MemoryRouter>,
     );
     const order = [

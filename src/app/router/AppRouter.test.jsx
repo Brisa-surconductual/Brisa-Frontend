@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createRoutesFromChildren, matchRoutes } from 'react-router-dom';
 
-import { SchedulePanelPage, CreateTemporalUnitPage, ScheduleManagementPage } from '@/features/cronograma/index.js';
+import {
+  AssignedScheduleSummary,
+  CreateTemporalUnitPage,
+  CurrentContentAccessCard,
+  ScheduleManagementPage,
+  SchedulePanelPage,
+} from '@/features/cronograma/index.js';
 import {
   AuditLogPage,
   CohortDetailPage,
@@ -130,6 +136,14 @@ describe('Rutas administrativas protegidas', () => {
       expect(hasProtectedLayout(matches)).toBe(true);
     },
   );
+
+  it('el inicio del estudiante recibe de la ruta las piezas de cronograma, con el contenido en variante compacta', () => {
+    const { scheduleSummary, currentContent } = match('/app/estudiante').at(-1).route.element.props;
+
+    expect(scheduleSummary.type).toBe(AssignedScheduleSummary);
+    expect(currentContent.type).toBe(CurrentContentAccessCard);
+    expect(currentContent.props.variant).toBe('compact');
+  });
 
   it('el panel conserva la ruta, la página y el parámetro idSchedule', () => {
     const leaf = match('/app/administrativo/cronograma/abc-123/panel').at(-1);

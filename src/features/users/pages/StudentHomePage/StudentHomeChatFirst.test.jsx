@@ -25,14 +25,6 @@ vi.mock('@/features/chat/api/sesion/iniciarSesionConversacional.js', () => ({
   iniciarSesionConversacional: iniciar,
 }));
 
-vi.mock('@/features/cronograma/components/CurrentContentAccessCard/index.js', () => ({
-  CurrentContentAccessCard: ({ variant }) => <section>tarjeta-contenido-{variant}</section>,
-}));
-
-vi.mock('@/features/cronograma/components/AssignedScheduleSummary/index.js', () => ({
-  AssignedScheduleSummary: () => <div>resumen-cronograma</div>,
-}));
-
 const session = (extra) => ({
   user: { email: 'luisa.qa@example.com' },
   role: 'ESTUDIANTE',
@@ -45,7 +37,10 @@ const session = (extra) => ({
 const render = () =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <StudentHomePage />
+      <StudentHomePage
+        scheduleSummary={<div>resumen-cronograma</div>}
+        currentContent={<section>tarjeta-contenido-actual</section>}
+      />
     </MemoryRouter>,
   );
 
@@ -105,7 +100,7 @@ describe('Inicio: el chat es la acción principal', () => {
     expect(http.get).not.toHaveBeenCalled();
   });
 
-  it('el código del inicio no importa la API del chat', () => {
+  it('el código del inicio no importa la API del chat ni otra feature (C-ARQ-2)', () => {
     const dir = fileURLToPath(new URL('.', import.meta.url));
     const files = readdirSync(dir, { recursive: true })
       .filter((file) => /\.jsx?$/.test(file) && !/\.test\.jsx?$/.test(file))
@@ -113,11 +108,12 @@ describe('Inicio: el chat es la acción principal', () => {
 
     for (const source of files) {
       expect(source).not.toMatch(/features\/chat\/api|iniciarSesionConversacional|apiClient/);
+      expect(source).not.toMatch(/features\/(?!users\/)/);
     }
   });
 
-  it('el contenido vigente usa la variante compacta', () => {
-    expect(render()).toContain('tarjeta-contenido-compact');
+  it('muestra el contenido vigente que recibe', () => {
+    expect(render()).toContain('tarjeta-contenido-actual');
   });
 });
 
