@@ -11,6 +11,13 @@ vi.mock('@/app/providers/index.js', () => ({
   }),
 }));
 
+vi.mock('@/features/notifications/index.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  PushNotificationsPrompt: ({ showBanner, isTeam }) => (
+    <p data-push-team={String(isTeam)} data-push-banner={String(showBanner)} />
+  ),
+}));
+
 vi.mock('@/shared/hooks/useLogoutHandler.jsx', () => ({
   useLogoutHandler: () => () => {},
 }));
@@ -47,6 +54,16 @@ describe('Layout administrativo', () => {
       /<main id="contenido-administrativo"[^>]*>[\s\S]*Contenido de la página[\s\S]*<\/main>/,
     );
     expect(html.match(/<main/g)).toHaveLength(1);
+  });
+
+  it('RF-94: revisa las notificaciones del equipo y solo muestra el aviso en el inicio', () => {
+    const inicio = render('/app/administrativo');
+    const otra = render('/app/administrativo/cronograma');
+
+    expect(inicio).toContain('data-push-team="true"');
+    expect(inicio).toContain('data-push-banner="true"');
+    expect(otra).toContain('data-push-team="true"');
+    expect(otra).toContain('data-push-banner="false"');
   });
 
   it('usa navegación con enlaces, no pestañas', () => {

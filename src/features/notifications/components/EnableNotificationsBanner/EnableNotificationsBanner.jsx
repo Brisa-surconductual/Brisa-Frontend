@@ -16,7 +16,7 @@ const SHOWN_STATUSES = new Set([
   PUSH_STATUS.NEEDS_INSTALL,
 ]);
 
-function getContent({ status, ios, errorCode }) {
+function getContent({ status, ios, errorCode, isTeam }) {
   switch (status) {
     case PUSH_STATUS.BLOCKED:
       return {
@@ -45,14 +45,17 @@ function getContent({ status, ios, errorCode }) {
         primary: TEXT.error.retry,
         dismissLabel: null,
       };
-    default:
+    default: {
+      const invite = isTeam ? TEXT.inactiveTeam : TEXT.inactive;
+
       return {
         Icon: Bell,
-        title: TEXT.inactive.title,
-        body: TEXT.inactive.body,
-        primary: TEXT.inactive.action,
-        dismissLabel: TEXT.inactive.later,
+        title: invite.title,
+        body: invite.body,
+        primary: invite.action,
+        dismissLabel: invite.later,
       };
+    }
   }
 }
 
@@ -63,6 +66,7 @@ export function EnableNotificationsBanner({
   dismissed = false,
   ios = false,
   errorCode = null,
+  isTeam = false,
   onActivate,
   onDismiss,
 }) {
@@ -78,6 +82,7 @@ export function EnableNotificationsBanner({
     status,
     ios,
     errorCode,
+    isTeam,
   });
   const activating = status === PUSH_STATUS.ACTIVATING;
 

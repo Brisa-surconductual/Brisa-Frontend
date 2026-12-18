@@ -4,6 +4,8 @@ import { LogOut, Menu, X } from 'lucide-react';
 
 import { useAuth } from '@/app/providers/index.js';
 
+import { PushNotificationsPrompt } from '@/features/notifications/index.js';
+import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
 import { ReadOnlyFeedback } from '@/features/administracion/components/ReadOnlyNotice/index.js';
 import { getRoleLabel } from '@/features/users/types/authTypes.js';
 
@@ -12,6 +14,7 @@ import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
 import {
   ADMIN_NAV_ITEMS,
+  ADMIN_SECTION,
   getActiveAdminSection,
   getAdminSectionLabel,
 } from './adminNavigation.js';
@@ -238,6 +241,13 @@ export function AdminLayout() {
         </header>
 
         <main id={CONTENT_ID} tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+          {/* M07 (RF-94): la revisión de la suscripción corre en cualquier
+              pantalla del equipo; el aviso solo se ve en el inicio. */}
+          <PushNotificationsPrompt
+            isTeam
+            showBanner={activeSection === ADMIN_SECTION.DASHBOARD}
+          />
+          <NotificationNavigationListener />
           <ReadOnlyFeedback key={location.key} />
           <Outlet />
         </main>
