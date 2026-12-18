@@ -5,6 +5,7 @@ import { SosButton } from '@/features/chat/components/SosButton/index.js';
 import { PushNotificationsPrompt } from '@/features/notifications/index.js';
 import { SuggestedWordsCloud } from '@/features/diario/components/SuggestedWordsCloud/index.js';
 import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
+import { AppearanceMenu } from '@/app/theme/AppearanceMenu/index.js';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
@@ -38,7 +39,7 @@ function StudentTopNav({ activeSection }) {
               <Link
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-4)] text-[length:var(--font-size-sm)] no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
+                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-3)] whitespace-nowrap lg:px-[var(--space-4)] text-[length:var(--font-size-sm)] no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
                   isActive
                     ? 'bg-[var(--surface-card)] font-bold text-[var(--brand-700)] shadow-[var(--shadow-sm)]'
                     : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -131,6 +132,8 @@ export function StudentLayout() {
               <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
               <span className="hidden md:inline">Notificaciones</span>
             </Link>
+
+            <AppearanceMenu />
 
             <button
               type="button"

@@ -90,12 +90,21 @@ describe('Ajustes rediseñados', () => {
     onLogout: vi.fn(),
   };
 
-  it('presenta correo y rol sin crear controles de configuración', () => {
+  it('presenta correo y rol; el único ajuste es el tema (RF-163)', () => {
     const html = clean(renderToStaticMarkup(<SettingsPanel {...props} />));
 
     expect(html).toMatch(/Correo<\/dt><dd[^>]*>admin\.prueba@example\.com<\/dd>/);
     expect(html).toContain('Administrativo');
-    expect(html).not.toMatch(/<input|<select|<textarea|<form/);
+    expect(html).not.toMatch(/<select|<textarea|<form/);
+    const inputs = html.match(/<input[^>]*>/g);
+    expect(inputs).toHaveLength(3);
+    expect(inputs.every((input) => input.includes('type="radio"'))).toBe(true);
+    expect(inputs.map((input) => input.match(/value="(\w+)"/)[1])).toEqual([
+      'CLARO',
+      'OSCURO',
+      'SISTEMA',
+    ]);
+    expect(html).toMatch(/<legend[^>]*>Tema<\/legend>/);
     expect(html.match(/<button/g)).toHaveLength(1);
   });
 

@@ -7,7 +7,9 @@ import {
   UserRound,
 } from 'lucide-react';
 
+import { useTheme } from '@/app/theme/useTheme.js';
 import { Button } from '@/shared/components/ui/Button/index.js';
+import { ThemeSelector } from '@/shared/components/ui/ThemeSelector/index.js';
 
 /*
  * Capacidades anunciadas que aún no existen. Solo se informan:
@@ -28,6 +30,31 @@ const UNAVAILABLE_CAPABILITIES = Object.freeze([
     module: 'M08',
   }),
 ]);
+
+// RF-163. Componente aparte: el hook no puede vivir en SettingsPanel.
+function AppearanceSection() {
+  const { preferencia, errorGuardado, setPreferencia } = useTheme();
+
+  return (
+    <section
+      aria-labelledby="ajustes-apariencia-titulo"
+      className="flex flex-col gap-[var(--space-3)]"
+    >
+      <h2
+        id="ajustes-apariencia-titulo"
+        className="m-0 text-[length:var(--font-size-md)] font-extrabold text-[var(--text-primary)]"
+      >
+        Apariencia
+      </h2>
+
+      <ThemeSelector
+        value={preferencia}
+        errorGuardado={errorGuardado}
+        onChange={setPreferencia}
+      />
+    </section>
+  );
+}
 
 export function SettingsPanel({
   email,
@@ -89,6 +116,8 @@ export function SettingsPanel({
           </div>
         </dl>
       </section>
+
+      <AppearanceSection />
 
       {children}
 

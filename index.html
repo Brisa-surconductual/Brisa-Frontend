@@ -6,6 +6,30 @@
     <title>Brisa · Apoyo psicoeducativo</title>
     <meta name="description" content="Brisa: acompañamiento psicoeducativo para estudiantes universitarios, a tu ritmo." />
     <meta name="theme-color" content="#11534C" />
+    <!-- Tema antes del primer pintado (RF-163). Repite clave, valores y
+         colores de src/app/theme/; va tras theme-color para encontrarlo. -->
+    <script data-tema>
+      (function () {
+        try {
+          var preferencia = null;
+          try {
+            preferencia = window.localStorage.getItem('brisa.tema');
+          } catch (e) {}
+          var oscuro =
+            preferencia === 'OSCURO' ||
+            (preferencia !== 'CLARO' &&
+              !!window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var modo = oscuro ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', modo);
+          root.style.colorScheme = modo;
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute('content', oscuro ? '#1e1c17' : '#11534C');
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" href="/favicon-v2.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32-v2.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />
