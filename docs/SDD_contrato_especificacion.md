@@ -101,7 +101,7 @@ La arquitectura basada en componentes y organizada por dominio (Feature-Based + 
 | M02 · Diario (RF-40 a RF-42, RF-44 a RF-52, RF-103, RF-155 a RF-157) | `diario` | Presente (parcial, ver sección 6) |
 | M03 · Chat (RF-24 a RF-39, con sus variantes B y C, y RF-43) | `chat` | Presente (parcial, ver sección 6). RF-34, RF-34B y RF-35 se dejan para el final, fuera del MVP |
 | M04 · Cronograma (RF-09 a RF-23, RF-22B, RF-152 a RF-154) | `cronograma` | Presente |
-| M05 · Seguimiento (RF-53 a RF-83; RF-83 fusionado en RF-56) | `seguimiento` | Sin crear: sus datos se consultan hoy desde `administracion` |
+| M05 · Seguimiento (RF-53 a RF-83; RF-83 fusionado en RF-56) | `seguimiento` | Presente (parcial, ver sección 6; RF-57 y RF-58 implementados) |
 | M06 · Gamificación y Storytelling (RF-104 a RF-121, RF-167 a RF-169) | `gamificacion` | Sin crear |
 | M07 · Notificaciones (RF-84 a RF-102, RF-158 a RF-162, RF-164, RF-165, RF-170 a RF-172) | `notifications` | Presente (parcial, ver sección 6) |
 | M08 · Administrativo (RF-122 a RF-145, RF-147 a RF-151, RF-166) | `administracion`; algunas pantallas viven en la feature dueña del dato (`cronograma`, `chat`, `notifications`) | Presente (parcial, ver sección 6) |
@@ -516,7 +516,8 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-157 | Supresión o anonimización de entradas por solicitud del titular | `diario` | Por auditar |
 | RF-155 | Catálogo de estados emocionales (HU #435) | `diario` · `api/catalogos/`, `pages/NewDiaryEntryPage/`, filtro de `pages/DiaryHistoryPage/` | Cubierto: los estados salen siempre del backend; si se publica otra versión con el formulario abierto, al rechazarse el estado se recargan los vigentes sin perder el texto ni el deseo. Verificado contra el backend real con una base local. Sin pantalla administrativa: RF-155 la excluye del MVP |
 | RF-52 | Protección de privacidad de las entradas | `diario` · `pages/NewDiaryEntryPage/components/EntryTextArea.jsx` | Parcial: advertencia permanente del editor (Restricciones). El resto del RF (acceso, cifrado, auditoría) es de otro alcance |
-| RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
+| RF-57, RF-58 | Frecuencia diaria, promedio por unidad y tendencia de consumo del estudiante | `seguimiento` · `api/consumo/consultarFrecuenciaConsumo.js`, `services/consumptionFrequency.js`, `pages/ConsumptionFrequencyPage/` | Implementados e integrados con `GET /seguimiento/me/frecuencia-consumo`. Validación real exitosa desde la PWA el 2026-12-18. |
+| RF-53 a RF-83 (excepto RF-57 y RF-58) | Seguimiento | `seguimiento` y `administracion` | Cobertura parcial; consultar las filas específicas de cada requerimiento. |
 | RF-104 a RF-121, RF-167 a RF-169 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-84 a RF-86 | Banco de mensajes, términos restringidos y momentos de entrega | `notifications` · `NotificationContentPage`, `api/` | Parcial: integrado y probado con HTTP simulado; prueba manual pendiente |
 | RF-87 a RF-89 | Límite diario, intervalo mínimo y franjas horarias | `notifications` · `NotificationSettingsPanel`, `api/getNotificationSettings.js`, `api/updateNotificationSetting.js` | Parcial: configuración integrada y probada con HTTP simulado; la aplicación de las reglas es del backend |
@@ -1057,6 +1058,38 @@ Este documento **no lleva un registro de aclaraciones**. Si hace falta una aclar
 - **C-ACL-2.** Mientras no se corrija la causa, el código NO DEBE inventar la respuesta; PUEDE implementarse la parte no afectada.
 - **C-ACL-3.** Los identificadores `A-NNN` que aún aparecen en comentarios del código, PR o commits son históricos y no se crean nuevos.
 
+  - **Integración real validada (2026-12-18):** se realizó una prueba desde la PWA con un estudiante y un cronograma base activo. Se registraron 4 vapeos mediante Chat y, tras habilitar Redis local, M05 procesó el reporte. La pantalla de Progreso mostró 1 día reportado, promedio de 4 vapeos y una disminución del 33,3 % respecto a la línea base. Se validó el recorrido principal de extremo a extremo; los escenarios adicionales no se verificaron manualmente.
+
+Nota RF-57 y RF-58, frecuencia y tendencia de consumo (v0.34; rama `feat/m05-frecuencia-tendencia-consumo-rf57-rf58`). Solo frontend; contrato leído en `Brisa-Backend/develop` (`frecuencia-consumo.controller.ts`, `frecuencia-consumo.filter.ts`, `consultar-frecuencia-consumo.use-case.ts`, calculadores `RF-57_v1.3` y `RF-58_v2.1`). Primera pantalla de la feature `seguimiento` (C-ORG-7).
+
+- **Ruta y navegación:** `/app/estudiante/progreso/frecuencia`, dentro de `StudentLayout` y protegida por el rol `ESTUDIANTE`. Se entra desde la tarjeta «Progreso» del inicio, que deja de estar «Disponible próximamente». No se añade destino a la barra inferior.
+- **Contrato:** `GET /seguimiento/me/frecuencia-consumo` con `id_unidad_temporal` opcional (`Cache-Control: no-store`). Sin el parámetro, el backend elige la unidad vigente. El usuario sale de la sesión: nunca se envía un identificador de estudiante. El GET lee cálculos persistidos y no recalcula. URL con la constante `SEGUIMIENTO` de `shared/utils/constans.jsx`.
+- **Respuesta:** se acepta completa o se rechaza completa. Se exigen 14 fechas consecutivas y en orden; `EXPLICITO_POSITIVO` con valor > 0, `EXPLICITO_CERO` con 0 y `NO_REPORTADO` con `null`. También se validan los catálogos de tendencia, referencia, causa, estado del indicador, tipo de valor y estado de la unidad. `frecuencia_unidad` puede ser `null` (sin unidad) y `nombre_unidad` puede llegar vacío. Una advertencia desconocida se ignora.
+- **Presentación:** gráfica de barras propia, sin dependencias nuevas y con tokens. Los tres tipos de día se distinguen por forma y texto, no solo por color: barra proporcional con su valor, círculo con «0», casilla punteada con «–». Los días no se unen con líneas. La gráfica es decorativa para lectores de pantalla; los valores están en una tabla equivalente dentro de un `<details>`. El promedio, los días reportados y los días sin reporte son los del backend. Un promedio `null` se muestra como «Sin datos suficientes» si no hubo reportes, y como «No calculado» si los hubo; nunca como 0.
+- **Tendencia:** reducción, estable, incremento o no calculada, con ícono Lucide y texto. El porcentaje aparece solo si `variacion_porcentual` no es `null`; un incremento desde una referencia en cero se muestra sin porcentaje. Se indica si la comparación es con la unidad anterior o con la línea base. Las causas `DATOS_INSUFICIENTES` y `PERIODO_SIN_REFERENCIA` tienen texto propio. Ante un incremento se usa un mensaje de apoyo que no culpa.
+- **Estado del cálculo:** valor provisional o definitivo solo cuando hay unidad, y fecha del último cálculo en hora de Colombia solo si existe. Con `frecuencia_unidad: null` se avisa que todavía no hay una unidad disponible para consultar el promedio y la tendencia, sin afirmar que haya una unidad en curso. Solo `CALCULANDO` afirma que hay un cálculo en curso; `DESACTUALIZADO` y `ERROR_CALCULO` no prometen una actualización. Con un cálculo registrado, los avisos aclaran que lo visible corresponde al último cálculo y puede no incluir los reportes más recientes. Sin `fecha_ultimo_calculo` (o con una ilegible) se informa que todavía no hay un cálculo registrado y no se habla de «últimos resultados». `REGISTROS_EXCLUIDOS_POR_RANGO` muestra su aviso sin sumar ni presentar esos registros. Regresión con la forma de la primera respuesta real (sin unidad, sin cálculo, `DESACTUALIZADO`, 14 días sin reporte).
+- **Unidades:** el selector ofrece la unidad actual (consulta sin filtro) y las unidades anteriores de `historial_unidades`, solo con los IDs que entregó la consulta sin filtro. El backend solo devuelve unidades anteriores con promedio calculado: la lista no se presenta como el catálogo completo del cronograma. El historial muestra «Unidad N» y su promedio.
+- **Errores (por `status` + `codigo`):**
+  - 401 `NO_AUTENTICADO` lleva a `/login`.
+  - 403 `ROL_NO_PERMITIDO` muestra un acceso denegado propio, sin el mensaje del backend ni datos.
+  - 404 `UNIDAD_TEMPORAL_NO_ENCONTRADA` explica el problema y ofrece «Ver mi unidad actual».
+  - Red, respuesta inválida y 5xx ofrecen reintentar.
+  - Ningún error deja datos anteriores a la vista.
+- **Cancelación y privacidad:** cada consulta tiene su `AbortController`. Cambiar de unidad, recargar o desmontar cancela la anterior e ignora su respuesta, y una cancelación no se muestra como error. Sin reintentos automáticos. Nada se guarda en `localStorage`, `sessionStorage` ni en la URL, y no hay `console`.
+- **Pruebas (HTTP simulado, sin Neon):**
+  - API: con y sin UUID, URL, señal, errores normalizados y cancelación.
+  - Servicio: días, promedios, tendencias, estados, advertencias, fechas y respuestas inválidas.
+  - Hook: carga, errores, cambio de unidad, cancelación y recarga.
+  - Gráfica y página.
+  - Router, tarjeta «Progreso» y la comprobación de privacidad del código.
+  - Los datos sintéticos viven en `test-utils/`.
+- **Limitaciones y pendientes:**
+  - Falta la validación manual con sesiones reales `FRECUENCIA_VAPEO` bajo supervisión: positivo, cero explícito, día sin reporte, varios reportes en una fecha, promedio, unidad anterior, línea base, valores excluidos, provisional frente a definitivo y procesamiento pendiente.
+  - Mientras haya trabajos de M05 pendientes, la pantalla puede mostrar datos anteriores.
+  - El historial no incluye unidades sin datos ni el nombre de las unidades anteriores, porque el backend no lo entrega.
+  - Las pruebas e2e del backend usan `RF57_TEST_DATABASE_URL` sobre una base local desechable y no se ejecutaron contra la base compartida.
+
+
 ---
 
 ## 8. Procedimiento de cambio de especificación
@@ -1263,3 +1296,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.31 | 2026-12-18 | Autorizado por Samuel Perdomo. Contrato aprobado. RF-34, RF-34B y RF-35 pospuestos al final, fuera del MVP (no eliminados). Los PR no ejecutan CI salvo Sonar (C-CICD-1); workflows documentados y Node 22. Español permitido en features y `api/` (C-ORG-5, C-UI-1). Tabla de módulos y matriz alineadas con el Excel; filas del chat auditadas contra el código. RF-145 muestra el `mensaje` del backend. `users` deja de importar `cronograma`: lo compone `app/router` (C-ARQ-2). M05 ya es real en el backend y los mocks restantes son provisionales. Nueva aclaración A-120. `CLAUDE.md` alineado con este documento. |
 | v0.32 | 2026-12-18 | Autorizado por Samuel Perdomo. RF-132, RF-133 y RF-134: filas y notas al día, ya consultan la API real. Se registran A-096, A-097 y A-112, que se citaban sin estar en la sección 7. |
 | v0.33 | 2026-12-18 | Autorizado por Samuel Perdomo. Se elimina el registro de aclaraciones (`A-NNN`): la sección 7 pasa a ser la regla de corregir la causa (RF, contrato o implementación). Fila y nota de RF-47 y RF-48 al día: el backend ya permite leer el historial sin consentimiento vigente. |
+| v0.34 | 2026-12-18 | RF-57 y RF-58: implementación de frecuencia y tendencia de consumo en `seguimiento`, ruta `/app/estudiante/progreso/frecuencia` y acceso desde la tarjeta Progreso. Integración real validada mediante Chat, Redis y M05, con un registro de 4 vapeos y una disminución del 33,3 % respecto a la línea base. |

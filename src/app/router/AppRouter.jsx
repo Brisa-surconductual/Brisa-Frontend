@@ -20,6 +20,7 @@ import {
   DiaryHistoryPage,
   NewDiaryEntryPage,
 } from '@/features/diario/index.js';
+import { ConsumptionFrequencyPage } from '@/features/seguimiento/index.js';
 import {
   BaselinePage,
   ConsentPage,
@@ -246,6 +247,12 @@ export function AppRouter() {
                 <Route
                   path="estudiante/diario/nueva"
                   element={<NewDiaryEntryPage />}
+                />
+
+                {/* RF-57 y RF-58: frecuencia y tendencia de consumo; destino de la tarjeta «Progreso» del inicio. */}
+                <Route
+                  path="estudiante/progreso/frecuencia"
+                  element={<ConsumptionFrequencyPage />}
                 />
               </Route>
             </Route>

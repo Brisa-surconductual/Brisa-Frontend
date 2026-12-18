@@ -13,3 +13,4 @@ export const BASE_URL = absoluteApiUrl.slice(0, baseUrlEnd);
 export const USUARIOS = `${BASE_URL}/usuarios`;
 export const CRONOGRAMA = `${BASE_URL}/cronograma`;
 export const CHAT = `${BASE_URL}/chat`;
+export const SEGUIMIENTO = `${BASE_URL}/seguimiento`;
