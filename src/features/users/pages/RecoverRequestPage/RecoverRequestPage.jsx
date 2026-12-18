@@ -1,7 +1,7 @@
-import { AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/index.js';
 
 import { AuthCardShell } from '../../components/AuthCardShell/index.js';
-import { FormNotice } from '../../components/FormNotice/index.js';
 import { RegistrationHeader } from '../../components/RegistrationHeader/index.js';
 
 import { RecoverRequestForm } from './components/RecoverRequestForm.jsx';
@@ -24,19 +24,10 @@ export function RecoverRequestPage() {
         onBack={goBack}
         eyebrow="Recuperar contraseña"
         title="Recupera tu acceso"
-        description="Ingresa tu correo y te enviaremos un código de verificación"
+        description="Ingresa tu correo para solicitar la recuperación de tu contraseña."
       />
 
-      {submitError && (
-        <FormNotice
-          tone="danger"
-          icon={AlertTriangle}
-          title="No pudimos procesar la solicitud"
-          role="alert"
-        >
-          {submitError}
-        </FormNotice>
-      )}
+      <ApiErrorMessage error={submitError} />
 
       <RecoverRequestForm
         form={form}

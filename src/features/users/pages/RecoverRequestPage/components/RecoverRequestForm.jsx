@@ -41,7 +41,7 @@ export function RecoverRequestForm({
         size="large"
         fullWidth
         loading={isSubmitting}
-        loadingText="Enviando código..."
+        loadingText="Procesando solicitud..."
       >
         Enviar código
       </Button>
