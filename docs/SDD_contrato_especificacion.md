@@ -87,7 +87,7 @@ La arquitectura basada en componentes y organizada por dominio (Feature-Based + 
 | M03 · Chat (RF-24 a RF-43) | `chat` | Presente (parcial, ver sección 6) |
 | M04 · Cronograma (RF-09 a RF-23, RF-152 a RF-154) | `cronograma` | Presente |
 | M02 · Diario (RF-40 a RF-52, RF-103) | `diario` | Presente (parcial, ver sección 6) |
-| M05 · Seguimiento (RF-53 a RF-83) | `seguimiento` | Sin crear |
+| M05 · Seguimiento (RF-53 a RF-83) | `seguimiento` | Presente (parcial, ver sección 6) |
 | M06 · Gamificación y Storytelling (RF-104 a RF-121) | `gamificacion` | Sin crear |
 | M07 · Notificaciones (RF-75, RF-84 a RF-102) | `notificaciones` | Sin crear |
 | M08 · Administrativo (RF-122 a RF-151) | Reparte pantallas en la feature del dominio que administra (p. ej. `cronograma`, `chat`) | Parcial |
@@ -486,7 +486,8 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-50, RF-51 | Diario | `diario` | Pendiente |
 | RF-155 | Catálogo de estados emocionales (HU #435) | `diario` · `api/catalogos/`, `pages/NewDiaryEntryPage/`, filtro de `pages/DiaryHistoryPage/` | Cubierto: los estados salen siempre del backend; si se publica otra versión con el formulario abierto, al rechazarse el estado se recargan los vigentes sin perder el texto ni el deseo. Verificado contra el backend real con una base local. Sin pantalla administrativa: RF-155 la excluye del MVP |
 | RF-52 | Protección de privacidad de las entradas | `diario` · `pages/NewDiaryEntryPage/components/EntryTextArea.jsx` | Parcial: advertencia permanente del editor (Restricciones). El resto del RF (acceso, cifrado, auditoría) es de otro alcance |
-| RF-53 a RF-83 | Seguimiento | `seguimiento` (por crear) | Pendiente / mayormente backend |
+| RF-57, RF-58 | Frecuencia diaria, promedio por unidad y tendencia de consumo del estudiante | `seguimiento` · `api/consumo/consultarFrecuenciaConsumo.js`, `services/consumptionFrequency.js`, `components/DailyConsumptionChart/`, `components/ConsumptionSummary/`, `components/CalculationNotices/`, `pages/ConsumptionFrequencyPage/` (`/app/estudiante/progreso/frecuencia`); tarjeta «Progreso» del inicio | Implementada y probada con HTTP simulado contra `GET /seguimiento/me/frecuencia-consumo` de `Brisa-Backend/develop` (`RF-57_v1.3`, `RF-58_v2.1`); integración real pendiente de validación supervisada (ver nota) |
+| RF-53 a RF-83 (resto) | Seguimiento | `seguimiento` | Pendiente / mayormente backend |
 | RF-104 a RF-121 | Gamificación y storytelling (usa `--accent-*`) | `gamificacion` (por crear) | Pendiente |
 | RF-75, RF-84 a RF-102 | Notificaciones | `notificaciones` (por crear) | Pendiente / mayormente backend |
 | RF-122 a RF-151 | Módulo administrativo | Pantallas en la feature dueña del dato | Parcial (cronograma y chat) |
@@ -1006,6 +1007,35 @@ Nota RF-79 y RF-136, parámetros de seguimiento (v0.27; rama `feat/m08-configura
 - **Pruebas (HTTP simulado, sin Neon):** servicio (catálogo, números exactos, pesos, rangos, puntajes, referencia, justificación, respuestas, combinación de lecturas y errores), adaptadores con el `apiClient` real y transporte simulado (PATCH, cuerpo exacto, `X-CSRF-Token`, errores y sin reintentos), hook (StrictMode, sin peticiones al escribir, esperado inmutable, aplicado, `cambio_aplicado: false`, 409 entre dos lecturas, «Recargar», 400/403/404/500/503, red, respuesta ilegible, 401 y doble clic), página (13 parámetros, editores, unidades, fechas, avisos con el texto exacto, estados y privacidad del código), navegación, layout y router. Siete mutaciones del hook y del servicio (esperado tomado del borrador, sin bloqueo de doble clic, GET sin aplazar, recarga que pisa borradores, guardar tras 409, sin recarga tras aplicar, suma en coma flotante) son detectadas por las pruebas.
 - **Pendiente:** validación manual real de escritura bajo supervisión del responsable, con un parámetro y un cambio seguros elegidos de antemano. No se ha ejecutado ningún PATCH real.
 
+Nota RF-57 y RF-58, frecuencia y tendencia de consumo (v0.30; rama `feat/m05-frecuencia-tendencia-consumo-rf57-rf58`). Solo frontend; contrato leído en `Brisa-Backend/develop` (`frecuencia-consumo.controller.ts`, `frecuencia-consumo.filter.ts`, `consultar-frecuencia-consumo.use-case.ts`, calculadores `RF-57_v1.3` y `RF-58_v2.1`). Primera pantalla de la feature `seguimiento` (C-ORG-7).
+
+- **Ruta y navegación:** `/app/estudiante/progreso/frecuencia`, dentro de `StudentLayout` y protegida por el rol `ESTUDIANTE`. Se entra desde la tarjeta «Progreso» del inicio, que deja de estar «Disponible próximamente». No se añade destino a la barra inferior.
+- **Contrato:** `GET /seguimiento/me/frecuencia-consumo` con `id_unidad_temporal` opcional (`Cache-Control: no-store`). Sin el parámetro, el backend elige la unidad vigente. El usuario sale de la sesión: nunca se envía un identificador de estudiante. El GET lee cálculos persistidos y no recalcula. URL con la constante `SEGUIMIENTO` de `shared/utils/constans.jsx`.
+- **Respuesta:** se acepta completa o se rechaza completa. Se exigen 14 fechas consecutivas y en orden; `EXPLICITO_POSITIVO` con valor > 0, `EXPLICITO_CERO` con 0 y `NO_REPORTADO` con `null`. También se validan los catálogos de tendencia, referencia, causa, estado del indicador, tipo de valor y estado de la unidad. `frecuencia_unidad` puede ser `null` (sin unidad) y `nombre_unidad` puede llegar vacío. Una advertencia desconocida se ignora.
+- **Presentación:** gráfica de barras propia, sin dependencias nuevas y con tokens. Los tres tipos de día se distinguen por forma y texto, no solo por color: barra proporcional con su valor, círculo con «0», casilla punteada con «–». Los días no se unen con líneas. La gráfica es decorativa para lectores de pantalla; los valores están en una tabla equivalente dentro de un `<details>`. El promedio, los días reportados y los días sin reporte son los del backend. Un promedio `null` se muestra como «Sin datos suficientes» si no hubo reportes, y como «No calculado» si los hubo; nunca como 0.
+- **Tendencia:** reducción, estable, incremento o no calculada, con ícono Lucide y texto. El porcentaje aparece solo si `variacion_porcentual` no es `null`; un incremento desde una referencia en cero se muestra sin porcentaje. Se indica si la comparación es con la unidad anterior o con la línea base. Las causas `DATOS_INSUFICIENTES` y `PERIODO_SIN_REFERENCIA` tienen texto propio. Ante un incremento se usa un mensaje de apoyo que no culpa.
+- **Estado del cálculo:** valor provisional o definitivo solo cuando hay unidad, y fecha del último cálculo en hora de Colombia solo si existe. Con `frecuencia_unidad: null` se avisa que todavía no hay una unidad disponible para consultar el promedio y la tendencia, sin afirmar que haya una unidad en curso. Solo `CALCULANDO` afirma que hay un cálculo en curso; `DESACTUALIZADO` y `ERROR_CALCULO` no prometen una actualización. Con un cálculo registrado, los avisos aclaran que lo visible corresponde al último cálculo y puede no incluir los reportes más recientes. Sin `fecha_ultimo_calculo` (o con una ilegible) se informa que todavía no hay un cálculo registrado y no se habla de «últimos resultados». `REGISTROS_EXCLUIDOS_POR_RANGO` muestra su aviso sin sumar ni presentar esos registros. Regresión con la forma de la primera respuesta real (sin unidad, sin cálculo, `DESACTUALIZADO`, 14 días sin reporte).
+- **Unidades:** el selector ofrece la unidad actual (consulta sin filtro) y las unidades anteriores de `historial_unidades`, solo con los IDs que entregó la consulta sin filtro. El backend solo devuelve unidades anteriores con promedio calculado: la lista no se presenta como el catálogo completo del cronograma. El historial muestra «Unidad N» y su promedio.
+- **Errores (por `status` + `codigo`):**
+  - 401 `NO_AUTENTICADO` lleva a `/login`.
+  - 403 `ROL_NO_PERMITIDO` muestra un acceso denegado propio, sin el mensaje del backend ni datos.
+  - 404 `UNIDAD_TEMPORAL_NO_ENCONTRADA` explica el problema y ofrece «Ver mi unidad actual».
+  - Red, respuesta inválida y 5xx ofrecen reintentar.
+  - Ningún error deja datos anteriores a la vista.
+- **Cancelación y privacidad:** cada consulta tiene su `AbortController`. Cambiar de unidad, recargar o desmontar cancela la anterior e ignora su respuesta, y una cancelación no se muestra como error. Sin reintentos automáticos. Nada se guarda en `localStorage`, `sessionStorage` ni en la URL, y no hay `console`.
+- **Pruebas (HTTP simulado, sin Neon):**
+  - API: con y sin UUID, URL, señal, errores normalizados y cancelación.
+  - Servicio: días, promedios, tendencias, estados, advertencias, fechas y respuestas inválidas.
+  - Hook: carga, errores, cambio de unidad, cancelación y recarga.
+  - Gráfica y página.
+  - Router, tarjeta «Progreso» y la comprobación de privacidad del código.
+  - Los datos sintéticos viven en `test-utils/`.
+- **Limitaciones y pendientes:**
+  - Falta la validación manual con sesiones reales `FRECUENCIA_VAPEO` bajo supervisión: positivo, cero explícito, día sin reporte, varios reportes en una fecha, promedio, unidad anterior, línea base, valores excluidos, provisional frente a definitivo y procesamiento pendiente.
+  - Mientras haya trabajos de M05 pendientes, la pantalla puede mostrar datos anteriores.
+  - El historial no incluye unidades sin datos ni el nombre de las unidades anteriores, porque el backend no lo entrega.
+  - Las pruebas e2e del backend usan `RF57_TEST_DATABASE_URL` sobre una base local desechable y no se ejecutaron contra la base compartida.
+
 Nota: en el Excel hay códigos duplicados o irregulares (RF-75 aparece en M05 y M07; `RF93` sin guion; RF-146 no aparece; títulos vacíos en RF-54, RF-55, RF-89, RF-90, RF-92; RF-109 y RF-110 con el mismo título). Se registran como **aclaraciones pendientes** (sección 7) y no se resuelven por suposición.
 
 ---
@@ -1240,3 +1270,4 @@ Aplicar SDD retroactivamente a todo el código sería inviable. Se adopta así:
 | v0.27 | 2026-12-13 | RF-43: pantalla administrativa para crear, editar y publicar el flujo del botón SOS. |
 | v0.28 | 2026-12-14 | RF-56 (HU #469): estado de cálculo de los indicadores en el listado RF-142 y en la ficha RF-128; nota «RF-142 y RF-128» actualizada. |
 | v0.29 | 2026-12-17 | RF-79 y RF-136: configuración de los 13 parámetros globales de seguimiento en `/app/administrativo/configuracion/umbrales` (GET y PATCH con control optimista), sección «Parámetros» en la navegación administrativa; fila y nota en la sección 6. Escritura real pendiente de validación supervisada. |
+| v0.30 | 2026-12-17 | RF-57 y RF-58: primera pantalla de la feature `seguimiento`, frecuencia diaria de 14 días, promedio por unidad y tendencia de consumo del estudiante en `/app/estudiante/progreso/frecuencia`; tarjeta «Progreso» del inicio habilitada, constante `SEGUIMIENTO`, filas y nota en las secciones 3 y 6. Integración real pendiente de validación supervisada. |

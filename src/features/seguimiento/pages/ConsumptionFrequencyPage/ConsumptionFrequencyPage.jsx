@@ -1,0 +1,137 @@
+import { Link, Navigate } from 'react-router-dom';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
+
+import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/index.js';
+import { Button } from '@/shared/components/ui/Button/index.js';
+import {
+  LoadingRegion,
+  SkeletonCard,
+} from '@/shared/components/ui/Skeleton/index.js';
+
+import { CalculationNotices } from '../../components/CalculationNotices/index.js';
+import { DailyConsumptionChart } from '../../components/DailyConsumptionChart/index.js';
+import {
+  TrendCard,
+  UnitSummaryCard,
+} from '../../components/ConsumptionSummary/index.js';
+import { toErrorDisplay } from '../../services/consumptionFrequency.js';
+import {
+  FREQUENCY_LOAD_STATUS as L,
+  STUDENT_HOME_PATH,
+} from '../../types/consumptionFrequency.js';
+
+import { UnitHistoryList } from './components/UnitHistoryList.jsx';
+import { UnitSelector } from './components/UnitSelector.jsx';
+import { useConsumptionFrequencyPage } from './hooks/useConsumptionFrequencyPage.js';
+
+const LOGIN_PATH = '/login';
+
+function FrequencyContent({ view }) {
+  return (
+    <div className="flex flex-col gap-[var(--space-5)]">
+      <CalculationNotices
+        valueType={view.valueType}
+        lastCalculationText={view.lastCalculationText}
+        notices={view.notices}
+      />
+
+      <section aria-labelledby="dias-titulo" className="flex flex-col gap-[var(--space-3)]">
+        <h2
+          id="dias-titulo"
+          className="m-0 text-[length:var(--font-size-lg)] font-bold text-[var(--text-primary)]"
+        >
+          Últimos 14 días
+        </h2>
+        <DailyConsumptionChart days={view.days} />
+      </section>
+
+      {/* Sin unidad, el aviso lo da CalculationNotices: no hay promedio ni tendencia. */}
+      {view.unit && (
+        <>
+          <UnitSummaryCard unit={view.unit} totalDaysReported={view.totalDaysReported} />
+          <TrendCard trend={view.trend} />
+        </>
+      )}
+
+      {view.history.length > 0 && <UnitHistoryList history={view.history} />}
+    </div>
+  );
+}
+
+// RF-57 y RF-58: página delgada; el estado vive en el hook.
+export function ConsumptionFrequencyPage() {
+  const page = useConsumptionFrequencyPage();
+  const { load, view } = page;
+
+  if (load.status === L.UNAUTHENTICATED) return <Navigate to={LOGIN_PATH} replace />;
+
+  const hasError = load.status !== L.LOADING && load.status !== L.READY;
+
+  return (
+    <section
+      aria-labelledby="frecuencia-titulo"
+      className="mx-auto flex w-full max-w-[720px] flex-col gap-[var(--space-5)]"
+    >
+      <Link
+        to={STUDENT_HOME_PATH}
+        className="inline-flex min-h-[44px] items-center gap-[var(--space-1)] self-start text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
+      >
+        <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+        Volver al inicio
+      </Link>
+
+      <header className="flex flex-wrap items-end justify-between gap-[var(--space-3)]">
+        <div className="flex flex-col gap-[var(--space-1)]">
+          <h1
+            id="frecuencia-titulo"
+            className="m-0 text-[length:var(--font-size-3xl)] leading-[var(--line-height-tight)] font-bold tracking-[var(--letter-spacing-tight)] text-[var(--text-primary)]"
+          >
+            Mi frecuencia de consumo
+          </h1>
+          <p className="m-0 text-[var(--text-secondary)]">
+            Cuántos vapeos reportaste en los últimos 14 días y cómo va tu
+            consumo en cada unidad del programa.
+          </p>
+        </div>
+
+        <Button variant="secondary" onClick={page.reload} disabled={page.isLoading}>
+          <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />
+          Actualizar
+        </Button>
+      </header>
+
+      {page.options.length > 1 && (
+        <UnitSelector
+          options={page.options}
+          selectedUnitId={page.selectedUnitId}
+          disabled={page.isLoading}
+          onSelect={page.selectUnit}
+        />
+      )}
+
+      <LoadingRegion
+        loading={page.isLoading}
+        label="Cargando tu frecuencia de consumo"
+        skeleton={
+          <div className="flex flex-col gap-[var(--space-3)]">
+            <SkeletonCard height={220} />
+            <SkeletonCard height={140} />
+          </div>
+        }
+      >
+        {hasError && (
+          <div className="flex flex-col gap-[var(--space-3)]">
+            <ApiErrorMessage error={toErrorDisplay(load.error)} onRetry={page.reload} />
+            {load.status === L.UNIT_NOT_FOUND && (
+              <Button variant="secondary" size="large" onClick={page.showCurrentUnit} className="self-start">
+                Ver mi unidad actual
+              </Button>
+            )}
+          </div>
+        )}
+
+        {load.status === L.READY && view && <FrequencyContent view={view} />}
+      </LoadingRegion>
+    </section>
+  );
+}

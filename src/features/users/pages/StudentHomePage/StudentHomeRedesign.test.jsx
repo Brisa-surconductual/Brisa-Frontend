@@ -142,12 +142,14 @@ describe('Otras herramientas para ti (CP-12)', () => {
     expect(html).not.toContain('href="/app/estudiante/chat"');
   });
 
-  it('el Diario enlaza a su pantalla y el resto sigue como «Disponible próximamente», sin botones', () => {
+  it('Diario y Progreso enlazan a su pantalla; Mascota sigue como «Disponible próximamente», sin botones', () => {
     const html = renderGrid();
 
-    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html.match(/<a /g)).toHaveLength(2);
     expect(html).toContain('href="/app/estudiante/diario"');
-    expect(html.match(/Disponible próximamente/g)).toHaveLength(2);
+    // RF-57 y RF-58: la tarjeta Progreso abre la frecuencia de consumo.
+    expect(html).toContain('href="/app/estudiante/progreso/frecuencia"');
+    expect(html.match(/Disponible próximamente/g)).toHaveLength(1);
     expect(html).not.toContain('<button');
   });
 

@@ -20,6 +20,7 @@ import {
   IndividualPermissionsPage,
   ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
+import { ConsumptionFrequencyPage } from '@/features/seguimiento/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
 
@@ -31,7 +32,10 @@ import {
 } from '../layouts/AdminLayout/adminNavigation.js';
 import { ProtectedLayout } from '../layouts/ProtectedLayout/index.js';
 import { StudentLayout } from '../layouts/StudentLayout/index.js';
-import { STUDENT_NAV_ITEMS } from '../layouts/StudentLayout/studentNavigation.js';
+import {
+  STUDENT_NAV_ITEMS,
+  getActiveStudentSection,
+} from '../layouts/StudentLayout/studentNavigation.js';
 import { AppRouter } from './AppRouter.jsx';
 import { RequireAuth } from './RequireAuth.jsx';
 
@@ -432,6 +436,8 @@ describe('Layout del estudiante en el router', () => {
     '/app/estudiante/cronograma/contenido-vigente',
     // RF-43: la intervención SOS solo existe para el estudiante.
     '/app/estudiante/sos',
+    // RF-57 y RF-58: frecuencia y tendencia de consumo del estudiante.
+    '/app/estudiante/progreso/frecuencia',
   ];
 
   function chain(pathname) {
@@ -470,6 +476,16 @@ describe('Layout del estudiante en el router', () => {
     expect(chain('/app/administrativo/sos')).not.toContain(StudentLayout);
     expect(match('/app/administrativo/sos').at(-1).route.path).toBe('*');
     expect(match('/sos').at(-1).route.path).toBe('*');
+  });
+
+  it('RF-57 y RF-58: la frecuencia de consumo es solo del estudiante y no añade destino a la barra', () => {
+    const path = '/app/estudiante/progreso/frecuencia';
+
+    expect(match(path).at(-1).route.element.type).toBe(ConsumptionFrequencyPage);
+    expect(leafPaths(ROUTES).filter((route) => route.includes('frecuencia'))).toEqual([path]);
+    expect(chain('/app/administrativo/progreso/frecuencia')).not.toContain(StudentLayout);
+    expect(STUDENT_NAV_ITEMS).toHaveLength(3);
+    expect(getActiveStudentSection(path)).toBeNull();
   });
 
   it('cada enlace del estudiante lleva a una ruta existente con su layout', () => {
@@ -530,6 +546,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/estudiante/progreso/frecuencia',
         '/app/administrativo/notificaciones',
         '/app/administrativo/permisos-individuales',
         ...ADMIN_PATHS.map((path) =>
