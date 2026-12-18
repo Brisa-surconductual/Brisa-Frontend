@@ -70,6 +70,24 @@ describe('EnableNotificationsBanner', () => {
     );
   });
 
+  it('RF-94: al equipo le invita con su propio texto y conserva las dos acciones', () => {
+    const html = render({ status: PUSH_STATUS.INACTIVE, isTeam: true });
+
+    expect(html).toContain(TEXT.inactiveTeam.title);
+    expect(html).toContain(TEXT.inactiveTeam.action);
+    expect(html).toContain(TEXT.inactiveTeam.later);
+    expect(html).not.toContain(TEXT.inactive.title);
+  });
+
+  it('RF-94: bloqueado e iPhone sin instalar usan los mismos pasos para el equipo', () => {
+    expect(
+      render({ status: PUSH_STATUS.NEEDS_INSTALL, ios: true, isTeam: true }),
+    ).toContain(TEXT.needsInstall.body);
+    expect(
+      render({ status: PUSH_STATUS.BLOCKED, ios: true, isTeam: true }),
+    ).toContain(TEXT.blocked.ios);
+  });
+
   it('en iPhone sin instalar, pide agregar Brisa a la pantalla de inicio', () => {
     const html = render({ status: PUSH_STATUS.NEEDS_INSTALL, ios: true });
 

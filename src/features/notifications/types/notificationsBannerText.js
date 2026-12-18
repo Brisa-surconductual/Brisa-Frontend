@@ -6,6 +6,13 @@ export const NOTIFICATIONS_BANNER_TEXT = Object.freeze({
     action: 'Activar notificaciones',
     later: 'Ahora no',
   },
+  // Equipo (ADMINISTRATIVO y COORDINADOR_PSI, RF-94): solo cambia la invitación.
+  inactiveTeam: {
+    title: 'Recibe los avisos del equipo',
+    body: 'Activa las notificaciones para recibir avisos de Brisa, como la llegada de nuevos estudiantes, en este dispositivo y con la app cerrada. Puedes desactivarlas cuando quieras.',
+    action: 'Activar notificaciones',
+    later: 'Ahora no',
+  },
   activating: 'Activando...',
   error: {
     title: 'No pudimos activar las notificaciones',
