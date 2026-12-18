@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import axios from 'axios';
 
 import { toApiError } from './apiError.js';
 
@@ -82,5 +83,24 @@ describe('toApiError', () => {
       ['campo', 'codigo', 'mensaje', 'reintentable', 'status'].sort(),
     );
     expect(JSON.stringify(error)).not.toMatch(/stack|SELECT|\/app\//);
+  });
+});
+
+describe('toApiError ante una cancelación (R6)', () => {
+  it('devuelve el CanceledError de un AbortController real, no SIN_CONEXION', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const cliente = axios.create({
+      adapter: () => Promise.reject(new Error('no debía llegar al adaptador')),
+    });
+
+    const error = await cliente
+      .get('/x', { signal: controller.signal })
+      .catch((e) => e);
+    const resultado = toApiError(error);
+
+    expect(resultado).toBe(error);
+    expect(axios.isCancel(resultado)).toBe(true);
+    expect(resultado.codigo).toBeUndefined();
   });
 });

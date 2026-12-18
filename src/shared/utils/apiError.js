@@ -1,3 +1,5 @@
+import axios from 'axios';
+
 // Los únicos códigos que genera el cliente (D2); el resto viene del backend.
 export const API_ERROR_CLIENTE = Object.freeze({
   SIN_CONEXION: 'SIN_CONEXION',
@@ -31,8 +33,11 @@ function leerIdPeticion(error) {
 }
 
 // Presenta el error que decidió el backend (D1, D4); no inventa mensajes.
+// Una cancelación (AbortController) se devuelve tal cual: no es un fallo de
+// red y el llamador la distingue con `axios.isCancel` (R6).
 export function toApiError(error) {
   if (error?.[NORMALIZADO]) return error;
+  if (axios.isCancel(error)) return error;
 
   const response = error?.response;
 
