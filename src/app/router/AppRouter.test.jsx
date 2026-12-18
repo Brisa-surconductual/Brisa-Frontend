@@ -446,6 +446,8 @@ describe('Layout del estudiante en el router', () => {
     '/app/estudiante/cronograma/contenido-vigente',
     // RF-43: la intervención SOS solo existe para el estudiante.
     '/app/estudiante/sos',
+    // RF-96: interruptor de notificaciones de la cuenta del estudiante.
+    '/app/estudiante/notificaciones',
   ];
 
   function chain(pathname) {
@@ -544,6 +546,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/estudiante/notificaciones',
         '/app/administrativo/notificaciones',
         '/app/administrativo/permisos-individuales',
         ...ADMIN_PATHS.map((path) =>

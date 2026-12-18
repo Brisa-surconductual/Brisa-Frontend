@@ -73,9 +73,12 @@ import {
   IndividualPermissionsPage,
   ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
-import { NotificationContentPage } from '@/features/notifications/index.js';
+import {
+  NotificationContentPage,
+  NotificationPreferencePage,
+} from '@/features/notifications/index.js';
 
-import { CoordinatorAccessSettings } from './CoordinatorAccessSettings.jsx';
+import { TeamSettings } from './TeamSettings.jsx';
 import { LandingRoute } from './LandingRoute.jsx';
 import { RequireAuth } from './RequireAuth.jsx';
 import { RoleHomeRedirect } from './RoleHomeRedirect.jsx';
@@ -226,6 +229,12 @@ export function AppRouter() {
                   element={<SosInterventionPage />}
                 />
 
+                {/* RF-96: interruptor de notificaciones de la cuenta del estudiante. */}
+                <Route
+                  path="estudiante/notificaciones"
+                  element={<NotificationPreferencePage />}
+                />
+
                 {/* RF-47: historial del diario; destino de la tarjeta «Diario» del inicio.
                     Sin guarda de consentimiento: el titular siempre lee lo suyo (RF-52). */}
                 <Route
@@ -254,7 +263,7 @@ export function AppRouter() {
                 element={
                   <PsychologyHomePage
                     cohortDashboard={<CohortDashboard />}
-                    settingsExtra={<CoordinatorAccessSettings />}
+                    settingsExtra={<TeamSettings />}
                   />
                 }
               />
