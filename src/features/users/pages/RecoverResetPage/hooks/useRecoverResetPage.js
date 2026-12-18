@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { actualizarContrasena } from '@/features/users/api/recuperacionContrasena.jsx';
 import { validateRecoverResetForm } from '@/features/users/services/authValidation.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   clearFieldErrors,
@@ -21,7 +22,9 @@ export function useRecoverResetPage() {
 
   const justRequested = Boolean(location.state?.requestedEmail);
 
-  const [form, setForm] = useState(createRecoverResetFormState);
+  const [form, setForm] = useState(() =>
+    createRecoverResetFormState(location.state?.requestedEmail),
+  );
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,6 +79,7 @@ export function useRecoverResetPage() {
 
     try {
       await actualizarContrasena({
+        email: form.email,
         code: form.code,
         password: form.password,
       });
@@ -85,7 +89,7 @@ export function useRecoverResetPage() {
         state: { passwordReset: true },
       });
     } catch (error) {
-      const status = error?.response?.status;
+      const { status } = toApiError(error);
 
       if (status === 400) {
         setSubmitError(

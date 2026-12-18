@@ -55,6 +55,10 @@ const RECOVERY_CODE_PATTERN = /^\d{6}$/;
 export function validateRecoverResetForm(form) {
   const errors = {};
 
+  if (!isValidEmail(form.email) || form.email.trim().length > 255) {
+    errors.email = 'Ingresa un correo válido.';
+  }
+
   if (!RECOVERY_CODE_PATTERN.test(form.code.trim())) {
     errors.code = 'Ingresa el código de 6 dígitos.';
   }
