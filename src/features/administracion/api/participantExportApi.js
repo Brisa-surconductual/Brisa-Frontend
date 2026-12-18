@@ -47,7 +47,12 @@ async function normalizeExportError(error) {
     config: error?.config,
   });
 
-  return { status: problem.status, codigo: problem.codigo, code: errorCode(problem) };
+  return {
+    status: problem.status,
+    codigo: problem.codigo,
+    mensaje: problem.mensaje,
+    code: errorCode(problem),
+  };
 }
 
 export async function fetchParticipantExportCsv(participantCode, { signal } = {}) {

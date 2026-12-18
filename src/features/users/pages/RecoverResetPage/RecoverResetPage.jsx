@@ -41,13 +41,13 @@ export function RecoverResetPage() {
         onBack={goBack}
         eyebrow="Nueva contraseña"
         title="Restablece tu contraseña"
-        description="Ingresa el código que recibiste en tu correo"
+        description="Ingresa tu correo electrónico y el código que recibiste para continuar."
       />
 
       <div className={`flex items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-lg)] border px-[var(--space-4)] py-[var(--space-3)] text-[length:var(--font-size-sm)] ${timerBorderClass}`}>
         <span className="inline-flex items-center gap-[var(--space-2)] text-[var(--text-secondary)]">
           <Timer size={16} strokeWidth={1.8} aria-hidden="true" />
-          Código válido por:
+          Tiempo para usar el código:
         </span>
 
         <span className={`font-[var(--font-mono)] text-[length:var(--font-size-base)] font-bold tabular-nums ${countdownColorClass}`}>
@@ -67,8 +67,8 @@ export function RecoverResetPage() {
       )}
 
       {justRequested && (
-        <FormNotice tone="info" icon={Info}>
-          Si el correo está registrado, recibirás un código.
+        <FormNotice tone="info" icon={Info} role="status">
+          Recibimos tu solicitud. Si corresponde, recibirás un correo con los próximos pasos.
         </FormNotice>
       )}
 

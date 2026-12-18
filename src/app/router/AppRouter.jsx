@@ -38,6 +38,8 @@ import {
 } from '@/features/users/index.js';
 
 import {
+  AssignedScheduleSummary,
+  CurrentContentAccessCard,
   AdministrativePauseHistoryPage,
   AssociateContentPage,
   ContentFormPage,
@@ -72,9 +74,12 @@ import {
   IndividualPermissionsPage,
   ThresholdSettingsPage,
 } from '@/features/administracion/index.js';
-import { NotificationContentPage } from '@/features/notifications/index.js';
+import {
+  NotificationContentPage,
+  NotificationPreferencePage,
+} from '@/features/notifications/index.js';
 
-import { CoordinatorAccessSettings } from './CoordinatorAccessSettings.jsx';
+import { TeamSettings } from './TeamSettings.jsx';
 import { LandingRoute } from './LandingRoute.jsx';
 import { RequireAuth } from './RequireAuth.jsx';
 import { RoleHomeRedirect } from './RoleHomeRedirect.jsx';
@@ -184,7 +189,12 @@ export function AppRouter() {
               <Route element={<StudentLayout />}>
                 <Route
                   path="estudiante"
-                  element={<StudentHomePage />}
+                  element={
+                    <StudentHomePage
+                      scheduleSummary={<AssignedScheduleSummary />}
+                      currentContent={<CurrentContentAccessCard variant="compact" />}
+                    />
+                  }
                 />
 
                 <Route
@@ -218,6 +228,12 @@ export function AppRouter() {
                 <Route
                   path="estudiante/sos"
                   element={<SosInterventionPage />}
+                />
+
+                {/* RF-96: interruptor de notificaciones de la cuenta del estudiante. */}
+                <Route
+                  path="estudiante/notificaciones"
+                  element={<NotificationPreferencePage />}
                 />
 
                 {/* RF-47: historial del diario; destino de la tarjeta «Diario» del inicio.
@@ -254,7 +270,7 @@ export function AppRouter() {
                 element={
                   <PsychologyHomePage
                     cohortDashboard={<CohortDashboard />}
-                    settingsExtra={<CoordinatorAccessSettings />}
+                    settingsExtra={<TeamSettings />}
                   />
                 }
               />

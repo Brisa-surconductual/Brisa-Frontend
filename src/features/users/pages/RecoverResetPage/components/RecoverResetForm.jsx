@@ -16,6 +16,21 @@ export function RecoverResetForm({
   return (
     <form className="flex flex-col gap-[var(--space-5)]" onSubmit={onSubmit} noValidate>
       <TextField
+        id="email"
+        name="email"
+        type="email"
+        label="Correo electrónico"
+        placeholder="correo@ejemplo.com"
+        autoComplete="email"
+        maxLength={255}
+        value={form.email}
+        error={errors.email}
+        onChange={onChange}
+        disabled={fieldsDisabled}
+        required
+      />
+
+      <TextField
         id="code"
         name="code"
         type="text"

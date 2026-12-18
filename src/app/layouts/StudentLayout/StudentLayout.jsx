@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { Bell, LogOut } from 'lucide-react';
 
 import { SosButton } from '@/features/chat/components/SosButton/index.js';
 import { PushNotificationsPrompt } from '@/features/notifications/index.js';
@@ -15,6 +15,9 @@ import {
 } from './studentNavigation.js';
 
 const CONTENT_ID = 'contenido-estudiante';
+
+/* RF-96: ajuste de notificaciones de la cuenta; no es una sección de la navegación. */
+const STUDENT_NOTIFICATIONS = '/app/estudiante/notificaciones';
 
 /* Alto de la barra inferior móvil (sin el área segura). */
 const BOTTOM_BAR_HEIGHT = 'h-[64px]';
@@ -116,6 +119,18 @@ export function StudentLayout() {
 
           <div className="ml-auto flex items-center gap-[var(--space-3)]">
             <StudentTopNav activeSection={activeSection} />
+
+            <Link
+              to={STUDENT_NOTIFICATIONS}
+              aria-label="Notificaciones"
+              aria-current={
+                location.pathname === STUDENT_NOTIFICATIONS ? 'page' : undefined
+              }
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-card)] text-[length:var(--font-size-sm)] font-bold text-[var(--text-primary)] no-underline transition-colors duration-150 hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none md:px-[var(--space-4)]"
+            >
+              <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className="hidden md:inline">Notificaciones</span>
+            </Link>
 
             <button
               type="button"

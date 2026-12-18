@@ -83,6 +83,7 @@ describe('fetchParticipantExportCsv (RF-145)', () => {
     await expect(fetchParticipantExportCsv(CODE)).rejects.toEqual({
       status,
       codigo: codigo ?? 'DESCONOCIDO',
+      mensaje: 'Mensaje del servidor.',
       code,
     });
   });

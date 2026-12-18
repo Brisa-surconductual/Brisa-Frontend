@@ -1,4 +1,5 @@
 export const INITIAL_RECOVER_RESET_FORM = Object.freeze({
+  email: '',
   code: '',
   password: '',
   confirmPassword: '',
@@ -25,8 +26,8 @@ export function formatRecoveryCountdown(remainingMs) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-export function createRecoverResetFormState() {
-  return { ...INITIAL_RECOVER_RESET_FORM };
+export function createRecoverResetFormState(email = '') {
+  return { ...INITIAL_RECOVER_RESET_FORM, email: typeof email === 'string' ? email : '' };
 }
 
 export function hasValidationErrors(errors) {

@@ -12,19 +12,13 @@ import { CohortNotice } from '../CohortNotice/index.js';
 import { ParticipantExportDialog } from '../ParticipantExportDialog/index.js';
 
 const NO_FILE = 'No se descargó ningún archivo.';
+const NO_MESSAGE = 'La exportación no pudo completarse.';
 
-// Mensajes propios de la interfaz: sin detalles técnicos ni datos sensibles.
-const MESSAGE = Object.freeze({
-  [S.INVALID_CODE]: `El código del participante no es válido. ${NO_FILE}`,
-  [S.SESSION_REQUIRED]: `Tu sesión no está activa. Vuelve a iniciar sesión para exportar el archivo. ${NO_FILE}`,
-  [S.FORBIDDEN]: `Tu cuenta no tiene autorización para exportar la información individual de este participante. ${NO_FILE}`,
-  [S.NOT_FOUND]: `El participante solicitado no existe en el sistema. ${NO_FILE}`,
-  [S.INCONSISTENT]: `La información de seguimiento no corresponde al participante solicitado. Por seguridad, ${NO_FILE.toLowerCase()}`,
-  [S.NO_INDICATORS]: `El participante todavía no tiene indicadores exportables. ${NO_FILE}`,
-  [S.UNAVAILABLE]: `El seguimiento no está disponible temporalmente. Inténtalo más tarde. ${NO_FILE}`,
-  [S.ABORTED]: `La exportación no pudo completarse. ${NO_FILE}`,
-  [S.CONNECTION]: `No hubo respuesta del servidor. Comprueba tu conexión e inténtalo de nuevo. ${NO_FILE}`,
-  [S.INVALID_RESPONSE]: `El archivo recibido no tiene el formato esperado. ${NO_FILE}`,
+// Textos propios solo donde el backend no puede informar (C-ERR-4); en los
+// demás casos se muestra su mensaje tal cual.
+const OWN_MESSAGE = Object.freeze({
+  [S.CONNECTION]: 'No hubo respuesta del servidor. Comprueba tu conexión e inténtalo de nuevo.',
+  [S.INVALID_RESPONSE]: 'El archivo recibido no tiene el formato esperado.',
   [S.DOWNLOAD_FAILED]: 'El archivo se generó, pero el navegador no pudo iniciar la descarga. Inténtalo de nuevo.',
 });
 
@@ -36,7 +30,7 @@ const BLOCK_HINT = Object.freeze({
   [BLOCK.IDENTITY_PENDING]: 'Disponible cuando la ficha muestre el código verificado del participante.',
 });
 
-function ExportResult({ status, file }) {
+function ExportResult({ status, file, message }) {
   if (status === S.STARTED && file) {
     return (
       <CohortNotice tone="success" icon={CheckCircle2} title="Descarga iniciada" role="status">
@@ -46,9 +40,7 @@ function ExportResult({ status, file }) {
     );
   }
 
-  const message = MESSAGE[status];
-
-  if (!message) return null;
+  if (status === S.IDLE || status === S.EXPORTING || status === S.STARTED) return null;
 
   return (
     <CohortNotice
@@ -57,7 +49,8 @@ function ExportResult({ status, file }) {
       title="No se exportó el archivo"
       role="alert"
     >
-      {message}
+      <span className="block">{message || (OWN_MESSAGE[status] ?? NO_MESSAGE)}</span>
+      {status !== S.DOWNLOAD_FAILED && <span className="block">{NO_FILE}</span>}
     </CohortNotice>
   );
 }
@@ -70,7 +63,7 @@ function ExportResult({ status, file }) {
  */
 export function ParticipantExportButton({ participantCode, authentic = false }) {
   const exportState = useParticipantExport({ participantCode, authentic });
-  const { code, blockedBy, canExport, dialogOpen, status, file, isExporting } = exportState;
+  const { code, blockedBy, canExport, dialogOpen, status, file, message, isExporting } = exportState;
   const triggerRef = useRef(null);
   const hintId = useId();
   const hint = BLOCK_HINT[blockedBy];
@@ -100,7 +93,7 @@ export function ParticipantExportButton({ participantCode, authentic = false }) 
       </div>
 
       <div aria-live="polite">
-        <ExportResult status={status} file={file} />
+        <ExportResult status={status} file={file} message={message} />
       </div>
 
       {canExport && (

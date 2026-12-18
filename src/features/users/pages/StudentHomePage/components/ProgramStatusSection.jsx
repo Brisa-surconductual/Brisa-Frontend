@@ -1,18 +1,16 @@
 import { ClipboardCheck } from 'lucide-react';
 
-import { AssignedScheduleSummary } from '@/features/cronograma/components/AssignedScheduleSummary/index.js';
-
 import { RegistrationStatusNotice } from './RegistrationStatusNotice.jsx';
 
 /*
  * «Estado del programa»: con el registro confirmado, el aviso de la
- * cuenta en su versión compacta. El cronograma asignado se muestra
- * aparte, con su propia consulta y sus estados reales: un registro
+ * cuenta en su versión compacta. El cronograma asignado (`scheduleSummary`,
+ * entregado por app/router) se muestra aparte, con su propia consulta y sus estados reales: un registro
  * completo no implica un cronograma activo. Los estados que piden
  * atención (consentimiento, revisión, sesión limitada, desconocido)
  * se muestran arriba, completos, fuera de esta sección.
  */
-export function ProgramStatusSection({ showRegistration, view, estadoRegistro, onGoToConsent }) {
+export function ProgramStatusSection({ showRegistration, view, estadoRegistro, onGoToConsent, scheduleSummary }) {
   return (
     <section
       aria-labelledby="estado-programa-titulo"
@@ -43,7 +41,7 @@ export function ProgramStatusSection({ showRegistration, view, estadoRegistro, o
         />
       )}
 
-      <AssignedScheduleSummary />
+      {scheduleSummary}
     </section>
   );
 }

@@ -188,6 +188,14 @@ describe('useParticipantExport (RF-145): errores', () => {
     expect(states().some(({ status: value }) => value === S.STARTED)).toBe(false);
   });
 
+  it('conserva el mensaje del backend tal cual para mostrarlo', async () => {
+    const mensaje = 'El participante solicitado no existe en el sistema.';
+    const fuente = source({ exportCsv: vi.fn().mockRejectedValue({ code: E.NOT_FOUND, mensaje }) });
+    await render({ source: fuente }).confirmExport();
+
+    expect(lastState()).toEqual({ dialogOpen: false, status: S.NOT_FOUND, file: null, message: mensaje });
+  });
+
   it('el navegador no inicia la descarga: no se informa éxito', async () => {
     const fuente = source({ download: vi.fn(() => { throw new Error('bloqueada'); }) });
     await render({ source: fuente }).confirmExport();
