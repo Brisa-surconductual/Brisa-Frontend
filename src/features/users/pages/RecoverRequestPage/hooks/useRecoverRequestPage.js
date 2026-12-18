@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { solicitarRecuperacionContrasena } from '@/features/users/api/recuperacionContrasena.jsx';
 import { validateRecoverRequestForm } from '@/features/users/services/authValidation.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   clearFieldErrors,
@@ -16,7 +17,7 @@ export function useRecoverRequestPage() {
 
   const [form, setForm] = useState(createRecoverRequestFormState);
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState('');
+  const [submitError, setSubmitError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
@@ -28,7 +29,7 @@ export function useRecoverRequestPage() {
     }));
 
     setErrors((currentErrors) => clearFieldErrors(currentErrors, name));
-    setSubmitError('');
+    setSubmitError(null);
   }
 
   async function handleSubmit(event) {
@@ -47,7 +48,7 @@ export function useRecoverRequestPage() {
     }
 
     setIsSubmitting(true);
-    setSubmitError('');
+    setSubmitError(null);
 
     try {
       await solicitarRecuperacionContrasena({
@@ -58,16 +59,7 @@ export function useRecoverRequestPage() {
         state: { requestedEmail: form.email },
       });
     } catch (error) {
-      if (error?.response?.status === 429) {
-        setSubmitError(
-          'Has realizado demasiadas solicitudes. Intenta nuevamente más tarde.',
-        );
-        return;
-      }
-
-      setSubmitError(
-        'No pudimos procesar la solicitud en este momento. Intenta nuevamente.',
-      );
+      setSubmitError(toApiError(error));
     } finally {
       setIsSubmitting(false);
     }

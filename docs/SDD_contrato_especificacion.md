@@ -460,7 +460,7 @@ Leyenda de estado: **Cubierto** (UI + contrato + pruebas) · **Parcial** (falta 
 | RF-03, RF-04 | Gestión de roles y permisos | `app/` (layouts y guardas de rutas) | Por auditar |
 | RF-05 | Consentimiento informado y captura de línea base | `users` · `ConsentPage`, `BaselinePage`, `ReconsentPage` | Por auditar |
 | RF-06 | Revisión y confirmación de datos de registro | `users` · `ReviewPage`, `RegistrationCompletedPage` | Por auditar |
-| RF-07 | Recuperación de contraseña | `users` · `RecoverRequestPage`, `RecoverResetPage` | Por auditar |
+| RF-07 | Recuperación de contraseña | `users` · `RecoverRequestPage`, `RecoverResetPage` | Solicitud segura RF-07 v1.1 (HU #608/#609): integrada con backend PR #156; aviso genérico tras HTTP 202 y límite HTTP 429 con mensaje del backend. Validada en la PWA compilada contra PostgreSQL local desechable para cuenta activa, inexistente, bloqueada e inactiva y ambos límites. Pendiente verificar `TRUST_PROXY` en la cadena de proxies del entorno desplegado; captcha y restablecimiento seguro corresponden a otras HU. |
 | RF-08 | Cierre de sesión (incluye inactividad) | `app/providers` + `users` | Por auditar |
 | RF-09 a RF-20 | Estructura temporal, contenido, disponibilidad, reprogramación, unidades | `cronograma` · páginas `/app/administrativo/cronograma/*` | Por auditar. Cambio 2026-12-05: unidades continuas (ver nota «Unidades continuas»): el panel avisa de los días sin unidad y no deja activar, y crear unidad propone el día siguiente al último fin; probado con HTTP simulado |
 | RF-21 | Consulta del contenido vigente por usuario | `cronograma` · `CurrentContentPage` | Por auditar |
