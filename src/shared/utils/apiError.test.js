@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import axios from 'axios';
 
-import { toApiError } from './apiError.js';
+import { toApiError, toApiErrorBlob } from './apiError.js';
 
 const conRespuesta = (status, data) => ({ response: { status, data } });
 
@@ -102,5 +102,49 @@ describe('toApiError ante una cancelación (R6)', () => {
     expect(resultado).toBe(error);
     expect(axios.isCancel(resultado)).toBe(true);
     expect(resultado.codigo).toBeUndefined();
+  });
+});
+
+describe('toApiErrorBlob (R7)', () => {
+  const conBlob = (status, contenido, tipo = 'application/json') => ({
+    response: {
+      status,
+      headers: { 'x-request-id': 'req-blob' },
+      data: new Blob([contenido], { type: tipo }),
+    },
+  });
+
+  it('lee el JSON del Blob y conserva codigo, mensaje y requestId', async () => {
+    const cuerpo = JSON.stringify({
+      codigo: 'COHORTE_NO_ACTIVA',
+      mensaje: 'La cohorte no está activa.',
+    });
+
+    expect(await toApiErrorBlob(conBlob(422, cuerpo))).toEqual({
+      status: 422,
+      codigo: 'COHORTE_NO_ACTIVA',
+      mensaje: 'La cohorte no está activa.',
+      campo: null,
+      reintentable: false,
+      requestId: 'req-blob',
+    });
+  });
+
+  it('un Blob que no es JSON queda DESCONOCIDO con su status', async () => {
+    const error = await toApiErrorBlob(conBlob(502, '<html>', 'text/html'));
+
+    expect(error).toMatchObject({ status: 502, codigo: 'DESCONOCIDO' });
+  });
+
+  it('un Blob vacío queda DESCONOCIDO con su status', async () => {
+    const error = await toApiErrorBlob(conBlob(500, ''));
+
+    expect(error).toMatchObject({ status: 500, codigo: 'DESCONOCIDO' });
+  });
+
+  it('sin Blob se comporta como toApiError', async () => {
+    expect(await toApiErrorBlob(new Error('Network Error'))).toMatchObject({
+      codigo: 'SIN_CONEXION',
+    });
   });
 });

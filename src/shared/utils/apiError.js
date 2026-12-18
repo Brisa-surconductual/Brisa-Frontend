@@ -68,3 +68,19 @@ export function toApiError(error) {
 
 // Un error ya normalizado por `toApiError` (marca no enumerable).
 export const esApiErrorNormalizado = (error) => Boolean(error?.[NORMALIZADO]);
+
+// Con `responseType: 'blob'` el cuerpo del error también llega como Blob (R7).
+// Lo lee como JSON y normaliza; si no es JSON queda DESCONOCIDO con su status.
+export async function toApiErrorBlob(error) {
+  const response = error?.response;
+  if (!(response?.data instanceof Blob)) return toApiError(error);
+
+  let data = null;
+  try {
+    data = JSON.parse(await response.data.text());
+  } catch {
+    // Cuerpo vacío o no JSON: sin codigo del backend, se conserva el status.
+  }
+
+  return toApiError({ response: { ...response, data }, config: error.config });
+}
