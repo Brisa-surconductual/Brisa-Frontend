@@ -18,14 +18,28 @@ import {
   trend,
   UNIT_ID,
 } from '../../test-utils/consumptionFrequencyFixtures.js';
+import {
+  classifyStreakError,
+  interpretStreak,
+  invalidStreakResponse,
+} from '../../services/streak.js';
+import { streakResponse } from '../../test-utils/streakFixtures.js';
 import { FREQUENCY_LOAD_STATUS as L } from '../../types/consumptionFrequency.js';
+import { STREAK_LOAD_STATUS as S } from '../../types/streak.js';
 
 import { ConsumptionFrequencyPage } from './index.js';
 
-const state = vi.hoisted(() => ({ value: null }));
+const state = vi.hoisted(() => ({ value: null, streak: null, streakArgs: [] }));
 
 vi.mock('./hooks/useConsumptionFrequencyPage.js', () => ({
   useConsumptionFrequencyPage: () => state.value,
+}));
+
+vi.mock('./hooks/useStreakQuery.js', () => ({
+  useStreakQuery: (...args) => {
+    state.streakArgs.push(args);
+    return state.streak;
+  },
 }));
 
 const noop = () => {};
@@ -48,6 +62,13 @@ const failed = (failure) => ({ ...ready(), load: { status: failure.status, error
 
 const http = (status, codigo, mensaje = 'Del backend.') => ({ status, codigo, mensaje, reintentable: status >= 500 });
 
+// Desde los avisos de frecuencia: la tarjeta de racha (RF-59) tiene su propia fecha.
+function frequencyRegion(html) {
+  const start = html.indexOf('aria-label="Estado del cálculo"');
+  expect(start).toBeGreaterThan(-1);
+  return html.slice(start);
+}
+
 function render(value) {
   state.value = value;
   return renderToStaticMarkup(
@@ -57,8 +78,24 @@ function render(value) {
   );
 }
 
+const streakReady = (data = streakResponse()) => ({
+  load: { status: S.READY, error: null },
+  view: interpretStreak(data).view,
+  isLoading: false,
+  reload: noop,
+});
+
+const streakFailed = (failure) => ({
+  load: { status: failure.status, error: failure },
+  view: null,
+  isLoading: false,
+  reload: noop,
+});
+
 beforeEach(() => {
   state.value = null;
+  state.streak = streakReady();
+  state.streakArgs = [];
 });
 
 describe('ConsumptionFrequencyPage (RF-57 y RF-58)', () => {
@@ -135,7 +172,7 @@ describe('ConsumptionFrequencyPage (RF-57 y RF-58)', () => {
       'Se excluyeron algunos registros porque sus valores estaban fuera del rango permitido.',
     );
     expect(html).toContain('Todavía no hay un cálculo registrado de tu consumo.');
-    expect(html).not.toContain('Último cálculo:');
+    expect(frequencyRegion(html)).not.toContain('Último cálculo:');
   });
 
   it('sin unidad disponible: aviso y sin resumen ni selector', () => {
@@ -161,7 +198,7 @@ describe('ConsumptionFrequencyPage (RF-57 y RF-58)', () => {
     // DESACTUALIZADO sin fecha: ausencia de cálculo, sin procesamiento pendiente.
     expect(html).toContain('Aún no hay resultados calculados');
     expect(html).not.toMatch(/procesamiento pendiente|se actualizarán|Estamos calculando/i);
-    expect(html).not.toContain('Último cálculo:');
+    expect(frequencyRegion(html)).not.toContain('Último cálculo:');
     // Sin tarjetas de unidad ni tendencia, sin selector.
     expect(html).not.toContain('Tendencia</h2>');
     expect(html).not.toContain('<select');
@@ -249,5 +286,75 @@ describe('privacidad del código de la feature', () => {
       expect(source).not.toMatch(/localStorage|sessionStorage|indexedDB|console\./);
       expect(source).not.toContain('test-utils');
     }
+  });
+});
+
+describe('ConsumptionFrequencyPage con la racha (RF-59)', () => {
+  it('la tarjeta de racha aparece antes de la frecuencia y la tendencia', () => {
+    const html = render(ready());
+    const streak = html.indexOf('Racha sin vapear</h2>');
+
+    expect(streak).toBeGreaterThan(-1);
+    expect(streak).toBeLessThan(html.indexOf('Últimos 14 días'));
+    expect(streak).toBeLessThan(html.indexOf('Tendencia</h2>'));
+    expect(html).toContain('Tu racha de días sin vapear');
+    expect(html.match(/<h1/g)).toHaveLength(1);
+  });
+
+  it('un error de la racha no oculta la frecuencia ni la tendencia', () => {
+    state.streak = streakFailed(classifyStreakError({ status: 500, codigo: 'X', mensaje: 'Racha caída.', reintentable: true }));
+    const html = render(ready());
+
+    expect(html).toContain('Racha caída.');
+    expect(html).toContain('Últimos 14 días');
+    expect(html).toContain('Tu consumo disminuyó');
+  });
+
+  it('una respuesta inválida de la racha tampoco oculta la frecuencia', () => {
+    state.streak = streakFailed(invalidStreakResponse());
+    const html = render(ready());
+
+    expect(html).toContain('no pudimos interpretar');
+    expect(html).toContain('Últimos 14 días');
+  });
+
+  it('un error de la frecuencia no oculta la racha', () => {
+    const html = render(failed(classifyFrequencyError(http(500, 'ERROR', 'Frecuencia caída.'))));
+
+    expect(html).toContain('Frecuencia caída.');
+    expect(html).toContain('Racha sin vapear</h2>');
+    expect(html).toContain('5 días');
+    expect(html).not.toContain('Últimos 14 días');
+  });
+
+  it('cargando una, la otra se muestra', () => {
+    state.streak = { ...streakReady(), view: null, isLoading: true, load: { status: S.LOADING, error: null } };
+    const html = render(ready());
+
+    expect(html).toContain('Cargando tu racha');
+    expect(html).toContain('Últimos 14 días');
+  });
+
+  it('la racha no depende de la unidad elegida: el hook no recibe la unidad', () => {
+    const html = render({ ...ready(), selectedUnitId: 'otra-unidad' });
+
+    expect(html).toContain('<select');
+    expect(html).toContain('5 días');
+    expect(state.streakArgs.every((args) => args.length === 0)).toBe(true);
+  });
+
+  it('un 401 de la racha redirige al inicio de sesión', () => {
+    state.streak = streakFailed(classifyStreakError({ status: 401, codigo: 'NO_AUTENTICADO' }));
+
+    expect(render(ready())).not.toContain('Mi frecuencia de consumo');
+  });
+
+  it('un 403 de la racha muestra acceso denegado sin el mensaje del backend', () => {
+    state.streak = streakFailed(classifyStreakError({ status: 403, codigo: 'ROL_NO_PERMITIDO', mensaje: 'secreto' }));
+    const html = render(ready());
+
+    expect(html).toContain('No tienes acceso');
+    expect(html).not.toContain('secreto');
+    expect(html).toContain('Últimos 14 días');
   });
 });

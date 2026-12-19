@@ -37,11 +37,17 @@ function Notice({ notice }) {
  * preparados por el servicio: sin unidad, estado del indicador o ausencia
  * de cálculo, y registros excluidos. El GET no recalcula.
  */
-export function CalculationNotices({ valueType, lastCalculationText, notices }) {
+// `label` distingue la región cuando hay más de un indicador en la página.
+export function CalculationNotices({
+  valueType = null,
+  lastCalculationText,
+  notices,
+  label = 'Estado del cálculo',
+}) {
   const hasDetails = Boolean(valueType || lastCalculationText);
 
   return (
-    <section aria-label="Estado del cálculo" className="flex flex-col gap-[var(--space-3)]">
+    <section aria-label={label} className="flex flex-col gap-[var(--space-3)]">
       {hasDetails && (
         <div className="flex flex-col gap-[var(--space-1)] text-[length:var(--font-size-sm)] text-[var(--text-secondary)]">
           {valueType && (

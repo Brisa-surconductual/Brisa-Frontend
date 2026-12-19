@@ -19,10 +19,13 @@ import {
   FREQUENCY_LOAD_STATUS as L,
   STUDENT_HOME_PATH,
 } from '../../types/consumptionFrequency.js';
+import { STREAK_LOAD_STATUS } from '../../types/streak.js';
 
+import { StreakSection } from './components/StreakSection.jsx';
 import { UnitHistoryList } from './components/UnitHistoryList.jsx';
 import { UnitSelector } from './components/UnitSelector.jsx';
 import { useConsumptionFrequencyPage } from './hooks/useConsumptionFrequencyPage.js';
+import { useStreakQuery } from './hooks/useStreakQuery.js';
 
 const LOGIN_PATH = '/login';
 
@@ -58,12 +61,25 @@ function FrequencyContent({ view }) {
   );
 }
 
-// RF-57 y RF-58: página delgada; el estado vive en el hook.
+/*
+ * RF-57, RF-58 y RF-59: página delgada. Frecuencia y racha se consultan por
+ * separado: el fallo de una no oculta la otra y la unidad elegida solo
+ * filtra la frecuencia (la racha es global del programa).
+ */
 export function ConsumptionFrequencyPage() {
   const page = useConsumptionFrequencyPage();
+  const streak = useStreakQuery();
   const { load, view } = page;
 
-  if (load.status === L.UNAUTHENTICATED) return <Navigate to={LOGIN_PATH} replace />;
+  const unauthenticated =
+    load.status === L.UNAUTHENTICATED ||
+    streak.load.status === STREAK_LOAD_STATUS.UNAUTHENTICATED;
+  if (unauthenticated) return <Navigate to={LOGIN_PATH} replace />;
+
+  function reloadAll() {
+    page.reload();
+    streak.reload();
+  }
 
   const hasError = load.status !== L.LOADING && load.status !== L.READY;
 
@@ -89,16 +105,22 @@ export function ConsumptionFrequencyPage() {
             Mi frecuencia de consumo
           </h1>
           <p className="m-0 text-[var(--text-secondary)]">
-            Cuántos vapeos reportaste en los últimos 14 días y cómo va tu
-            consumo en cada unidad del programa.
+            Tu racha de días sin vapear, cuántos vapeos reportaste en los
+            últimos 14 días y cómo va tu consumo en cada unidad del programa.
           </p>
         </div>
 
-        <Button variant="secondary" onClick={page.reload} disabled={page.isLoading}>
+        <Button
+          variant="secondary"
+          onClick={reloadAll}
+          disabled={page.isLoading || streak.isLoading}
+        >
           <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />
           Actualizar
         </Button>
       </header>
+
+      <StreakSection streak={streak} />
 
       {page.options.length > 1 && (
         <UnitSelector
