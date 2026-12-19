@@ -51,7 +51,7 @@ function SummaryContent({ view }) {
 /*
  * RF-73 y RF-81: página delgada «Mi progreso», entrada del módulo. Los
  * indicadores los calcula y persiste M05; aquí solo se presentan. Los
- * accesos a frecuencia, logros e histórico no dependen de la consulta.
+ * accesos a frecuencia, logros y los históricos no dependen de la consulta.
  */
 export function ProgressSummaryPage() {
   const page = useProgressSummaryPage();

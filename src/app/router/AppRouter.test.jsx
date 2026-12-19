@@ -29,6 +29,7 @@ import {
 import {
   AchievementsPage,
   ConsumptionFrequencyPage,
+  IndicatorHistoryPage,
   ProgressSummaryPage,
 } from '@/features/seguimiento/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
@@ -461,6 +462,8 @@ describe('Layout del estudiante en el router', () => {
     '/app/estudiante/progreso/frecuencia',
     // RF-72: «Mis logros» del estudiante.
     '/app/estudiante/progreso/logros',
+    // RF-71 y RF-76: histórico de indicadores del estudiante.
+    '/app/estudiante/progreso/historico',
     // RF-96: interruptor de notificaciones de la cuenta del estudiante.
     '/app/estudiante/notificaciones',
   ];
@@ -519,9 +522,16 @@ describe('Layout del estudiante en el router', () => {
     expect(getActiveStudentSection(path)).toBe(STUDENT_SECTION.PROGRESO);
   });
 
-  it('RF-73: no existe una ruta de histórico propia (el histórico es una sección de la frecuencia)', () => {
-    expect(leafPaths(ROUTES).filter((route) => route.includes('historico'))).toEqual([]);
-    expect(match('/app/estudiante/progreso/historico').at(-1).route.path).toBe('*');
+  it('RF-76: el histórico de indicadores es una subruta de Progreso, solo del estudiante', () => {
+    const path = '/app/estudiante/progreso/historico';
+
+    expect(match(path).at(-1).route.element.type).toBe(IndicatorHistoryPage);
+    expect(leafPaths(ROUTES).filter((route) => route.includes('historico'))).toEqual([path]);
+    expect(chain('/app/administrativo/progreso/historico')).not.toContain(StudentLayout);
+    expect(match('/app/administrativo/progreso/historico').at(-1).route.path).toBe('*');
+    expect(getActiveStudentSection(path)).toBe(STUDENT_SECTION.PROGRESO);
+    // Subruta de Progreso: no añade un quinto destino a la navegación.
+    expect(STUDENT_NAV_ITEMS).toHaveLength(4);
   });
 
   it('RF-57 y RF-58: la frecuencia de consumo es solo del estudiante y marca Progreso', () => {
@@ -604,6 +614,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/progreso',
         '/app/estudiante/progreso/frecuencia',
         '/app/estudiante/progreso/logros',
+        '/app/estudiante/progreso/historico',
         '/app/estudiante/notificaciones',
         '/app/administrativo/notificaciones',
         '/app/administrativo/permisos-individuales',

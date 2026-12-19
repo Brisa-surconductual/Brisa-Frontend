@@ -49,6 +49,8 @@ describe('Sección activa del estudiante', () => {
     ['/app/estudiante/progreso/', STUDENT_SECTION.PROGRESO],
     ['/app/estudiante/progreso/frecuencia', STUDENT_SECTION.PROGRESO],
     ['/app/estudiante/progreso/logros', STUDENT_SECTION.PROGRESO],
+    // RF-76: el histórico de indicadores es subruta de Progreso.
+    ['/app/estudiante/progreso/historico', STUDENT_SECTION.PROGRESO],
     ['/app/estudiante/progresos', null],
     ['/app/estudiante/progreso-x/logros', null],
     ['/app/administrativo/progreso', null],
@@ -88,6 +90,7 @@ describe('Layout del estudiante', () => {
     ['/app/estudiante/progreso', 'Progreso'],
     ['/app/estudiante/progreso/frecuencia', 'Progreso'],
     ['/app/estudiante/progreso/logros', 'Progreso'],
+    ['/app/estudiante/progreso/historico', 'Progreso'],
   ])('en %s marca activa "%s" en ambas navegaciones', (path, label) => {
     const html = render(path);
     const active = [
