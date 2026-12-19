@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ChartLine, ChevronRight, History, ListChecks } from 'lucide-react';
+import { ChartColumn, ChartLine, ChevronRight, History, ListChecks } from 'lucide-react';
 
 import { CONSUMPTION_FREQUENCY_PATH } from '../../../types/consumptionFrequency.js';
 import { ACHIEVEMENTS_PATH } from '../../../types/achievements.js';
+import { INDICATOR_HISTORY_PATH } from '../../../types/indicatorHistory.js';
 import {
   HISTORY_PATH,
   PROGRESS_LINKS_TEXT as T,
@@ -12,8 +13,15 @@ import {
 const LINKS = Object.freeze([
   Object.freeze({ to: CONSUMPTION_FREQUENCY_PATH, Icon: ChartLine, label: T.frequency, detail: T.frequencyDetail }),
   Object.freeze({ to: ACHIEVEMENTS_PATH, Icon: ListChecks, label: T.achievements, detail: T.achievementsDetail }),
-  // Sección «Otras unidades» de la frecuencia: no hay una pantalla de histórico propia.
+  // Sección «Otras unidades» de la frecuencia (RF-57); se conserva tal cual.
   Object.freeze({ to: HISTORY_PATH, Icon: History, label: T.history, detail: T.historyDetail }),
+  // Pantalla general del histórico por indicador (RF-76).
+  Object.freeze({
+    to: INDICATOR_HISTORY_PATH,
+    Icon: ChartColumn,
+    label: T.indicatorHistory,
+    detail: T.indicatorHistoryDetail,
+  }),
 ]);
 
 // Accesos del módulo Progreso; no dependen de que el resumen cargue.

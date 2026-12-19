@@ -65,6 +65,7 @@ const LINKS = [
   'href="/app/estudiante/progreso/frecuencia"',
   'href="/app/estudiante/progreso/logros"',
   'href="/app/estudiante/progreso/frecuencia#historial-unidades"',
+  'href="/app/estudiante/progreso/historico"',
 ];
 
 const INDICATOR_TITLES = [
@@ -240,14 +241,26 @@ describe('ProgressSummaryPage (RF-73, RF-81)', () => {
     expect(html).toContain('max-w-[720px]');
   });
 
-  it('accesos a frecuencia, logros e histórico de consumo', () => {
+  it('accesos a frecuencia, logros, histórico de consumo e histórico de indicadores', () => {
     const html = render(ready(fullSummary()));
 
     for (const link of LINKS) expect(html.match(new RegExp(link, 'g'))).toHaveLength(1);
     expect(html).toContain('Frecuencia de consumo');
     expect(html).toContain('Mis logros');
     expect(html).toContain('Histórico de consumo');
-    expect(html).not.toContain('/progreso/historico');
+    expect(html).toContain('Histórico de indicadores');
+    expect(html).toContain(
+      'Compara tu evolución en consumo, adherencia, emociones, craving y progreso.',
+    );
+  });
+
+  it('«Histórico de consumo» se conserva: mismo texto y misma ancla de la frecuencia', () => {
+    const html = render(ready(fullSummary()));
+    const consumo = html.indexOf('href="/app/estudiante/progreso/frecuencia#historial-unidades"');
+
+    expect(consumo).toBeGreaterThan(-1);
+    expect(html.slice(consumo, consumo + 1500)).toContain('Histórico de consumo');
+    expect(html).toContain('Tu promedio en las unidades anteriores.');
   });
 
   it('401: redirige al inicio de sesión', () => {

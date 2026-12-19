@@ -16,7 +16,8 @@ export const STUDENT_SECTION = Object.freeze({
  * Solo las rutas que existen para el estudiante. El chat (M03) es
  * el espacio principal del programa y tiene su propio destino.
  * Progreso (M05, RF-73) entra a «Mi progreso», desde donde se llega
- * a frecuencia, logros e histórico. El Diario se abre desde el inicio
+ * a frecuencia, logros y los históricos (RF-57 y RF-76), todos
+ * subrutas de Progreso. El Diario se abre desde el inicio
  * y la Mascota (M06) aún no existe: no están en la navegación.
  */
 export const STUDENT_NAV_ITEMS = Object.freeze([

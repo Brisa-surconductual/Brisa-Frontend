@@ -15,9 +15,9 @@ import {
 export const PROGRESS_SUMMARY_PATH = '/app/estudiante/progreso';
 
 /*
- * No existe una pantalla de histórico propia: el histórico de consumo es
- * la sección «Otras unidades» de la frecuencia (RF-57), con este ancla.
- * No es el histórico general de RF-76.
+ * «Histórico de consumo» es la sección «Otras unidades» de la frecuencia
+ * (RF-57), con este ancla. El histórico general de indicadores (RF-76) es
+ * otra pantalla: `INDICATOR_HISTORY_PATH` en types/indicatorHistory.js.
  */
 export const HISTORY_ANCHOR = 'historial-unidades';
 export const HISTORY_PATH = `${CONSUMPTION_FREQUENCY_PATH}#${HISTORY_ANCHOR}`;
@@ -154,6 +154,9 @@ export const PROGRESS_LINKS_TEXT = Object.freeze({
   achievementsDetail: 'Los logros que has alcanzado y los que te faltan.',
   history: 'Histórico de consumo',
   historyDetail: 'Tu promedio en las unidades anteriores.',
+  indicatorHistory: 'Histórico de indicadores',
+  indicatorHistoryDetail:
+    'Compara tu evolución en consumo, adherencia, emociones, craving y progreso.',
 });
 
 export const SUMMARY_ERROR_TEXT = Object.freeze({

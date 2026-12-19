@@ -23,6 +23,7 @@ import {
 import {
   AchievementsPage,
   ConsumptionFrequencyPage,
+  IndicatorHistoryPage,
   ProgressSummaryPage,
 } from '@/features/seguimiento/index.js';
 import {
@@ -270,6 +271,13 @@ export function AppRouter() {
                 <Route
                   path="estudiante/progreso/logros"
                   element={<AchievementsPage />}
+                />
+
+                {/* RF-71 y RF-76: histórico de indicadores por unidad; se entra desde
+                    «Mi progreso». Distinto de «Histórico de consumo» (sección de la frecuencia). */}
+                <Route
+                  path="estudiante/progreso/historico"
+                  element={<IndicatorHistoryPage />}
                 />
               </Route>
             </Route>
