@@ -97,6 +97,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:3001',
+        // Permite a Express identificar el cliente con TRUST_PROXY=1 en preview local.
+        xfwd: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

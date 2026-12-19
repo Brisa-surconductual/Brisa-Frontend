@@ -21,6 +21,10 @@ function baseState(overrides = {}) {
     remoteLogoutUnconfirmed: false,
     submitError: '',
     isSubmitting: false,
+    isPaused: false,
+    remainingSeconds: 0,
+    captchaRequired: false,
+    captchaToken: '',
     handleChange: () => {},
     handleSubmit: () => {},
     goBack: () => {},
@@ -100,6 +104,24 @@ describe('Pantalla de inicio de sesión rediseñada', () => {
     expect(html).toContain('Ingresa un correo válido.');
     expect(html).toContain('Ingresa tu contraseña.');
     expect(html.match(/aria-invalid="true"/g)).toHaveLength(2);
+  });
+
+  it('muestra el captcha requerido y deshabilita el envío hasta obtener un token', () => {
+    const html = render({ captchaRequired: true });
+    expect(html).toContain('Verificación de seguridad requerida');
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
+    expect(html).toContain('¿Olvidaste tu contraseña?');
+    expect(render({ captchaRequired: true, captchaToken: 'token' })).not.toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
+  });
+
+  it('presenta la pausa con cuenta regresiva y permite recuperar la contraseña', () => {
+    const html = render({ isPaused: true, remainingSeconds: 900 });
+    expect(html).toContain('Inicio de sesión en pausa');
+    expect(html).toContain('role="timer"');
+    expect(html).toContain('15:00');
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*\sdisabled=""/);
+    expect(html).toContain('¿Olvidaste tu contraseña?');
+    expect(render({ remainingSeconds: 0 })).not.toContain('Inicio de sesión en pausa');
   });
 
   /*
