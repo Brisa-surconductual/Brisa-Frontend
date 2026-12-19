@@ -358,3 +358,23 @@ describe('ConsumptionFrequencyPage con la racha (RF-59)', () => {
     expect(html).toContain('Últimos 14 días');
   });
 });
+
+describe('ConsumptionFrequencyPage con el acceso a «Mis logros» (RF-72)', () => {
+  it('enlaza a «Mis logros» con texto visible y sin consultar los logros', () => {
+    const html = render(ready());
+
+    expect(html).toMatch(/<a[^>]*href="\/app\/estudiante\/progreso\/logros"[^>]*>.*Ver mis logros.*<\/a>/);
+    expect(html.match(/href="\/app\/estudiante\/progreso\/logros"/g)).toHaveLength(1);
+    const source = readFileSync(fileURLToPath(new URL('./ConsumptionFrequencyPage.jsx', import.meta.url)), 'utf8');
+    expect(source).not.toMatch(/consultarLogros|useAchievementsPage/);
+  });
+
+  it('el enlace se muestra aunque fallen la frecuencia y la racha, sin alterar sus consultas', () => {
+    state.streak = streakFailed(classifyStreakError({ status: 500, codigo: 'X', mensaje: 'Racha caída.', reintentable: true }));
+    const html = render(failed(classifyFrequencyError(http(500, 'X'))));
+
+    expect(html).toContain('Ver mis logros');
+    expect(html).toContain('Racha caída.');
+    expect(state.streakArgs.every((args) => args.length === 0)).toBe(true);
+  });
+});
