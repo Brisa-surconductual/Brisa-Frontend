@@ -145,8 +145,9 @@ describe('Otras herramientas para ti (CP-12)', () => {
 
     expect(html.match(/<a /g)).toHaveLength(2);
     expect(html).toContain('href="/app/estudiante/diario"');
-    // RF-57 y RF-58: la tarjeta Progreso abre la frecuencia de consumo.
-    expect(html).toContain('href="/app/estudiante/progreso/frecuencia"');
+    // RF-73: la tarjeta Progreso abre el resumen «Mi progreso».
+    expect(html).toContain('href="/app/estudiante/progreso"');
+    expect(html).not.toContain('href="/app/estudiante/progreso/frecuencia"');
     expect(html.match(/Disponible próximamente/g)).toHaveLength(1);
     expect(html).not.toContain('<button');
   });

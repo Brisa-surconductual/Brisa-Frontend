@@ -77,5 +77,4 @@ export const NOTICE_TONE = Object.freeze({
   DANGER: 'DANGER',
 });
 
-export const STUDENT_HOME_PATH = '/app/estudiante';
 export const CONSUMPTION_FREQUENCY_PATH = '/app/estudiante/progreso/frecuencia';

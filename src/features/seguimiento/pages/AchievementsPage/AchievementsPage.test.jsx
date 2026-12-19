@@ -80,7 +80,8 @@ describe('AchievementsPage (RF-72)', () => {
 
     expect(html).toContain('aria-labelledby="logros-titulo"');
     expect(html).toMatch(/<h1[^>]*id="logros-titulo"[^>]*>Mis logros<\/h1>/);
-    expect(html).toContain('href="/app/estudiante/progreso/frecuencia"');
+    // RF-73: «Volver a Progreso» lleva al resumen «Mi progreso».
+    expect(html).toContain('href="/app/estudiante/progreso"');
     expect(html).toContain('Volver a Progreso');
     expect(html).toContain('Actualizar</button>');
     expect(html).not.toContain('disabled=""');

@@ -19,16 +19,15 @@ import {
   ACHIEVEMENTS_PATH,
   ACHIEVEMENTS_TEXT,
 } from '../../types/achievements.js';
-import {
-  FREQUENCY_LOAD_STATUS as L,
-  STUDENT_HOME_PATH,
-} from '../../types/consumptionFrequency.js';
+import { FREQUENCY_LOAD_STATUS as L } from '../../types/consumptionFrequency.js';
+import { PROGRESS_SUMMARY_PATH } from '../../types/progressSummary.js';
 import { STREAK_LOAD_STATUS } from '../../types/streak.js';
 
 import { StreakSection } from './components/StreakSection.jsx';
 import { UnitHistoryList } from './components/UnitHistoryList.jsx';
 import { UnitSelector } from './components/UnitSelector.jsx';
 import { useConsumptionFrequencyPage } from './hooks/useConsumptionFrequencyPage.js';
+import { useHistoryAnchorScroll } from './hooks/useHistoryAnchorScroll.js';
 import { useStreakQuery } from './hooks/useStreakQuery.js';
 
 const LOGIN_PATH = '/login';
@@ -60,7 +59,8 @@ function FrequencyContent({ view }) {
         </>
       )}
 
-      {view.history.length > 0 && <UnitHistoryList history={view.history} />}
+      {/* Siempre presente: es el destino «Histórico de consumo» de Mi progreso (RF-73). */}
+      <UnitHistoryList history={view.history} />
     </div>
   );
 }
@@ -69,12 +69,14 @@ function FrequencyContent({ view }) {
  * RF-57, RF-58 y RF-59: página delgada. Frecuencia y racha se consultan por
  * separado: el fallo de una no oculta la otra y la unidad elegida solo
  * filtra la frecuencia (la racha es global del programa). RF-72 solo
- * aporta el enlace a «Mis logros».
+ * aporta el enlace a «Mis logros»; RF-73, el regreso a «Mi progreso» y el
+ * ancla del histórico de consumo.
  */
 export function ConsumptionFrequencyPage() {
   const page = useConsumptionFrequencyPage();
   const streak = useStreakQuery();
   const { load, view } = page;
+  useHistoryAnchorScroll(load.status === L.READY);
 
   const unauthenticated =
     load.status === L.UNAUTHENTICATED ||
@@ -94,11 +96,11 @@ export function ConsumptionFrequencyPage() {
       className="mx-auto flex w-full max-w-[720px] flex-col gap-[var(--space-5)]"
     >
       <Link
-        to={STUDENT_HOME_PATH}
+        to={PROGRESS_SUMMARY_PATH}
         className="inline-flex min-h-[44px] items-center gap-[var(--space-1)] self-start text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
       >
         <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-        Volver al inicio
+        Volver a Progreso
       </Link>
 
       <header className="flex flex-wrap items-end justify-between gap-[var(--space-3)]">
