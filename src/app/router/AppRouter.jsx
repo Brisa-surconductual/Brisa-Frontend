@@ -23,6 +23,7 @@ import {
 import {
   AchievementsPage,
   ConsumptionFrequencyPage,
+  ProgressSummaryPage,
 } from '@/features/seguimiento/index.js';
 import {
   BaselinePage,
@@ -252,13 +253,20 @@ export function AppRouter() {
                   element={<NewDiaryEntryPage />}
                 />
 
-                {/* RF-57 y RF-58: frecuencia y tendencia de consumo; destino de la tarjeta «Progreso» del inicio. */}
+                {/* RF-73 y RF-81: «Mi progreso», entrada del módulo; destino de la
+                    tarjeta «Progreso» del inicio y de la navegación. */}
+                <Route
+                  path="estudiante/progreso"
+                  element={<ProgressSummaryPage />}
+                />
+
+                {/* RF-57 y RF-58: frecuencia y tendencia de consumo; se entra desde «Mi progreso». */}
                 <Route
                   path="estudiante/progreso/frecuencia"
                   element={<ConsumptionFrequencyPage />}
                 />
 
-                {/* RF-72: «Mis logros»; se entra desde la pantalla de Progreso. */}
+                {/* RF-72: «Mis logros»; se entra desde «Mi progreso». */}
                 <Route
                   path="estudiante/progreso/logros"
                   element={<AchievementsPage />}

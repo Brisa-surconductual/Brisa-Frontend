@@ -29,7 +29,11 @@ import { STREAK_LOAD_STATUS as S } from '../../types/streak.js';
 
 import { ConsumptionFrequencyPage } from './index.js';
 
-const state = vi.hoisted(() => ({ value: null, streak: null, streakArgs: [] }));
+const state = vi.hoisted(() => ({ value: null, streak: null, streakArgs: [], anchorArgs: [] }));
+
+vi.mock('./hooks/useHistoryAnchorScroll.js', () => ({
+  useHistoryAnchorScroll: (...args) => state.anchorArgs.push(args),
+}));
 
 vi.mock('./hooks/useConsumptionFrequencyPage.js', () => ({
   useConsumptionFrequencyPage: () => state.value,
@@ -96,16 +100,19 @@ beforeEach(() => {
   state.value = null;
   state.streak = streakReady();
   state.streakArgs = [];
+  state.anchorArgs = [];
 });
 
 describe('ConsumptionFrequencyPage (RF-57 y RF-58)', () => {
-  it('encabezado con un solo h1, descripción y regreso al inicio, sin <main> propio', () => {
+  it('encabezado con un solo h1, descripción y regreso a Progreso, sin <main> propio', () => {
     const html = render(ready());
 
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain('Mi frecuencia de consumo</h1>');
-    expect(html).toContain('href="/app/estudiante"');
-    expect(html).toContain('Volver al inicio');
+    // RF-73: el regreso lleva a «Mi progreso», la entrada del módulo.
+    expect(html).toContain('href="/app/estudiante/progreso"');
+    expect(html).toContain('Volver a Progreso');
+    expect(html).not.toContain('Volver al inicio');
     expect(html).not.toContain('<main');
   });
 
@@ -377,4 +384,35 @@ describe('ConsumptionFrequencyPage con el acceso a «Mis logros» (RF-72)', () =
     expect(html).toContain('Racha caída.');
     expect(state.streakArgs.every((args) => args.length === 0)).toBe(true);
   });
+});
+
+describe('ConsumptionFrequencyPage como destino del histórico de consumo (RF-73)', () => {
+  const anchor = /<section id="historial-unidades" tabindex="-1"[^>]*aria-labelledby="historial-unidades-titulo"/;
+
+  it('con unidades anteriores, el ancla envuelve la lista «Otras unidades»', () => {
+    const html = render(ready());
+
+    expect(html).toMatch(anchor);
+    expect(html).toContain('Unidad 1');
+    expect(html).toContain('Unidades con promedio calculado.');
+  });
+
+  it('sin unidades anteriores, el ancla existe con un texto propio y sin lista vacía', () => {
+    const html = render(ready({ historial_unidades: [] }));
+    const section = html.slice(html.indexOf('id="historial-unidades"'));
+
+    expect(html).toMatch(anchor);
+    expect(section).toContain('Todavía no hay otras unidades con promedio calculado.');
+    expect(section).not.toContain('<ul');
+  });
+
+  it('pide desplazarse al ancla solo cuando la frecuencia está lista', () => {
+    render(ready());
+    render(failed(classifyFrequencyError(http(500, 'X'))));
+
+    expect(state.anchorArgs).toEqual([[true], [false]]);
+  });
+
+  it('el ancla deja espacio para el encabezado fijo al desplazarse', () =>
+    expect(render(ready())).toMatch(/id="historial-unidades"[^>]*scroll-mt-\[88px\]/));
 });

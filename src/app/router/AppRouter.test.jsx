@@ -29,6 +29,7 @@ import {
 import {
   AchievementsPage,
   ConsumptionFrequencyPage,
+  ProgressSummaryPage,
 } from '@/features/seguimiento/index.js';
 import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { DASHBOARD_SHORTCUTS } from '@/features/users/pages/PsychologyHomePage/data/psychologyStats.js';
@@ -43,6 +44,7 @@ import { ProtectedLayout } from '../layouts/ProtectedLayout/index.js';
 import { StudentLayout } from '../layouts/StudentLayout/index.js';
 import {
   STUDENT_NAV_ITEMS,
+  STUDENT_SECTION,
   getActiveStudentSection,
 } from '../layouts/StudentLayout/studentNavigation.js';
 import { AppRouter } from './AppRouter.jsx';
@@ -453,6 +455,8 @@ describe('Layout del estudiante en el router', () => {
     '/app/estudiante/cronograma/contenido-vigente',
     // RF-43: la intervención SOS solo existe para el estudiante.
     '/app/estudiante/sos',
+    // RF-73 y RF-81: «Mi progreso», entrada del módulo.
+    '/app/estudiante/progreso',
     // RF-57 y RF-58: frecuencia y tendencia de consumo del estudiante.
     '/app/estudiante/progreso/frecuencia',
     // RF-72: «Mis logros» del estudiante.
@@ -499,25 +503,44 @@ describe('Layout del estudiante en el router', () => {
     expect(match('/sos').at(-1).route.path).toBe('*');
   });
 
-  it('RF-57 y RF-58: la frecuencia de consumo es solo del estudiante y no añade destino a la barra', () => {
+  it('RF-73: «Mi progreso» es la entrada de Progreso, solo del estudiante', () => {
+    const path = '/app/estudiante/progreso';
+
+    expect(match(path).at(-1).route.element.type).toBe(ProgressSummaryPage);
+    expect(chain('/app/administrativo/progreso')).not.toContain(StudentLayout);
+    expect(match('/app/administrativo/progreso').at(-1).route.path).toBe('*');
+    expect(STUDENT_NAV_ITEMS.map(({ id }) => id)).toEqual([
+      STUDENT_SECTION.INICIO,
+      STUDENT_SECTION.CHAT,
+      STUDENT_SECTION.PROGRESO,
+      STUDENT_SECTION.CONTENIDO,
+    ]);
+    expect(STUDENT_NAV_ITEMS.find(({ id }) => id === STUDENT_SECTION.PROGRESO).to).toBe(path);
+    expect(getActiveStudentSection(path)).toBe(STUDENT_SECTION.PROGRESO);
+  });
+
+  it('RF-73: no existe una ruta de histórico propia (el histórico es una sección de la frecuencia)', () => {
+    expect(leafPaths(ROUTES).filter((route) => route.includes('historico'))).toEqual([]);
+    expect(match('/app/estudiante/progreso/historico').at(-1).route.path).toBe('*');
+  });
+
+  it('RF-57 y RF-58: la frecuencia de consumo es solo del estudiante y marca Progreso', () => {
     const path = '/app/estudiante/progreso/frecuencia';
 
     expect(match(path).at(-1).route.element.type).toBe(ConsumptionFrequencyPage);
     expect(leafPaths(ROUTES).filter((route) => route.includes('frecuencia'))).toEqual([path]);
     expect(chain('/app/administrativo/progreso/frecuencia')).not.toContain(StudentLayout);
-    expect(STUDENT_NAV_ITEMS).toHaveLength(3);
-    expect(getActiveStudentSection(path)).toBeNull();
+    expect(getActiveStudentSection(path)).toBe(STUDENT_SECTION.PROGRESO);
   });
 
-  it('RF-72: «Mis logros» es solo del estudiante y no añade destino a la barra', () => {
+  it('RF-72: «Mis logros» es solo del estudiante y marca Progreso', () => {
     const path = '/app/estudiante/progreso/logros';
 
     expect(match(path).at(-1).route.element.type).toBe(AchievementsPage);
     expect(leafPaths(ROUTES).filter((route) => route.includes('logros'))).toEqual([path]);
     expect(chain('/app/administrativo/progreso/logros')).not.toContain(StudentLayout);
     expect(match('/app/administrativo/progreso/logros').at(-1).route.path).toBe('*');
-    expect(STUDENT_NAV_ITEMS).toHaveLength(3);
-    expect(getActiveStudentSection(path)).toBeNull();
+    expect(getActiveStudentSection(path)).toBe(STUDENT_SECTION.PROGRESO);
   });
 
   it('cada enlace del estudiante lleva a una ruta existente con su layout', () => {
@@ -578,6 +601,7 @@ describe('Rutas sin cambios', () => {
         '/app/estudiante/sos',
         '/app/estudiante/diario',
         '/app/estudiante/diario/nueva',
+        '/app/estudiante/progreso',
         '/app/estudiante/progreso/frecuencia',
         '/app/estudiante/progreso/logros',
         '/app/estudiante/notificaciones',

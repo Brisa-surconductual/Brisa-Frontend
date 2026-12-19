@@ -24,13 +24,15 @@ const BOTTOM_BAR_HEIGHT = 'h-[64px]';
 
 /*
  * Navegación en el encabezado (tableta y escritorio): enlaces en
- * píldora. Con tres destinos reales una barra lateral sobraría.
+ * píldora. Con cuatro destinos reales una barra lateral sobraría.
+ * En tableta (md) se usa la etiqueta corta para que el encabezado no
+ * se desborde; desde escritorio (lg), la completa.
  */
 function StudentTopNav({ activeSection }) {
   return (
     <nav aria-label="Navegación del estudiante" className="hidden md:block">
       <ul className="m-0 flex list-none gap-[var(--space-1)] rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-bg)] p-[var(--space-1)]">
-        {STUDENT_NAV_ITEMS.map(({ id, label, Icon, to }) => {
+        {STUDENT_NAV_ITEMS.map(({ id, label, shortLabel, Icon, to }) => {
           const isActive = id === activeSection;
 
           return (
@@ -38,14 +40,21 @@ function StudentTopNav({ activeSection }) {
               <Link
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-4)] text-[length:var(--font-size-sm)] no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
+                className={`inline-flex min-h-[40px] items-center gap-[var(--space-2)] rounded-[var(--radius-full)] px-[var(--space-2)] text-[length:var(--font-size-sm)] whitespace-nowrap no-underline lg:px-[var(--space-4)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none ${
                   isActive
                     ? 'bg-[var(--surface-card)] font-bold text-[var(--brand-700)] shadow-[var(--shadow-sm)]'
                     : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                {label}
+                <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+                {shortLabel ? (
+                  <>
+                    <span className="lg:hidden">{shortLabel}</span>
+                    <span className="hidden lg:inline">{label}</span>
+                  </>
+                ) : (
+                  label
+                )}
               </Link>
             </li>
           );
@@ -57,7 +66,8 @@ function StudentTopNav({ activeSection }) {
 
 /*
  * Barra inferior (móvil): al alcance del pulgar y con el área
- * segura del dispositivo. El contenido reserva su altura.
+ * segura del dispositivo. El contenido reserva su altura. Cuatro
+ * destinos de 90 px a 360 px: etiquetas cortas (`shortLabel`).
  */
 function StudentBottomBar({ activeSection }) {
   return (
@@ -67,7 +77,7 @@ function StudentBottomBar({ activeSection }) {
       data-sos-limite="inferior"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--surface-border)] bg-[var(--surface-card)] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className={`m-0 grid list-none grid-cols-3 p-0 ${BOTTOM_BAR_HEIGHT}`}>
+      <ul className={`m-0 grid list-none grid-cols-4 p-0 ${BOTTOM_BAR_HEIGHT}`}>
         {STUDENT_NAV_ITEMS.map(({ id, label, shortLabel, Icon, to }) => {
           const isActive = id === activeSection;
 
@@ -126,10 +136,11 @@ export function StudentLayout() {
               aria-current={
                 location.pathname === STUDENT_NOTIFICATIONS ? 'page' : undefined
               }
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-card)] text-[length:var(--font-size-sm)] font-bold text-[var(--text-primary)] no-underline transition-colors duration-150 hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none md:px-[var(--space-4)]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-[var(--space-2)] rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-card)] text-[length:var(--font-size-sm)] font-bold text-[var(--text-primary)] no-underline transition-colors duration-150 hover:bg-[var(--surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-600)] motion-reduce:transition-none lg:px-[var(--space-4)]"
             >
               <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-              <span className="hidden md:inline">Notificaciones</span>
+              {/* En tableta solo el ícono (con aria-label) para dejar sitio a la navegación. */}
+              <span className="hidden lg:inline">Notificaciones</span>
             </Link>
 
             <button

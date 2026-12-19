@@ -200,7 +200,8 @@ function presentHistory(entries) {
 
 // --- Tendencia --------------------------------------------------------------
 
-const TREND_TITLE = Object.freeze({
+// También lo usa el resumen «Mi progreso» (RF-73).
+export const TREND_TITLE = Object.freeze({
   [TREND_VALUE.REDUCTION]: 'Tu consumo disminuyó',
   [TREND_VALUE.STABLE]: 'Tu consumo se mantiene',
   [TREND_VALUE.INCREASE]: 'Tu consumo aumentó',

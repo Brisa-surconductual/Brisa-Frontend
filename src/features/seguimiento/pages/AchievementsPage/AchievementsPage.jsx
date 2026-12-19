@@ -12,8 +12,8 @@ import { toAchievementsErrorDisplay } from '../../services/achievements.js';
 import {
   ACHIEVEMENTS_LOAD_STATUS as L,
   ACHIEVEMENTS_TEXT as T,
-  PROGRESS_PATH,
 } from '../../types/achievements.js';
+import { PROGRESS_SUMMARY_PATH } from '../../types/progressSummary.js';
 
 import { AchievementList } from './components/AchievementList.jsx';
 import { useAchievementsPage } from './hooks/useAchievementsPage.js';
@@ -60,7 +60,7 @@ export function AchievementsPage() {
       className="mx-auto flex w-full max-w-[720px] flex-col gap-[var(--space-5)]"
     >
       <Link
-        to={PROGRESS_PATH}
+        to={PROGRESS_SUMMARY_PATH}
         className="inline-flex min-h-[44px] items-center gap-[var(--space-1)] self-start text-[length:var(--font-size-sm)] font-bold text-[var(--brand-700)] no-underline hover:underline"
       >
         <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />

@@ -32,10 +32,10 @@ export const STUDENT_MODULES = Object.freeze([
   Object.freeze({
     id: STUDENT_MODULE.PROGRESO,
     name: 'Progreso',
-    description: 'Tu frecuencia de consumo y su tendencia',
+    description: 'Tu racha, tu consumo y cómo vas en el programa',
     release: 'M05',
-    // RF-57 y RF-58: frecuencia diaria, promedio por unidad y tendencia.
-    to: '/app/estudiante/progreso/frecuencia',
+    // RF-73: resumen «Mi progreso», con acceso a frecuencia, logros e histórico.
+    to: '/app/estudiante/progreso',
   }),
 
   Object.freeze({

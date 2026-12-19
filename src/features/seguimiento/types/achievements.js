@@ -5,7 +5,6 @@
  */
 
 export const ACHIEVEMENTS_PATH = '/app/estudiante/progreso/logros';
-export const PROGRESS_PATH = '/app/estudiante/progreso/frecuencia';
 
 // Estado de la consulta en la pantalla.
 export const ACHIEVEMENTS_LOAD_STATUS = Object.freeze({

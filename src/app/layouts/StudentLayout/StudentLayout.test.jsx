@@ -44,6 +44,15 @@ describe('Sección activa del estudiante', () => {
     ['/app/estudiante/chat/', STUDENT_SECTION.CHAT],
     ['/app/estudiante/chat/sesion/abc', STUDENT_SECTION.CHAT],
     ['/app/estudiante/chat/sin-conexion/abc', STUDENT_SECTION.CHAT],
+    // RF-73: Progreso en «Mi progreso» y en todas sus subrutas.
+    ['/app/estudiante/progreso', STUDENT_SECTION.PROGRESO],
+    ['/app/estudiante/progreso/', STUDENT_SECTION.PROGRESO],
+    ['/app/estudiante/progreso/frecuencia', STUDENT_SECTION.PROGRESO],
+    ['/app/estudiante/progreso/logros', STUDENT_SECTION.PROGRESO],
+    ['/app/estudiante/progresos', null],
+    ['/app/estudiante/progreso-x/logros', null],
+    ['/app/administrativo/progreso', null],
+    ['/app/administrativo/cronograma/progreso', null],
     // RF-43: la intervención SOS no es una conversación ordinaria.
     ['/app/estudiante/sos', null],
     ['/app/estudiante/chatx', null],
@@ -55,6 +64,7 @@ describe('Sección activa del estudiante', () => {
     expect(STUDENT_NAV_ITEMS.map(({ to }) => to)).toEqual([
       '/app/estudiante',
       '/app/estudiante/chat',
+      '/app/estudiante/progreso',
       '/app/estudiante/cronograma/contenido-vigente',
     ]));
 });
@@ -75,6 +85,9 @@ describe('Layout del estudiante', () => {
     ['/app/estudiante/cronograma/contenido-vigente', 'Contenido vigente'],
     ['/app/estudiante/chat', 'Chat'],
     ['/app/estudiante/chat/sesion/abc', 'Chat'],
+    ['/app/estudiante/progreso', 'Progreso'],
+    ['/app/estudiante/progreso/frecuencia', 'Progreso'],
+    ['/app/estudiante/progreso/logros', 'Progreso'],
   ])('en %s marca activa "%s" en ambas navegaciones', (path, label) => {
     const html = render(path);
     const active = [
@@ -93,7 +106,7 @@ describe('Layout del estudiante', () => {
     expect(blocks).toHaveLength(2);
     for (const block of blocks) {
       expect(block).toContain('aria-label="Navegación del estudiante"');
-      expect(block.match(/<a /g)).toHaveLength(3);
+      expect(block.match(/<a /g)).toHaveLength(4);
       expect(block).not.toContain('<button');
       expect(block).not.toContain('role="tab"');
       expect(block).not.toContain('disabled');
@@ -103,20 +116,34 @@ describe('Layout del estudiante', () => {
   it('los módulos futuros no aparecen como enlaces de navegación', () => {
     const navigation = navBlocks(render('/app/estudiante')).join('');
 
-    for (const futureModule of ['Diario', 'Progreso', 'Mascota', 'Perfil']) {
+    for (const futureModule of ['Diario', 'Mascota', 'Perfil']) {
       expect(navigation).not.toContain(futureModule);
     }
   });
 
-  it('la barra inferior móvil reparte tres destinos con ícono y etiqueta visibles', () => {
+  it('la barra inferior móvil reparte cuatro destinos con ícono y etiqueta visibles', () => {
     const bottom = navBlocks(render('/app/estudiante'))[1];
 
-    expect(bottom).toContain('grid-cols-3');
-    for (const label of ['Inicio', 'Chat', 'Contenido']) {
+    expect(bottom).toContain('grid-cols-4');
+    expect(bottom).not.toContain('grid-cols-3');
+    for (const label of ['Inicio', 'Chat', 'Progreso', 'Contenido']) {
       expect(bottom).toContain(`<span aria-hidden="true">${label}</span>`);
     }
-    expect(bottom.match(/<svg/g)).toHaveLength(3);
-    expect(bottom.match(/focus-visible:outline-2/g)).toHaveLength(3);
+    expect(bottom.match(/<svg/g)).toHaveLength(4);
+    expect(bottom.match(/focus-visible:outline-2/g)).toHaveLength(4);
+    // Cada destino ocupa la altura completa de la barra (64 px, objetivo táctil).
+    expect(bottom).toContain('h-[64px]');
+    expect(bottom.match(/<li class="flex">/g)).toHaveLength(4);
+  });
+
+  it('RF-73: Progreso va entre Chat y Contenido en ambas navegaciones', () => {
+    for (const block of navBlocks(render('/app/estudiante'))) {
+      const order = ['Inicio', 'Chat', 'Progreso', 'Contenido'].map((label) =>
+        block.indexOf(label));
+      expect(order.every((position) => position >= 0)).toBe(true);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(block).toContain('href="/app/estudiante/progreso"');
+    }
   });
 
   it('en la intervención SOS ninguna sección queda activa', () =>
@@ -143,6 +170,7 @@ describe('Layout del estudiante', () => {
     '/app/estudiante',
     '/app/estudiante/cronograma/contenido-vigente',
     '/app/estudiante/chat/sesion/abc',
+    '/app/estudiante/progreso',
   ])('RF-43: %s muestra un único botón SOS, fuera de la navegación', (path) => {
     const html = render(path);
     const botones = [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)]
