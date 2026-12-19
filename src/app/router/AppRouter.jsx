@@ -20,7 +20,10 @@ import {
   DiaryHistoryPage,
   NewDiaryEntryPage,
 } from '@/features/diario/index.js';
-import { ConsumptionFrequencyPage } from '@/features/seguimiento/index.js';
+import {
+  AchievementsPage,
+  ConsumptionFrequencyPage,
+} from '@/features/seguimiento/index.js';
 import {
   BaselinePage,
   ConsentPage,
@@ -253,6 +256,12 @@ export function AppRouter() {
                 <Route
                   path="estudiante/progreso/frecuencia"
                   element={<ConsumptionFrequencyPage />}
+                />
+
+                {/* RF-72: «Mis logros»; se entra desde la pantalla de Progreso. */}
+                <Route
+                  path="estudiante/progreso/logros"
+                  element={<AchievementsPage />}
                 />
               </Route>
             </Route>

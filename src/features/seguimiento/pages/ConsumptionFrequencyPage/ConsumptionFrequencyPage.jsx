@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ListChecks, RefreshCw } from 'lucide-react';
 
 import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/index.js';
 import { Button } from '@/shared/components/ui/Button/index.js';
@@ -15,6 +15,10 @@ import {
   UnitSummaryCard,
 } from '../../components/ConsumptionSummary/index.js';
 import { toErrorDisplay } from '../../services/consumptionFrequency.js';
+import {
+  ACHIEVEMENTS_PATH,
+  ACHIEVEMENTS_TEXT,
+} from '../../types/achievements.js';
 import {
   FREQUENCY_LOAD_STATUS as L,
   STUDENT_HOME_PATH,
@@ -64,7 +68,8 @@ function FrequencyContent({ view }) {
 /*
  * RF-57, RF-58 y RF-59: página delgada. Frecuencia y racha se consultan por
  * separado: el fallo de una no oculta la otra y la unidad elegida solo
- * filtra la frecuencia (la racha es global del programa).
+ * filtra la frecuencia (la racha es global del programa). RF-72 solo
+ * aporta el enlace a «Mis logros».
  */
 export function ConsumptionFrequencyPage() {
   const page = useConsumptionFrequencyPage();
@@ -119,6 +124,18 @@ export function ConsumptionFrequencyPage() {
           Actualizar
         </Button>
       </header>
+
+      {/* RF-72: acceso a «Mis logros». Es solo un enlace: no consulta nada aquí. */}
+      <Link
+        to={ACHIEVEMENTS_PATH}
+        className="flex min-h-[44px] items-center justify-between gap-[var(--space-2)] rounded-[var(--radius-lg)] border border-[var(--surface-border)] bg-[var(--surface-card)] px-[var(--space-4)] py-[var(--space-3)] font-bold text-[var(--brand-700)] no-underline hover:bg-[var(--surface-hover)]"
+      >
+        <span className="inline-flex items-center gap-[var(--space-2)]">
+          <ListChecks size={20} strokeWidth={1.8} aria-hidden="true" />
+          {ACHIEVEMENTS_TEXT.link}
+        </span>
+        <ChevronRight size={20} strokeWidth={1.8} aria-hidden="true" />
+      </Link>
 
       <StreakSection streak={streak} />
 
