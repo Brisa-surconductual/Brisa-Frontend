@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hookStub, renderDirect } from '../../../test-utils/hookHarness.js';
+import { useLoginPage } from './useLoginPage.js';
+
+const mocks = vi.hoisted(() => ({
+  iniciarSesion: vi.fn(),
+  login: vi.fn(),
+  navigate: vi.fn(),
+  waitForSessionEnd: vi.fn(),
+}));
+
+vi.mock('react', async (importOriginal) =>
+  (await import('../../../test-utils/hookHarness.js')).mockReact(
+    await importOriginal(),
+  ),
+);
+vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('@/app/providers/index.js', () => ({
+  useAuth: () => ({
+    login: mocks.login,
+    waitForSessionEnd: mocks.waitForSessionEnd,
+  }),
+}));
+vi.mock('../../../api/inicioSesion.jsx', () => ({
+  iniciarSesion: mocks.iniciarSesion,
+}));
+
+const form = { email: 'qa@example.com', password: 'Clave123!' };
+const event = () => ({ preventDefault: vi.fn() });
+const captcha = (token = '') => ({ required: true, token, version: 1 });
+const now = 1_000_000;
+
+function render(values = {}) {
+  return renderDirect(() => useLoginPage(), { 0: form, 6: now, ...values });
+}
+
+describe('Control de intentos de inicio de sesión en la PWA', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    mocks.waitForSessionEnd.mockResolvedValue(undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('activa el captcha cuando el 401 lo exige', async () => {
+    mocks.iniciarSesion.mockRejectedValue({
+      response: {
+        status: 401,
+        data: { captcha_requerido: true, message: 'Credenciales inválidas.' },
+      },
+    });
+    await render().handleSubmit(event());
+    const captchaUpdater = hookStub.setters[4].mock.calls.at(-1)[0];
+    expect(
+      captchaUpdater({ required: false, token: '', version: 1 }),
+    ).toMatchObject({ required: true, token: '' });
+    expect(hookStub.setters[2]).toHaveBeenCalledWith('Credenciales inválidas.');
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
+
+  it('no envía credenciales mientras falta la prueba de verificación o está en pausa', async () => {
+    await render({ 4: captcha() }).handleSubmit(event());
+    await render({ 5: new Map([[form.email, now + 60_000]]) }).handleSubmit(
+      event(),
+    );
+    expect(mocks.iniciarSesion).not.toHaveBeenCalled();
+  });
+
+  it('envía el token una vez y fija la pausa a partir del 429', async () => {
+    mocks.iniciarSesion.mockRejectedValue({
+      response: {
+        status: 429,
+        data: { codigo: 'DEMASIADOS_INTENTOS', reintentar_en_segundos: 900 },
+      },
+    });
+    await render({ 4: captcha('prueba-unica') }).handleSubmit(event());
+    expect(mocks.iniciarSesion).toHaveBeenCalledWith({
+      ...form,
+      captchaToken: 'prueba-unica',
+    });
+    const consumed = hookStub.setters[4].mock.calls[0][0];
+    expect(consumed(captcha('prueba-unica'))).toEqual({
+      required: true,
+      token: '',
+      version: 2,
+    });
+    const pauseUpdater = hookStub.setters[5].mock.calls[0][0];
+    expect(pauseUpdater(new Map()).get(form.email)).toBe(now + 900_000);
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
+
+  it('habilita el ingreso al vencer la pausa y conserva el rol de psicología', async () => {
+    mocks.iniciarSesion.mockResolvedValue({
+      idUsuario: 'usuario',
+      rol: 'COORDINADOR_PSI',
+      estadoRegistro: 'REGISTRO_COMPLETO',
+      alcance: 'COMPLETA',
+      limiteInactividadMinutos: 15,
+    });
+    const page = render({ 5: new Map([[form.email, now]]) });
+    expect(page.isPaused).toBe(false);
+    await page.handleSubmit(event());
+    expect(mocks.login).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'COORDINADOR_PSI', alcance: 'COMPLETA' }),
+    );
+    expect(mocks.navigate).toHaveBeenCalledWith('/app', { replace: true });
+  });
+
+  it('mantiene el rol de una respuesta con envoltura y permite usar otro correo', async () => {
+    mocks.iniciarSesion.mockResolvedValue({
+      rol: 'ADMINISTRATIVO',
+      estadoRegistro: 'REGISTRO_COMPLETO',
+      respuesta: { idUsuario: 'id', alcance: 'COMPLETA' },
+    });
+    const page = render({ 5: new Map([['otro@example.com', now + 60_000]]) });
+    expect(page.isPaused).toBe(false);
+    await page.handleSubmit(event());
+    expect(mocks.login).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: 'ADMINISTRATIVO',
+        estadoRegistro: 'REGISTRO_COMPLETO',
+      }),
+    );
+  });
+});

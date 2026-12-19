@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SESSION_END_REASON } from '@/app/config/sessionConfig.js';
 import { useAuth } from '@/app/providers/index.js';
@@ -6,6 +6,7 @@ import { validateLoginForm } from '@/features/users/services/authValidation.js';
 import { getPostLoginPath } from '@/features/users/services/registrationState.js';
 import { iniciarSesion } from '../../../api/inicioSesion.jsx';
 import { clearFieldErrors, createLoginFormState, focusFirstInvalidField, hasValidationErrors } from '../utils/loginForm.js';
+import { describeLoginError, normalizeLoginEmail } from '../utils/loginSecurity.js';
 
 export function useLoginPage() {
   const navigate = useNavigate();
@@ -23,6 +24,37 @@ export function useLoginPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captcha, setCaptcha] = useState({ required: false, token: '', version: 0 });
+  const [pauseDeadlines, setPauseDeadlines] = useState(() => new Map());
+  const [now, setNow] = useState(() => Date.now());
+  const submittingRef = useRef(false);
+
+  const loginEmail = normalizeLoginEmail(form.email);
+  const pauseUntil = pauseDeadlines.get(loginEmail) ?? 0;
+  const remainingSeconds = Math.max(0, Math.ceil((pauseUntil - now) / 1000));
+  const isPaused = remainingSeconds > 0;
+
+  useEffect(() => {
+    if (!pauseUntil) return undefined;
+    const interval = setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+      if (currentTime >= pauseUntil) clearInterval(interval);
+    }, 500);
+    return () => clearInterval(interval);
+  }, [pauseUntil]);
+
+  function setCaptchaToken(token) {
+    const version = captcha.version;
+    setCaptcha((current) => current.version === version
+      ? { ...current, token: typeof token === 'string' ? token : '' }
+      : current);
+  }
+
+  function retryCaptcha() {
+    setCaptcha((current) => ({ required: false, token: '', version: current.version + 1 }));
+    setSubmitError('');
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -34,12 +66,16 @@ export function useLoginPage() {
 
     setErrors((currentErrors) => clearFieldErrors(currentErrors, name));
     setSubmitError('');
+    if (name === 'email' && normalizeLoginEmail(value) !== loginEmail) {
+      retryCaptcha();
+      setNow(Date.now());
+    }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (isSubmitting) {
+    if (submittingRef.current || isSubmitting || Date.now() < pauseUntil || (captcha.required && !captcha.token)) {
       return;
     }
 
@@ -51,8 +87,11 @@ export function useLoginPage() {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError('');
+    // Una prueba se consume en cada solicitud y no se reutiliza tras un rechazo.
+    setCaptcha((current) => ({ ...current, token: '', version: current.version + 1 }));
 
     try {
       // Un cierre de sesión en curso termina antes del login.
@@ -61,33 +100,36 @@ export function useLoginPage() {
       const data = await iniciarSesion({
         email: form.email,
         password: form.password,
+        ...(captcha.token ? { captchaToken: captcha.token } : {}),
       });
       
 
       const infoUsuario = data.respuesta ? data.respuesta : data;
+      const role = data.rol ?? infoUsuario.rol;
+      const estadoRegistro = data.estadoRegistro ?? infoUsuario.estadoRegistro;
 
       login({
         email: form.email,
-        role: data.rol,
-        estadoRegistro: data.estadoRegistro,
+        role,
+        estadoRegistro,
         idUsuario: infoUsuario.idUsuario,
         alcance: infoUsuario.alcance,
         limiteInactividadMinutos: infoUsuario.limiteInactividadMinutos,
       });
 
-      navigate(getPostLoginPath(data.estadoRegistro), { replace: true });
+      navigate(getPostLoginPath(estadoRegistro), { replace: true });
     } catch (error) {
-      if (error?.response?.status === 401) {
-        setSubmitError(
-          'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.',
-        );
-        return;
+      const { message, captchaRequired, retrySeconds } = describeLoginError(error);
+      setCaptcha((current) => ({ ...current, required: captchaRequired ?? current.required, token: '' }));
+      if (retrySeconds > 0) {
+        const currentTime = Date.now();
+        setNow(currentTime);
+        setPauseDeadlines((current) => new Map(current).set(loginEmail, currentTime + retrySeconds * 1000));
+      } else {
+        setSubmitError(message);
       }
-
-      setSubmitError(
-        'No pudimos iniciar sesión. Verifica tu conexión e intenta nuevamente.',
-      );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -111,6 +153,13 @@ export function useLoginPage() {
     remoteLogoutUnconfirmed,
     submitError,
     isSubmitting,
+    isPaused,
+    remainingSeconds,
+    captchaRequired: captcha.required,
+    captchaToken: captcha.token,
+    captchaVersion: captcha.version,
+    setCaptchaToken,
+    retryCaptcha,
     handleChange,
     handleSubmit,
     goBack,

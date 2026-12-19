@@ -12,6 +12,7 @@ import { LoginBrandPanel } from './components/LoginBrandPanel.jsx';
 import { LoginForm } from './components/LoginForm.jsx';
 import { LoginNotice } from './components/LoginNotice.jsx';
 import { useLoginPage } from './hooks/useLoginPage.js';
+import { formatLoginCountdown } from './utils/loginSecurity.js';
 
 export function LoginPage() {
   const location = useLocation();
@@ -22,6 +23,13 @@ export function LoginPage() {
     remoteLogoutUnconfirmed,
     submitError,
     isSubmitting,
+    isPaused,
+    remainingSeconds,
+    captchaRequired,
+    captchaToken,
+    captchaVersion,
+    setCaptchaToken,
+    retryCaptcha,
     handleChange,
     handleSubmit,
     goBack,
@@ -115,10 +123,26 @@ export function LoginPage() {
               </LoginNotice>
             )}
 
+            {isPaused && (
+              <LoginNotice tone="warning" icon={Clock} title="Inicio de sesión en pausa" role="status">
+                Demasiados intentos. Podrás intentar de nuevo en{' '}
+                <span role="timer" aria-label="Tiempo restante" aria-live="off" className="font-bold tabular-nums">
+                  {formatLoginCountdown(remainingSeconds)}
+                </span>.
+                Si lo necesitas, puedes recuperar tu contraseña.
+              </LoginNotice>
+            )}
+
             <LoginForm
               form={form}
               errors={errors}
               isSubmitting={isSubmitting}
+              isPaused={isPaused}
+              captchaRequired={captchaRequired}
+              captchaToken={captchaToken}
+              captchaVersion={captchaVersion}
+              onCaptchaToken={setCaptchaToken}
+              onRetryCaptcha={retryCaptcha}
               onChange={handleChange}
               onSubmit={handleSubmit}
               onForgotPassword={goToRecover}
