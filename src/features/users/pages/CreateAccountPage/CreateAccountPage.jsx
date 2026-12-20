@@ -17,6 +17,7 @@ export function CreateAccountPage() {
     errors,
     submitError,
     isSubmitting,
+    captcha,
     handleChange,
     handleSubmit,
   } = useCreateAccountPage();
@@ -44,6 +45,7 @@ export function CreateAccountPage() {
         form={form}
         errors={errors}
         isSubmitting={isSubmitting}
+        captcha={captcha}
         onChange={handleChange}
         onSubmit={handleSubmit}
       />

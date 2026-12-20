@@ -20,8 +20,15 @@ En Settings > Secrets and variables > Actions del repositorio frontend:
 | Variable | CLOUDFLARE_ACCOUNT_ID | Identificador de esa cuenta |
 | Variable | CLOUDFLARE_PROJECT_NAME | Nombre exacto del proyecto Pages |
 | Variable | CLOUDFLARE_DEPLOY_ENABLED | false durante la preparación; true cuando esté configurado |
+| Variable | VITE_TURNSTILE_SITE_KEY | Site key pública del captcha; vacía no muestra el widget. Se incorpora al compilar, por eso va aquí y no en Pages |
 
 El workflow usa Node 22, `npm ci` con el lock existente, lint de los archivos de configuración/proxy, tests existentes, tests del proxy y `npm run build`. Wrangler publica `dist` junto con la función ubicada en `functions/api/[[path]].js` y `public/_routes.json`. El lint es incremental y no certifica todo el repositorio.
+
+## Apagar el captcha
+
+Si hay que apagarlo (por ejemplo, porque el proveedor está caído): poner `CAPTCHA_ACTIVO=false` en el backend y además vaciar o borrar la variable `VITE_TURNSTILE_SITE_KEY` del repositorio y volver a compilar y publicar (workflow sobre `master`). No basta con el backend: con la site key compilada y el script bloqueado, registro y recuperación no dejan enviar el formulario.
+
+Al revés, activar `CAPTCHA_ACTIVO=true` sin site key compilada deja registro y recuperación respondiendo 422.
 
 ## Conexión con el backend
 

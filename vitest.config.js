@@ -8,5 +8,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     passWithNoTests: true,
+    // Las pruebas no dependen del .env ni del entorno del job: cada una que
+    // necesite la site key la define con vi.stubEnv.
+    env: { VITE_TURNSTILE_SITE_KEY: '' },
   },
 });

@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react';
 
+import { CaptchaWidget } from '../../../components/CaptchaWidget/index.js';
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
@@ -7,6 +8,7 @@ export function RecoverRequestForm({
   form,
   errors,
   isSubmitting,
+  captcha,
   onChange,
   onSubmit,
 }) {
@@ -36,12 +38,17 @@ export function RecoverRequestForm({
         required
       />
 
+      {captcha?.enabled && (
+        <CaptchaWidget key={captcha.version} siteKey={captcha.siteKey} onToken={captcha.setToken} />
+      )}
+
       <Button
         type="submit"
         size="large"
         fullWidth
         loading={isSubmitting}
         loadingText="Procesando solicitud..."
+        disabled={captcha ? !captcha.ready : false}
       >
         Enviar código
       </Button>

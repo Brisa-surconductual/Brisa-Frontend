@@ -134,6 +134,9 @@ export function useReviewPage() {
       const payload = {
         correoElectronico: account.email,
         contrasena: account.password,
+        ...(account.paseRegistro
+          ? { paseRegistro: account.paseRegistro }
+          : {}),
         ...normalizedBaseline,
       };
 
@@ -148,6 +151,19 @@ export function useReviewPage() {
         REGISTRATION_OUTCOME.CREATION_REJECTED
       ) {
         const { error } = result;
+
+        if (error?.response?.data?.codigo === 'PASE_REGISTRO_INVALIDO') {
+          navigate('/registro/cuenta', {
+            replace: true,
+            state: {
+              verificationExpired: getApiErrorText(
+                error,
+                'La verificación venció. Vuelva a iniciar el registro.',
+              ),
+            },
+          });
+          return;
+        }
 
         setSubmitError(
           getApiErrorText(

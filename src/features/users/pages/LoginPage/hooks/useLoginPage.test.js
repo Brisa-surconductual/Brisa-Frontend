@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hookStub, renderDirect } from '../../../test-utils/hookHarness.js';
+import { CaptchaWidget } from '../../../components/CaptchaWidget/index.js';
+import {
+  findAll,
+  hookStub,
+  renderDirect,
+} from '../../../test-utils/hookHarness.js';
+import { LoginCaptcha } from '../components/LoginCaptcha.jsx';
+import { LoginForm } from '../components/LoginForm.jsx';
+import { LoginPage } from '../LoginPage.jsx';
 import { useLoginPage } from './useLoginPage.js';
 
 const mocks = vi.hoisted(() => ({
@@ -92,6 +100,55 @@ describe('Control de intentos de inicio de sesión en la PWA', () => {
     const pauseUpdater = hookStub.setters[5].mock.calls[0][0];
     expect(pauseUpdater(new Map()).get(form.email)).toBe(now + 900_000);
     expect(mocks.login).not.toHaveBeenCalled();
+  });
+
+  // Sin DOM no se monta el widget real: se recorren las props que lo conectan.
+  it('el token que entrega el widget llega al estado del hook', () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site');
+    const find = (tree, type) => findAll(tree, (node) => node.type === type)[0];
+    const page = renderDirect(LoginPage, { 0: form, 4: captcha(), 6: now });
+    const setCaptcha = hookStub.setters[4];
+
+    const loginForm = renderDirect(LoginForm, {}, find(page, LoginForm).props);
+    const loginCaptcha = find(loginForm, LoginCaptcha);
+    const widget = find(LoginCaptcha(loginCaptcha.props), CaptchaWidget);
+    widget.props.onToken('del-widget');
+
+    expect(setCaptcha.mock.calls[0][0](captcha())).toEqual(
+      captcha('del-widget'),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  // El widget remontado al enviar puede entregar antes de que llegue el rechazo.
+  async function rechazarTrasNuevoToken(error) {
+    let state = captcha('viejo');
+    const aplicar = () => {
+      for (const [update] of hookStub.setters[4].mock.calls.splice(0))
+        state = update(state);
+    };
+    mocks.iniciarSesion.mockImplementation(async () => {
+      aplicar();
+      state = { ...state, token: 'nuevo' };
+      throw error;
+    });
+    await render({ 4: state }).handleSubmit(event());
+    aplicar();
+    return state;
+  }
+
+  it('conserva el token nuevo que llega antes del rechazo', async () => {
+    const state = await rechazarTrasNuevoToken({
+      response: { status: 401, data: { captcha_requerido: true } },
+    });
+    expect(state).toEqual({ required: true, token: 'nuevo', version: 2 });
+  });
+
+  it('descarta el token si el captcha deja de exigirse', async () => {
+    const state = await rechazarTrasNuevoToken({
+      response: { status: 429, data: { reintentar_en_segundos: 900 } },
+    });
+    expect(state).toEqual({ required: false, token: '', version: 2 });
   });
 
   it('habilita el ingreso al vencer la pausa y conserva el rol de psicología', async () => {

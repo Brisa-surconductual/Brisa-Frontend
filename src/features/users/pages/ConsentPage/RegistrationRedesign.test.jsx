@@ -32,6 +32,10 @@ vi.mock('react', async (importOriginal) =>
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal()),
   useNavigate: () => mocks.navigate,
+  useLocation: () => ({ state: null }),
+}));
+vi.mock('../../api/verificacionRegistro.js', () => ({
+  verificarRegistro: vi.fn().mockResolvedValue({ paseRegistro: 'pase' }),
 }));
 
 vi.mock('../../hooks/useRegistration.js', () => ({
@@ -132,7 +136,7 @@ describe('Crear cuenta (CP-05)', () => {
     });
 
     await handleSubmit(event());
-    expect(mocks.saveAccount).toHaveBeenCalledWith({ email: 'qa@example.com', password: 'Brisa#2026' });
+    expect(mocks.saveAccount).toHaveBeenCalledWith({ email: 'qa@example.com', password: 'Brisa#2026', paseRegistro: 'pase' });
     expect(mocks.navigate).toHaveBeenCalledWith('/registro/consentimiento', { replace: true });
   });
 

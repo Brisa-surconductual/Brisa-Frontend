@@ -1,8 +1,12 @@
 import { ShieldCheck } from 'lucide-react';
+import { CaptchaWidget } from '../../../components/CaptchaWidget/index.js';
 import { LoginNotice } from './LoginNotice.jsx';
 
-/** El proveedor de captcha se conectará aquí, entregando el token de un solo uso a onToken. */
-export function LoginCaptcha({ disabled, onRetry }) {
+/** Verificación que el backend exige tras varios intentos fallidos (RF-02). */
+export function LoginCaptcha({ disabled, onToken, onRetry }) {
+  const siteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
+  if (siteKey) return <CaptchaWidget siteKey={siteKey} onToken={onToken} />;
+
   return (
     <LoginNotice
       tone="warning"

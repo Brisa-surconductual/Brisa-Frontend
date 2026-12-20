@@ -127,7 +127,12 @@ export function useLoginPage() {
       navigate(returnPath ?? path, { replace: true });
     } catch (error) {
       const { message, captchaRequired, retrySeconds } = describeLoginError(error);
-      setCaptcha((current) => ({ ...current, required: captchaRequired ?? current.required, token: '' }));
+      // El token enviado ya se descartó: el actual es del widget nuevo y puede
+      // haber llegado antes del rechazo. Solo se borra si el widget se retira.
+      setCaptcha((current) => {
+        const required = captchaRequired ?? current.required;
+        return { ...current, required, token: required ? current.token : '' };
+      });
       if (retrySeconds > 0) {
         const currentTime = Date.now();
         setNow(currentTime);
