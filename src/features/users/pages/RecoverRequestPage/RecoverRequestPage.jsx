@@ -13,6 +13,7 @@ export function RecoverRequestPage() {
     errors,
     submitError,
     isSubmitting,
+    captcha,
     handleChange,
     handleSubmit,
     goBack,
@@ -33,6 +34,7 @@ export function RecoverRequestPage() {
         form={form}
         errors={errors}
         isSubmitting={isSubmitting}
+        captcha={captcha}
         onChange={handleChange}
         onSubmit={handleSubmit}
       />

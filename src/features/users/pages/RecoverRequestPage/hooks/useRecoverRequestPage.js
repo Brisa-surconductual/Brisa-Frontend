@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { solicitarRecuperacionContrasena } from '@/features/users/api/recuperacionContrasena.jsx';
+import { useCaptcha } from '../../../hooks/useCaptcha.js';
 import { validateRecoverRequestForm } from '@/features/users/services/authValidation.js';
 import { toApiError } from '@/shared/utils/apiError.js';
 
@@ -19,6 +20,7 @@ export function useRecoverRequestPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const captcha = useCaptcha();
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -47,12 +49,17 @@ export function useRecoverRequestPage() {
       return;
     }
 
+    if (!captcha.ready) {
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
       await solicitarRecuperacionContrasena({
         email: form.email,
+        ...(captcha.token ? { captchaToken: captcha.token } : {}),
       });
 
       navigate('/recuperar/nueva', {
@@ -60,6 +67,7 @@ export function useRecoverRequestPage() {
       });
     } catch (error) {
       setSubmitError(toApiError(error));
+      captcha.reset();
     } finally {
       setIsSubmitting(false);
     }
@@ -74,6 +82,7 @@ export function useRecoverRequestPage() {
     errors,
     submitError,
     isSubmitting,
+    captcha,
     handleChange,
     handleSubmit,
     goBack,

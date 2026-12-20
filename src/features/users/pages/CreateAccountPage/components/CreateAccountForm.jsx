@@ -13,6 +13,8 @@ import {
   TextField,
 } from '../../../../../shared/components/ui/TextField/index.js';
 
+import { CaptchaWidget } from '../../../components/CaptchaWidget/index.js';
+
 import {
   PasswordField,
 } from './PasswordField.jsx';
@@ -22,6 +24,7 @@ export function CreateAccountForm({
   form,
   errors,
   isSubmitting,
+  captcha,
   onChange,
   onSubmit,
 }) {
@@ -87,12 +90,17 @@ export function CreateAccountForm({
         </p>
       </div>
 
+      {captcha?.enabled && (
+        <CaptchaWidget key={captcha.version} siteKey={captcha.siteKey} onToken={captcha.setToken} />
+      )}
+
       <Button
         type="submit"
         size="large"
         fullWidth
         loading={isSubmitting}
         loadingText="Creando cuenta..."
+        disabled={captcha ? !captcha.ready : false}
       >
         Crear mi cuenta
       </Button>
