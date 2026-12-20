@@ -8,7 +8,7 @@ import { resetDemoSource } from './cohortDemoSource.js';
 import { resetDemoScenarios } from './demoScenarioTestEnv.js';
 import { getParticipantNarrativeProgress, getParticipantNotificationInteraction } from './engagementSource.js';
 import { removeCohortParticipant } from './participantSource.js';
-import { DEMO_TRACKING_REFERENCES } from './trackingDemoData.js';
+import { DEMO_PARTICIPANT_REFERENCES } from './profileSectionDemoParticipants.js';
 import { getParticipantAlertHistory, getParticipantTrackingProfile } from './trackingSource.js';
 
 // Tiempo real: la demostración se carga con import() dinámico.
@@ -20,7 +20,7 @@ function enableDemo({ narrative, notifications } = {}) {
 }
 
 const COHORT = 'demo-cohorte-b';
-const REF = (n) => DEMO_TRACKING_REFERENCES[`demo-participante-${n}`];
+const REF = (n) => DEMO_PARTICIPANT_REFERENCES[`demo-participante-${n}`];
 const codeOf = async (promise) => (await promise.catch((error) => error)).code;
 
 const narrativeOf = async (reference, cohortId = COHORT) =>
@@ -143,7 +143,7 @@ describe('Interacción con notificaciones de demostración (RF-131)', () => {
 
   it('participante de Piloto C con valores inválidos: no disponibles, nunca corregidos', async () => {
     enableDemo();
-    const { data } = await notificationsOf(DEMO_TRACKING_REFERENCES['demo-participante-8'], 'demo-cohorte-c');
+    const { data } = await notificationsOf(DEMO_PARTICIPANT_REFERENCES['demo-participante-8'], 'demo-cohorte-c');
 
     for (const field of ['sent', 'delivered', 'opened']) expect(data.counts[field].state).toBe(INDICATOR_STATE.NOT_AVAILABLE);
     expect(data.rates.openRate.state).toBe(INDICATOR_STATE.NOT_AVAILABLE);
@@ -214,13 +214,11 @@ describe('Aislamiento y autorización independientes', () => {
     expect(await codeOf(getParticipantNotificationInteraction(COHORT, REF(3)))).toBe(TRACKING_QUERY_ERROR.OUTSIDE_COHORT);
   });
 
-  it('M06 denegado no afecta a M07, ni M07 a M06, ni ninguno a la ficha o al historial', async () => {
+  it('M06 denegado no afecta a M07, ni M07 a M06', async () => {
     enableDemo({ narrative: 'denegado', notifications: 'error' });
 
     expect((await narrativeOf(REF(4))).outcome).toBe(SECTION_OUTCOME.DENIED);
     await expect(getParticipantNotificationInteraction(COHORT, REF(4))).rejects.toThrow();
-    expect((await getParticipantTrackingProfile(COHORT, 'PART-0004')).modo_consulta).toBe('SOLO_LECTURA');
-    expect((await getParticipantAlertHistory(COHORT, REF(4))).modo_consulta).toBe('SOLO_LECTURA');
 
     vi.stubEnv('VITE_M08_NARRATIVE_SCENARIO', 'narrativa');
     vi.stubEnv('VITE_M08_NOTIFICATIONS_SCENARIO', 'denegado');
@@ -228,12 +226,12 @@ describe('Aislamiento y autorización independientes', () => {
     expect((await notificationsOf(REF(4))).outcome).toBe(SECTION_OUTCOME.DENIED);
   });
 
-  it('los escenarios de la ficha y del historial no afectan a M06 ni M07', async () => {
+  it('M06 y M07 no dependen del seguimiento: la ficha y el historial reales no se consultan en la demostración', async () => {
     enableDemo();
-    vi.stubEnv('VITE_M08_PROFILE_SCENARIO', 'denegado');
-    vi.stubEnv('VITE_M08_ALERT_HISTORY_SCENARIO', 'error');
 
     expect((await narrativeOf(REF(4))).outcome).toBe(SECTION_OUTCOME.OK);
     expect((await notificationsOf(REF(4))).outcome).toBe(SECTION_OUTCOME.OK);
+    await expect(getParticipantTrackingProfile(COHORT, 'PART-0004')).rejects.toThrow('no está disponible en la demostración');
+    await expect(getParticipantAlertHistory(COHORT, REF(4))).rejects.toThrow('no está disponible en la demostración');
   });
 });

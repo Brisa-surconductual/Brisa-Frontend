@@ -71,9 +71,11 @@ import { useTemporalLocation } from './hooks/useTemporalLocation.js';
  * advertencia de desactualización que marque el backend. La caída de
  * M05 no impide consultar las demás secciones; una denegación o un
  * problema de identidad de la ficha sí (services/profileSectionGate).
- * Las secciones de historial, narrativa, notificaciones y ubicación
- * temporal solo existen en la demostración: en la API aún no están
- * integradas y se indica sin ocultar el perfil.
+ * Las secciones de narrativa, notificaciones y ubicación temporal solo
+ * existen en la demostración: en la API aún no están integradas y se
+ * indica sin ocultar el perfil. En la demostración, en cambio, la ficha,
+ * el historial y la exportación (integrados con el backend) no se
+ * consultan: la cohorte es ficticia y nunca se combina con datos reales.
  *
  * La página solo compone; el estado vive en los hooks.
  */
@@ -126,6 +128,10 @@ const STATUS_NOTICE = Object.freeze({
     tone: 'danger', icon: AlertTriangle, role: 'alert', title: 'Ficha no disponible',
     message: 'No fue posible cargar el perfil de seguimiento individual.',
   }),
+  [PROFILE_STATUS.DEMO_UNAVAILABLE]: Object.freeze({
+    tone: 'warning', icon: FlaskConical, role: 'note', title: 'No disponible en la demostración',
+    message: 'Las cohortes de la demostración son ficticias. Los indicadores, el historial de alertas y la exportación del participante solo funcionan con cohortes reales: aquí no se consultan ni se muestran datos ficticios. Las secciones de gamificación, notificaciones y ubicación temporal que aparecen debajo son ficticias.',
+  }),
 });
 
 const unitsLabel = (value) =>
@@ -165,12 +171,12 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
   const participantConfirmed = !isLoading && (status === PROFILE_STATUS.READY || status === PROFILE_STATUS.NO_PROFILE);
   const showCode = participantConfirmed && code;
   // RF-38 y RF-145: el código confirmado por la API real (perfil o 204,
-  // tras comprobar la pertenencia a la cohorte) es auténtico; nunca el de
-  // la demostración.
-  const authenticCode = participantConfirmed && !isDemo;
+  // tras comprobar la pertenencia a la cohorte) es auténtico. En la
+  // demostración la ficha no se consulta y nunca hay código confirmado.
+  const authenticCode = participantConfirmed;
   // RF-149: la ficha degradada se muestra con su advertencia.
   const profileStale = participantConfirmed && isStale(freshness);
-  // Las secciones dependientes solo existen en la demostración, y se
+  // Las secciones de M06, M07 y M04 solo existen en la demostración, y se
   // consultan salvo denegación o problema de identidad.
   const sectionsEnabled = isDemo && allowsDependentSections({ status, isLoading });
   const sectionsPending = !isDemo && participantConfirmed;
@@ -271,14 +277,6 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
         seudonimizado del participante.
       </ReadOnlyNotice>
 
-      {isDemo && (
-        <CohortNotice tone="warning" icon={FlaskConical} title="Datos de demostración" role="note">
-          Ficha ficticia del modo de desarrollo. No representa datos reales de
-          seguimiento ni se calcula a partir de la elegibilidad de la cohorte.
-          Las negativas de acceso también son simuladas.
-        </CohortNotice>
-      )}
-
       {isLoading && (
         <div aria-busy="true" className="flex flex-col gap-[var(--space-4)]">
           <p role="status" className="sr-only">
@@ -315,8 +313,6 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
           {status === PROFILE_STATUS.DENIED && isIndividualPermissionDenial(failure) && (
             <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
           )}
-          {status === PROFILE_STATUS.DENIED && isDemo &&
-            ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>
       )}
 
@@ -361,6 +357,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                   detail={unitsLabel(profile.completedUnits)}
                   description="Categoría reportada por el módulo de seguimiento."
                   state={profile.states?.level}
+                  calculatedAt={profile.calculatedAt?.level}
                 />
                 <ProfileIndicator
                   icon={Activity}
@@ -369,6 +366,8 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                   detail={daysLabel(profile.daysWithRecord)}
                   description="Reportada por el módulo de seguimiento."
                   state={profile.states?.adherence ?? profile.states?.daysWithRecord}
+                  // La fecha acompaña al mismo estado que se muestra.
+                  calculatedAt={profile.states?.adherence ? profile.calculatedAt?.adherence : profile.calculatedAt?.daysWithRecord}
                 />
                 <div className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-[var(--space-5)] shadow-[var(--shadow-sm)]">
                   <dt className="inline-flex items-center gap-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--text-secondary)]">
@@ -377,7 +376,7 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                   </dt>
                   <dd className="m-0 flex flex-col gap-[var(--space-2)]">
                     <ConsumptionTrendBadge trend={profile.trend} />
-                    <IndicatorStateBadge state={profile.states?.trend} />
+                    <IndicatorStateBadge state={profile.states?.trend} calculatedAt={profile.calculatedAt?.trend} />
                   </dd>
                 </div>
               </dl>
@@ -463,7 +462,6 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
                 freshness={history.freshness}
                 isLoading={history.isLoading}
                 hasSummaryMismatch={history.hasSummaryMismatch}
-                isDemo={isDemo}
                 retry={history.retry}
                 failure={history.failure}
                 page={history.page}
@@ -472,9 +470,16 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
             </SectionErrorBoundary>
           )}
 
-          {!participantConfirmed && (
+          {!participantConfirmed && !isDemo && (
             <CohortNotice tone="neutral" icon={Hourglass} title="Historial no consultado" role="status">
               El historial se consulta cuando la ficha esté disponible.
+            </CohortNotice>
+          )}
+
+          {isDemo && (
+            <CohortNotice tone="warning" icon={FlaskConical} title="No disponible en la demostración" role="note">
+              El historial de alertas solo funciona con cohortes reales: en la
+              demostración no se consulta ni se muestran alertas ficticias.
             </CohortNotice>
           )}
         </div>

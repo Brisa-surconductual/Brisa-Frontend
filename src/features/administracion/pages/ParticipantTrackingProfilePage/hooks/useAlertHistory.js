@@ -18,6 +18,8 @@ const STATUS_BY_OUTCOME = Object.freeze({
   [ALERT_HISTORY_OUTCOME.OK]: HISTORY_STATUS.READY,
   [ALERT_HISTORY_OUTCOME.EMPTY]: HISTORY_STATUS.EMPTY,
   [ALERT_HISTORY_OUTCOME.MALFORMED]: HISTORY_STATUS.ERROR,
+  // En la primera página no puede haber alertas fuera de rango: incoherente.
+  [ALERT_HISTORY_OUTCOME.OUT_OF_RANGE]: HISTORY_STATUS.ERROR,
 });
 
 /*
@@ -30,12 +32,13 @@ const STATUS_BY_OUTCOME = Object.freeze({
  * un fallo del historial no oculta los indicadores de la ficha.
  *
  * `activeAlerts` (resumen de RF-128) solo sirve para detectar si difiere
- * de las alertas ACTIVA del historial; no se corrige ninguno. Solo se
- * compara cuando el historial cabe en una página.
+ * de las alertas abiertas (ACTIVA o PENDIENTE) del historial; no se
+ * corrige ninguno. Solo se compara cuando el historial cabe en una página.
  *
- * Pagina de 20 en 20. Un 204 con `offset > 0` (página fuera de rango)
- * vuelve una sola vez a la primera. `failure` conserva `status`, `codigo`
- * y `mensaje` del error para mostrar el texto del backend.
+ * Pagina de 20 en 20. Con `offset > 0`, un 204 o un 200 con `items: []`
+ * y `total > 0` (página fuera de rango) vuelven una sola vez a la
+ * primera. `failure` conserva `status`, `codigo` y `mensaje` del error
+ * para mostrar el texto del backend.
  */
 export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, source = DEFAULT_SOURCE } = {}) {
   const [alerts, setAlerts] = useState(null);
@@ -75,6 +78,12 @@ export function useAlertHistory({ cohortId, code, enabled, activeAlerts = null, 
 
         const result = interpretAlertHistoryResponse(response);
         if (!active) return;
+
+        // 200 con `items: []` y `total > 0`: hay alertas, pero no en esta página.
+        if (result.outcome === ALERT_HISTORY_OUTCOME.OUT_OF_RANGE && offset > 0) {
+          setOffset(0);
+          return;
+        }
 
         // La marca solo cuenta tras autorizar y aislar la respuesta (RF-149).
         const visible = result.outcome === ALERT_HISTORY_OUTCOME.OK || result.outcome === ALERT_HISTORY_OUTCOME.EMPTY;

@@ -56,7 +56,7 @@ const PROFILE_STATE = Object.freeze({
   profile: PROFILE,
   status: PROFILE_STATUS.READY,
   isLoading: false,
-  isDemo: true,
+  isDemo: false,
   headingRef: { current: null },
   retry: vi.fn(),
 });
@@ -111,7 +111,7 @@ describe('Integración con la ficha (RF-128)', () => {
     const summary = html.slice(html.indexOf('id="alertas-activas"'), html.indexOf('aria-labelledby="historial-alertas"'));
 
     expect(summary.match(/<li\b/g)).toHaveLength(1);
-    expect(textOf(sectionOf(html))).toMatch(/Solo las que figuran como «Activa» forman parte del resumen de alertas activas/);
+    expect(textOf(sectionOf(html))).toMatch(/Las alertas abiertas, que pueden figurar como «Activa» o «Pendiente», forman parte del resumen de alertas activas; las atendidas se conservan en el historial, pero dejan de contarse como activas\./);
     expect(sectionOf(html).match(/<li\b/g)).toHaveLength(5);
   });
 
@@ -333,14 +333,11 @@ describe('Estados de la sección', () => {
     expect(html).toContain('X-1');
   });
 
-  it('historial denegado en demostración: aclara que es simulado', () => {
-    expect(textOf(sectionOf(render({}, { status: ALERT_HISTORY_STATUS.DENIED, alerts: null })))).toContain('Resultado simulado por la fuente de demostración');
-  });
-
   it('si el resumen y el historial difieren lo indica, sin corregir ninguno', () => {
     const html = render({}, { hasSummaryMismatch: true });
 
     expect(textOf(sectionOf(html))).toContain('El resumen y el historial no coinciden');
+    expect(textOf(sectionOf(html))).toContain('Las alertas activas del resumen y las abiertas del historial, que pueden figurar como «Activa» o «Pendiente», son distintas.');
     expect(sectionOf(html).match(/<li\b/g)).toHaveLength(5);
     expect(html.slice(html.indexOf('id="alertas-activas"'), html.indexOf('aria-labelledby="historial-alertas"')).match(/<li\b/g)).toHaveLength(1);
   });

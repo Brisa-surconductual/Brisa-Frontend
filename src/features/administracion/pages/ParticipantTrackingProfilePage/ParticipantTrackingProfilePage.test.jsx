@@ -94,6 +94,27 @@ describe('Ficha individual (RF-128): presentación', () => {
     expect(text).toContain('Desactualizado');
   });
 
+  it('cada estado lleva la fecha de su último cálculo correcto; la de adherencia sigue al estado mostrado', () => {
+    const text = textOf(render({
+      profile: {
+        ...PROFILE,
+        states: { level: 'CALCULANDO', daysWithRecord: 'ERROR_CALCULO', trend: 'DESACTUALIZADO' },
+        calculatedAt: {
+          level: '2026-12-18T15:00:00.000Z',
+          daysWithRecord: '2026-12-17T15:00:00.000Z',
+          adherence: '2026-12-01T15:00:00.000Z',
+          trend: '2026-12-16T15:00:00.000Z',
+        },
+      },
+    }));
+
+    expect(text).toContain('Calculando Último cálculo correcto: 18 de dic de 2026, 10:00');
+    expect(text).toContain('Error de cálculo Último cálculo correcto: 17 de dic de 2026, 10:00');
+    expect(text).toContain('Desactualizado Último cálculo correcto: 16 de dic de 2026, 10:00');
+    // Sin estado de adherencia, su fecha no acompaña a otro estado.
+    expect(text).not.toContain('1 de dic de 2026');
+  });
+
   it('pide la ficha con la cohorte y el código auténtico de la ruta, y vuelve al listado', () => {
     const html = render({});
 
@@ -116,8 +137,7 @@ describe('Ficha individual (RF-128): presentación', () => {
 
     expect(text).toContain('Información de solo lectura');
     expect(text).toContain('no pueden modificarse desde aquí');
-    expect(text).not.toContain('Datos de demostración');
-    expect(textOf(render({ isDemo: true }))).toContain('Datos de demostración');
+    expect(text).not.toContain('demostración');
   });
 
   it('nivel de progreso como categoría, adherencia en %, tendencia, alertas activas con estado y fecha', () => {
@@ -271,9 +291,14 @@ describe('Estados de la ficha', () => {
     expect(html.includes('Reintentar')).toBe(retry);
   });
 
-  it('acceso denegado en demostración: aclara que es simulado', () => {
-    expect(textOf(render({ isDemo: true, status: PROFILE_STATUS.DENIED, code: null, profile: null }))).toContain('Resultado simulado por la fuente de demostración');
-    expect(textOf(render({ status: PROFILE_STATUS.DENIED, code: null, profile: null }))).not.toContain('simulado');
+  it('demostración: la ficha real no se consulta y no hay ficha ficticia, historial ni exportación', () => {
+    const html = render({ isDemo: true, status: PROFILE_STATUS.DEMO_UNAVAILABLE, code: null, profile: null, isLoading: false });
+    const text = textOf(html);
+
+    expect(text).toContain('No disponible en la demostración');
+    expect(text).toContain('Las cohortes de la demostración son ficticias');
+    expect(text).toContain('El historial de alertas solo funciona con cohortes reales');
+    expect(html).not.toMatch(/id="indicadores-principales"|Reintentar|Exportar/);
   });
 
   it('sesión vencida (401): lleva al inicio de sesión sin pintar la ficha', () => {
@@ -286,6 +311,15 @@ describe('Estados de la ficha', () => {
     const html = render(null);
 
     expect(html).toContain('Cargando la ficha de seguimiento');
-    expect(html).not.toMatch(/Datos de demostración|id="indicadores-principales"/);
+    expect(html).not.toMatch(/demostración|id="indicadores-principales"/);
+  });
+
+  it('con el hook real y VITE_M08_DEMO=true: aviso de no disponible, sin carga de la ficha real', () => {
+    vi.stubEnv('DEV', true);
+    vi.stubEnv('VITE_M08_DEMO', 'true');
+    const html = render(null);
+
+    expect(textOf(html)).toContain('No disponible en la demostración');
+    expect(html).not.toMatch(/Cargando la ficha de seguimiento|id="indicadores-principales"/);
   });
 });

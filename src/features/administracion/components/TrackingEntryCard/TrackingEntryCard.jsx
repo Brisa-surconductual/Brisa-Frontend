@@ -14,7 +14,7 @@ import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLab
  * indicador sin dato se muestra como no disponible, nunca como 0. Con
  * `detailPath` enlaza a la ficha individual (RF-128).
  */
-function ProgressIndicator({ level, state }) {
+function ProgressIndicator({ level, state, calculatedAt }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
       <dt className="text-[var(--text-secondary)]">Nivel de progreso</dt>
@@ -23,14 +23,14 @@ function ProgressIndicator({ level, state }) {
       </dd>
       {state && (
         <dd className="m-0 w-full text-right">
-          <IndicatorStateBadge state={state} />
+          <IndicatorStateBadge state={state} calculatedAt={calculatedAt} />
         </dd>
       )}
     </div>
   );
 }
 
-function AdherenceIndicator({ value, state }) {
+function AdherenceIndicator({ value, state, calculatedAt }) {
   const percent = adherencePercent(value);
 
   return (
@@ -45,7 +45,7 @@ function AdherenceIndicator({ value, state }) {
             <span className="block h-full rounded-[var(--radius-full)] bg-[var(--brand-500)]" style={{ width: `${percent}%` }} />
           </span>
         )}
-        <IndicatorStateBadge state={state} />
+        <IndicatorStateBadge state={state} calculatedAt={calculatedAt} />
       </dd>
     </div>
   );
@@ -101,8 +101,8 @@ export function TrackingEntryCard({ entry, detailPath = null }) {
       </h3>
 
       <dl className="m-0 flex flex-col gap-[var(--space-3)] text-[length:var(--font-size-sm)]">
-        <ProgressIndicator level={entry.progressLevel} state={entry.states?.level} />
-        <AdherenceIndicator value={entry.adherence} state={entry.states?.adherence} />
+        <ProgressIndicator level={entry.progressLevel} state={entry.states?.level} calculatedAt={entry.calculatedAt?.level} />
+        <AdherenceIndicator value={entry.adherence} state={entry.states?.adherence} calculatedAt={entry.calculatedAt?.adherence} />
         <AlertsIndicator active={entry.activeAlertCount} attended={entry.attendedAlertCount} types={entry.activeAlertTypes} />
       </dl>
 

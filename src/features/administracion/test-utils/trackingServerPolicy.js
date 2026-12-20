@@ -1,7 +1,8 @@
 import { PROGRESS_LEVELS, SORT_DIRECTION, TRACKING_ALERT_FILTER, TRACKING_SORT_FIELD } from '../types/participantTracking.js';
 
 /*
- * EMULACIÓN DEL SERVIDOR (solo demostración). Replica la política del
+ * EMULACIÓN DEL SERVIDOR (solo pruebas; no lo importa ningún módulo de la
+ * aplicación). Replica la política del
  * backend de RF-142 (listado-indicadores.policy) sobre las filas con la
  * forma real, para que la interfaz nunca filtre ni ordene por su cuenta:
  *   - filtros combinados; con un rango de adherencia, una fila sin

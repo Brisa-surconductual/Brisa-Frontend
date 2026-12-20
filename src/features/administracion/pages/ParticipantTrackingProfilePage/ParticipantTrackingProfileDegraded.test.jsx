@@ -254,10 +254,10 @@ describe('Independencia de las secciones (RF-149)', () => {
     const html = render({ profile: { ...profile, profile: null, code: null } });
 
     for (const key of ['narrative', 'notifications', 'temporal']) expect(hooks.args[key].enabled).toBe(true);
-    // D5: el historial exige la ficha confirmada; con pestañas y un aviso neutro.
+    // D5: el historial exige la ficha confirmada; en la demostración nunca se consulta y lo dice.
     expect(hooks.args.history.enabled).toBe(false);
     expect(html).toContain('role="tablist"');
-    expect(textOf(html)).toContain('El historial se consulta cuando la ficha esté disponible.');
+    expect(textOf(html)).toContain('El historial de alertas solo funciona con cohortes reales');
     expect(textOf(headerBlock(html))).toMatch(/Módulo no disponible|Ficha no disponible/);
     expect(textOf(blockOf(html, 'progresion-narrativa'))).toContain('Fase de prueba');
     expect(textOf(blockOf(html, 'interaccion-notificaciones'))).toContain('Enviadas');

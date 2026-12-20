@@ -60,6 +60,8 @@ export const PROFILE_STATUS = Object.freeze({
   // RF-149: degradado sin fecha confiable del último dato.
   STALE_UNDATED: 'STALE_UNDATED',
   ERROR: 'ERROR',
+  // Modo de demostración del M08: la ficha real no se consulta.
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 });
 
 export function classifyProfileError(error) {

@@ -7,7 +7,8 @@ import { PROGRESS_LEVEL } from '../types/behavioralAggregate.js';
  * - El nivel de progreso es una categoría: nunca se convierte en
  *   porcentaje. Un valor desconocido no se muestra crudo.
  * - La adherencia llega como fracción entre 0 y 1 y se muestra en %
- *   (0.41 → «41 %») solo aquí, en la presentación.
+ *   con un decimal (0.719 → «71,9 %», 0.41 → «41 %») solo aquí, en la
+ *   presentación.
  * - `null` significa «no disponible», nunca 0.
  */
 const LEVEL_LABEL = Object.freeze({
@@ -29,11 +30,15 @@ export function progressLevelLabel(level) {
   return LEVEL_LABEL[level] ?? 'Nivel no reconocido';
 }
 
-const PERCENT = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+const PERCENT = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
-// Porcentaje entero de una fracción entre 0 y 1, o null.
+/*
+ * Porcentaje con un decimal de una fracción entre 0 y 1, o null. M05
+ * guarda la adherencia en 0–100 con un decimal y M-8 la entrega dividida
+ * entre 100 (71,9 → 0.719): se conserva ese decimal (0.719 → 71,9).
+ */
 export function adherencePercent(fraction) {
-  return typeof fraction === 'number' && Number.isFinite(fraction) ? Math.round(fraction * 100) : null;
+  return typeof fraction === 'number' && Number.isFinite(fraction) ? Math.round(fraction * 1000) / 10 : null;
 }
 
 export function adherenceLabel(fraction) {

@@ -10,7 +10,9 @@ import { sortAlertsChronologically } from './alertHistory.js';
  *     tipo_alerta, fuente_alerta, fecha_generacion, estado_resolucion,
  *     fecha_resolucion }] }
  *
- * 1. 204 (`null`/`undefined`): sin alertas.
+ * 1. 204 (`null`/`undefined`): sin alertas. Un 200 con `items: []` y
+ *    `total > 0` es una página fuera de rango (OUT_OF_RANGE), no un
+ *    historial vacío.
  * 2. La autorización y el aislamiento los dan el 403 y el 409 del
  *    backend (llegan como error, no por el cuerpo).
  * 3. `modo_consulta` distinto de SOLO_LECTURA, `items` que no es arreglo
@@ -41,6 +43,7 @@ const isValidItem = (item) =>
 const emptyPage = Object.freeze({ total: 0, offset: 0, limit: ALERT_HISTORY_PAGE_SIZE, count: 0 });
 const empty = Object.freeze({ outcome: ALERT_HISTORY_OUTCOME.EMPTY, alerts: Object.freeze([]), page: emptyPage });
 const malformed = Object.freeze({ outcome: ALERT_HISTORY_OUTCOME.MALFORMED });
+const outOfRange = Object.freeze({ outcome: ALERT_HISTORY_OUTCOME.OUT_OF_RANGE });
 
 export function interpretAlertHistoryResponse(response) {
   if (response === null || response === undefined) return empty;
@@ -49,7 +52,8 @@ export function interpretAlertHistoryResponse(response) {
 
   if (!Array.isArray(response.items) || !response.items.every(isValidItem)) return malformed;
 
-  if (response.items.length === 0) return empty;
+  // Con `total > 0` hay alertas en otras páginas: no es un historial vacío.
+  if (response.items.length === 0) return count(response.total, 0) > 0 ? outOfRange : empty;
 
   const alerts = sortAlertsChronologically(response.items.map(toAlert));
 

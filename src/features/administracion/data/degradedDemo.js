@@ -10,9 +10,8 @@ import { DATA_STATE } from '../types/dataFreshness.js';
  * almacenamiento: se marcan los mismos datos ficticios. No demuestra
  * resiliencia real.
  */
-// Posterior a todas las fechas de los datos ficticios de M05, M06 y M07
-// (la más reciente es del 9 de marzo a las 06:00): un último dato
-// disponible no puede ser anterior a los datos que acompaña.
+// Posterior a todas las fechas de los datos ficticios de M06 y M07: un
+// último dato disponible no puede ser anterior a los datos que acompaña.
 export const DEMO_LAST_AVAILABLE_AT = '2026-03-09T14:30:00-05:00';
 
 // Fecha sin zona horaria: no es confiable y la interfaz no la interpreta.
@@ -30,7 +29,7 @@ export const asStaleUndated = (response) => ({
   lastAvailableAt: UNRELIABLE_LAST_AVAILABLE_AT,
 });
 
-// Escenarios comunes de las fuentes que RF-149 cubre (M05, M06, M07).
+// Escenarios comunes de las fuentes de demostración que RF-149 cubre (M06, M07).
 export const DEGRADED_SCENARIO = Object.freeze({
   STALE: 'desactualizado',
   STALE_UNDATED: 'desactualizado-sin-fecha',

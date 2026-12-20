@@ -8,14 +8,14 @@ import {
   getNotificationsDemoScenario,
 } from '../utils/engagementDemoScenario.js';
 import { DEMO_NARRATIVE_PROGRESS, DEMO_NOTIFICATION_INTERACTION } from './engagementDemoData.js';
-import { DEMO_TRACKING_REFERENCES } from './trackingDemoData.js';
+import { DEMO_PARTICIPANT_REFERENCES } from './profileSectionDemoParticipants.js';
 
 describe('Progresión narrativa ficticia (RF-130)', () => {
   const entries = Object.values(DEMO_NARRATIVE_PROGRESS);
 
   it('solo tiene los campos que muestra la interfaz, con nombres explícitamente ficticios', () => {
     for (const [id, value] of Object.entries(DEMO_NARRATIVE_PROGRESS)) {
-      expect(DEMO_TRACKING_REFERENCES[id]).toBeDefined();
+      expect(DEMO_PARTICIPANT_REFERENCES[id]).toBeDefined();
       expect(Object.keys(value).sort()).toEqual(['achievements', 'activePhaseName', 'lastCompletedChapterName']);
       for (const name of [value.activePhaseName, value.lastCompletedChapterName]) {
         if (name !== null) expect(name).toMatch(/fictici/);
@@ -46,7 +46,7 @@ describe('Interacción con notificaciones ficticia (RF-131)', () => {
 
   it('solo tiene los totales y tasas de RF-131', () => {
     for (const [id, value] of Object.entries(DEMO_NOTIFICATION_INTERACTION)) {
-      expect(DEMO_TRACKING_REFERENCES[id]).toBeDefined();
+      expect(DEMO_PARTICIPANT_REFERENCES[id]).toBeDefined();
       expect(Object.keys(value).sort()).toEqual([
         'conversionRate', 'delivered', 'dismissalRate', 'dismissed', 'openRate', 'opened', 'sent', 'sessionsFromNotification',
       ]);

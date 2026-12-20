@@ -6,7 +6,7 @@ import { apiClient } from '@/shared/utils/apiClient.jsx';
 
 import { TrackingEntryCard } from '../../components/TrackingEntryCard/index.js';
 import { TrackingTable } from '../../components/TrackingTable/index.js';
-import { applyTrackingQuery } from '../../data/trackingDemoQuery.js';
+import { applyTrackingQuery } from '../../test-utils/trackingServerPolicy.js';
 import { listCohortTracking } from '../../data/trackingSource.js';
 import { effectiveSort, parseTrackingSearch } from '../../services/trackingQuery.js';
 import { interpretTrackingResponse } from '../../services/trackingResponse.js';

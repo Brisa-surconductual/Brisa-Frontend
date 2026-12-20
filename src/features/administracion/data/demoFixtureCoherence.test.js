@@ -13,11 +13,7 @@ import { DEMO_NARRATIVE_DATA } from './narrativeAggregateDemoData.js';
 import { DEMO_NOTIFICATION_DATA } from './notificationAggregateDemoData.js';
 import { DEMO_PARTICIPANT_CATALOG } from './participantCatalogDemoData.js';
 import { DEMO_PARTICIPANTS } from './participantDemoData.js';
-import {
-  DEMO_ALERT_HISTORY,
-  DEMO_TRACKING_PROFILES,
-  DEMO_TRACKING_REFERENCES,
-} from './trackingDemoData.js';
+import { DEMO_PARTICIPANT_REFERENCES } from './profileSectionDemoParticipants.js';
 
 /*
  * Coherencia entre los fixtures compartidos de la demostración M08 para
@@ -152,12 +148,10 @@ describe('Cohorte Piloto B: indicadores agregados compatibles con su población'
   });
 });
 
-describe('Cohorte Piloto B: seguimiento individual (RF-142, RF-128, RF-129)', () => {
-  it('todo activo tiene referencia, perfil e historial de seguimiento', () => {
+describe('Cohorte Piloto B: secciones de demostración de la ficha (RF-130, RF-131 y M04)', () => {
+  it('todo activo tiene su referencia opaca, que nunca es un seudónimo A7', () => {
     for (const { id } of activeB) {
-      expect(DEMO_TRACKING_REFERENCES[id]).toMatch(/^seg-[a-z0-9]{6}$/);
-      expect(DEMO_TRACKING_PROFILES[id]).toBeDefined();
-      expect(DEMO_ALERT_HISTORY[id]).toBeDefined();
+      expect(DEMO_PARTICIPANT_REFERENCES[id]).toMatch(/^seg-[a-z0-9]{6}$/);
     }
   });
 });

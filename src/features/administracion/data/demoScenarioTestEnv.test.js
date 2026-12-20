@@ -21,7 +21,7 @@ describe('Aislamiento de las pruebas frente al .env.local', () => {
   });
 
   it('deja cada escenario vacío, que equivale al predeterminado', () => {
-    vi.stubEnv('VITE_M08_PROFILE_SCENARIO', 'desactualizado');
+    vi.stubEnv('VITE_M08_NARRATIVE_SCENARIO', 'desactualizado');
     resetDemoScenarios(vi);
 
     for (const name of DEMO_SCENARIO_VARIABLES) expect(import.meta.env[name]).toBe('');

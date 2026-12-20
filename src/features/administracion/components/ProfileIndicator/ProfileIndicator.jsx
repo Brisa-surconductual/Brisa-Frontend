@@ -7,7 +7,7 @@ import { IndicatorStateBadge } from '../IndicatorStateBadge/index.js';
  * complementario opcional (unidades completadas, días con registro). No
  * calcula ni infiere indicadores.
  */
-export function ProfileIndicator({ icon: Icon, label, value, detail = null, description, state = null }) {
+export function ProfileIndicator({ icon: Icon, label, value, detail = null, description, state = null, calculatedAt = null }) {
   const available = value !== null && value !== undefined;
 
   return (
@@ -26,7 +26,7 @@ export function ProfileIndicator({ icon: Icon, label, value, detail = null, desc
         >
           {available ? value : 'No disponible'}
         </span>
-        <IndicatorStateBadge state={state} />
+        <IndicatorStateBadge state={state} calculatedAt={calculatedAt} />
         {detail && <span className="text-[length:var(--font-size-sm)] font-semibold text-[var(--text-secondary)] tabular-nums">{detail}</span>}
         <span className="text-[length:var(--font-size-xs)] text-[var(--text-muted)]">{description}</span>
       </dd>

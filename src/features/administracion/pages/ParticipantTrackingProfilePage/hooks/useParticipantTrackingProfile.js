@@ -37,15 +37,18 @@ const STATUS_BY_OUTCOME = Object.freeze({
  *   (204): es el único que pueden usar las acciones de la ficha.
  * - Cada consulta se cancela al cambiar de participante y su resultado
  *   tardío se descarta. Al abrir la ficha el foco va a su título.
+ * - En el modo de demostración del M08 (`isDemo`) la cohorte es ficticia:
+ *   no se pide la ficha real ni hay una ficticia (DEMO_UNAVAILABLE).
  */
 export function useParticipantTrackingProfile({ cohortId, participantCode, source = DEFAULT_SOURCE } = {}) {
   const [mode] = useState(() => source.getMode());
+  const isDemo = mode === TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE;
 
   const [cohort, setCohort] = useState(null);
   const [code, setCode] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [status, setStatus] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [status, setStatus] = useState(isDemo ? PROFILE_STATUS.DEMO_UNAVAILABLE : null);
+  const [isLoading, setIsLoading] = useState(!isDemo);
   const [attempt, setAttempt] = useState(0);
   // RF-149: marca de modo degradado de la respuesta mostrada.
   const [freshness, setFreshness] = useState(CURRENT_FRESHNESS);
@@ -72,6 +75,9 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
   }, [attempt, cohortId, source]);
 
   useEffect(() => {
+    // Una cohorte ficticia nunca se combina con una consulta real.
+    if (isDemo) return undefined;
+
     let active = true;
     const controller = new AbortController();
 
@@ -116,7 +122,7 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
       active = false;
       controller.abort();
     };
-  }, [attempt, cohortId, participantCode, source]);
+  }, [attempt, cohortId, isDemo, participantCode, source]);
 
   return {
     cohort,
@@ -126,7 +132,7 @@ export function useParticipantTrackingProfile({ cohortId, participantCode, sourc
     freshness,
     failure,
     isLoading,
-    isDemo: mode === TRACKING_SOURCE_MODE.DEMO,
+    isDemo,
     headingRef,
     retry: () => setAttempt((value) => value + 1),
   };
