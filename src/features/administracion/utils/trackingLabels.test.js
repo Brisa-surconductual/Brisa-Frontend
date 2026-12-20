@@ -22,7 +22,10 @@ describe('Presentación de indicadores de seguimiento', () => {
     [0.41, '41 %', 41],
     [0, '0 %', 0],
     [1, '100 %', 100],
-    [0.666, '67 %', 67],
+    [0.666, '66,6 %', 66.6],
+    [0.719, '71,9 %', 71.9],
+    [0.7195, '72 %', 72],
+    [0.5, '50 %', 50],
   ])('adherencia %s → %s, solo en la presentación', (fraction, label, percent) => {
     expect(adherenceLabel(fraction)).toBe(label);
     expect(adherencePercent(fraction)).toBe(percent);

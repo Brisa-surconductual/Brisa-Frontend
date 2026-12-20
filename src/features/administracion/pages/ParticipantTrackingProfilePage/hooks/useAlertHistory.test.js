@@ -114,7 +114,8 @@ describe('useAlertHistory', () => {
 
   it.each([
     ['sin alertas (204)', null, ALERT_HISTORY_STATUS.EMPTY],
-    ['lista vacía', granted({ items: [] }), ALERT_HISTORY_STATUS.EMPTY],
+    ['lista vacía con total 0', granted({ items: [], total: 0 }), ALERT_HISTORY_STATUS.EMPTY],
+    ['items vacíos con total > 0 en la primera página', granted({ items: [] }), ALERT_HISTORY_STATUS.ERROR],
     ['otro modo de consulta', granted({ modo_consulta: 'ESCRITURA' }), ALERT_HISTORY_STATUS.ERROR],
     ['items inválido', granted({ items: 'x' }), ALERT_HISTORY_STATUS.ERROR],
   ])('%s: sin registros', async (_, response, status) => {
@@ -148,6 +149,19 @@ describe('useAlertHistory', () => {
     await loadWith(source(vi.fn().mockRejectedValue(new Error('El módulo de seguimiento no se encuentra disponible'))));
 
     expect(lastValue(STATUS)).toBe(ALERT_HISTORY_STATUS.ERROR);
+  });
+
+  it('200 fuera de rango (items vacíos, total > 0) en una página posterior: vuelve a la primera', async () => {
+    react.preset = { [OFFSET]: 40 };
+    const getHistory = vi.fn().mockResolvedValueOnce(granted({ items: [], total: 25, offset: 40 }));
+
+    await loadWith(source(getHistory));
+
+    expect(getHistory).toHaveBeenCalledTimes(1);
+    expect(react.setters[OFFSET]).toHaveBeenCalledWith(0);
+    // No se confunde con un historial sin alertas ni se muestra un error.
+    expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.EMPTY);
+    expect(react.setters[STATUS]).not.toHaveBeenCalledWith(ALERT_HISTORY_STATUS.ERROR);
   });
 
   it('204 en una página posterior: vuelve una sola vez a la primera', async () => {

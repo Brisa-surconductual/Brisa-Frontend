@@ -79,7 +79,6 @@ export function AlertHistorySection({
   freshness,
   isLoading,
   hasSummaryMismatch,
-  isDemo,
   retry,
   failure = null,
   page = null,
@@ -123,8 +122,10 @@ export function AlertHistorySection({
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-sm)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
           Alertas de craving elevado e inactividad registradas por el módulo de
           seguimiento, de la más reciente a la más antigua, con su estado de
-          resolución. Solo las que figuran como «Activa» forman parte del
-          resumen de alertas activas.
+          resolución. Las alertas abiertas, que pueden figurar como «Activa» o
+          «Pendiente», forman parte del resumen de alertas activas; las
+          atendidas se conservan en el historial, pero dejan de contarse como
+          activas.
         </p>
       </div>
 
@@ -169,16 +170,15 @@ export function AlertHistorySection({
           {status === STATUS.DENIED && isIndividualPermissionDenial(failure) && (
             <span className="mt-[var(--space-1)] block">{PERMISSION_REQUEST_HINT}</span>
           )}
-          {status === STATUS.DENIED && isDemo &&
-            ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
         </CohortNotice>
       )}
 
       {!isLoading && hasSummaryMismatch && (
         <CohortNotice tone="info" icon={GitCompareArrows} title="El resumen y el historial no coinciden" role="note">
-          Las alertas activas del resumen y las que figuran como «Activa» en el
-          historial son distintas. Pueden provenir de consultas actualizadas en
-          momentos diferentes; ninguna se corrige desde aquí.
+          Las alertas activas del resumen y las abiertas del historial, que
+          pueden figurar como «Activa» o «Pendiente», son distintas. Pueden
+          provenir de consultas actualizadas en momentos diferentes; ninguna se
+          corrige desde aquí.
         </CohortNotice>
       )}
 

@@ -65,9 +65,19 @@ function tally(alerts) {
 }
 
 /*
+ * Estados con los que una alerta sigue abierta en el resumen (RF-77):
+ * M05 entrega ACTIVA o, si la señal no tiene estado (craving, RF-63),
+ * PENDIENTE. Las atendidas en M-8 (RF-147) ya no forman parte del resumen.
+ */
+const OPEN_STATUSES = Object.freeze([
+  ALERT_RESOLUTION_STATUS.ACTIVE,
+  ALERT_RESOLUTION_STATUS.PENDING,
+]);
+
+/*
  * El resumen (RF-128) y el historial (RF-129) pueden llegar de consultas
  * distintas y actualizarse en momentos distintos. La interfaz no corrige
- * ninguno: solo detecta si las alertas ACTIVA del historial y las del
+ * ninguno: solo detecta si las alertas abiertas del historial y las del
  * resumen difieren (por tipo y fecha de generación) para avisarlo. Sin
  * alguno de los dos no hay comparación.
  */
@@ -75,7 +85,7 @@ export function hasActiveSummaryMismatch(activeAlerts, history) {
   if (!Array.isArray(activeAlerts) || !Array.isArray(history)) return false;
 
   const summary = tally(activeAlerts);
-  const active = tally(history.filter(({ status }) => status === ALERT_RESOLUTION_STATUS.ACTIVE));
+  const active = tally(history.filter(({ status }) => OPEN_STATUSES.includes(status)));
 
   if (summary.size !== active.size) return true;
 

@@ -59,12 +59,16 @@ const RETRYABLE = Object.freeze([TRACKING_PROBLEM.UNAVAILABLE, TRACKING_PROBLEM.
  * forma canónica: dos URL equivalentes no repiten la petición.
  *
  * `detailCode` de cada registro es el código con el que se abre la
- * ficha: en la API, solo un seudónimo A7 válido; en la demostración, el
- * código ficticio. Sin él, el registro no enlaza a ninguna ficha.
+ * ficha: solo un seudónimo A7 válido. Sin él, el registro no enlaza a
+ * ninguna ficha.
+ *
+ * En el modo de demostración del M08 (`isDemo`) las cohortes son
+ * ficticias: no se consulta el servidor ni hay registros ficticios; la
+ * página indica que el seguimiento no está disponible en la demostración.
  */
 export function useParticipantTracking({ cohortId, search = '', navigate = noNavigation, source = DEFAULT_SOURCE } = {}) {
   const [mode] = useState(() => source.getMode());
-  const isDemo = mode === TRACKING_SOURCE_MODE.DEMO;
+  const isDemo = mode === TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE;
 
   const query = parseTrackingSearch(search);
   const queryKey = toTrackingSearch(query);
@@ -75,7 +79,7 @@ export function useParticipantTracking({ cohortId, search = '', navigate = noNav
   const [draftState, setDraftState] = useState(null);
   const [cohort, setCohort] = useState(null);
   const [page, setPage] = useState(EMPTY_PAGE);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!isDemo);
   const [problem, setProblem] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -122,6 +126,9 @@ export function useParticipantTracking({ cohortId, search = '', navigate = noNav
   }, [draft, navigate, queryKey]);
 
   useEffect(() => {
+    // Una cohorte ficticia nunca se combina con una consulta real.
+    if (isDemo) return undefined;
+
     let active = true;
     const controller = new AbortController();
     const current = parseTrackingSearch(queryKey);
@@ -162,7 +169,7 @@ export function useParticipantTracking({ cohortId, search = '', navigate = noNav
       active = false;
       controller.abort();
     };
-  }, [attempt, cohortId, navigate, queryKey, source]);
+  }, [attempt, cohortId, isDemo, navigate, queryKey, source]);
 
   // Paginar y limpiar: inmediatos, con entrada en el historial.
   const goTo = (next) => {
@@ -175,7 +182,7 @@ export function useParticipantTracking({ cohortId, search = '', navigate = noNav
   const from = total === 0 ? 0 : page.offset + 1;
   const to = Math.min(page.offset + page.entries.length, total);
   const entries = page.entries.map((entry) =>
-    Object.freeze({ ...entry, detailCode: isDemo ? entry.code : normalizeParticipantCode(entry.code) }),
+    Object.freeze({ ...entry, detailCode: normalizeParticipantCode(entry.code) }),
   );
 
   return {

@@ -12,6 +12,9 @@
  * - Se consulta también si M05 falló por indisponibilidad o error
  *   (RF-149: la caída de un módulo fuente no debe bloquear a los demás),
  *   incluido el degradado sin fecha confiable.
+ * - En la demostración del M08 (DEMO_UNAVAILABLE) la ficha real no se
+ *   consulta; las secciones ficticias de M06, M07 y M04 validan por su
+ *   cuenta la cohorte, la referencia y la pertenencia.
  * - NO se consulta si la ficha está cargando, denegada, el participante
  *   o la cohorte no existen, el participante está fuera de la cohorte o
  *   la respuesta fue inconsistente: son decisiones de acceso o de
@@ -19,7 +22,7 @@
  *
  * Los valores de estado son los de PROFILE_STATUS.
  */
-const ALLOWED = Object.freeze(['READY', 'NO_PROFILE', 'UNAVAILABLE', 'ERROR', 'STALE_UNDATED']);
+const ALLOWED = Object.freeze(['READY', 'NO_PROFILE', 'UNAVAILABLE', 'ERROR', 'STALE_UNDATED', 'DEMO_UNAVAILABLE']);
 
 export function allowsDependentSections({ status, isLoading }) {
   return !isLoading && ALLOWED.includes(status);

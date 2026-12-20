@@ -83,6 +83,15 @@ describe('Coherencia entre el resumen de alertas activas (RF-128) y el historial
     expect(hasActiveSummaryMismatch(summary, history)).toBe(true);
   });
 
+  it('PENDIENTE también es abierta: el craving que M05 entrega sin estado de señal coincide', () => {
+    expect(hasActiveSummaryMismatch([craving, inactivity], [withStatus(craving, 'PENDIENTE'), withStatus(inactivity, 'ACTIVA')])).toBe(false);
+    expect(hasActiveSummaryMismatch([], [withStatus(craving, 'PENDIENTE')])).toBe(true);
+  });
+
+  it('una alerta atendida en M-8 ya no está en el resumen: no hay desfase', () => {
+    expect(hasActiveSummaryMismatch([inactivity], [withStatus(craving, 'ATENDIDA'), withStatus(inactivity, 'ACTIVA')])).toBe(false);
+  });
+
   it('sin resumen o sin historial no hay comparación', () => {
     expect(hasActiveSummaryMismatch(null, [withStatus(craving, 'ACTIVA')])).toBe(false);
     expect(hasActiveSummaryMismatch([craving], null)).toBe(false);

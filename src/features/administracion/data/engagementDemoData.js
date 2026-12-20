@@ -8,7 +8,7 @@ import { NOT_CALCULABLE } from '../types/participantTracking.js';
  *
  * Se indexan por el identificador interno de la demo, que NUNCA se
  * muestra; la ficha los consulta con la misma referencia opaca
- * (DEMO_TRACKING_REFERENCES).
+ * (DEMO_PARTICIPANT_REFERENCES, data/profileSectionDemoParticipants.js).
  *
  * DEMO_NARRATIVE_PROGRESS (RF-130 / RF-116): nombres de fase, capítulo
  * y logros explícitamente ficticios. Un participante sin entrada no

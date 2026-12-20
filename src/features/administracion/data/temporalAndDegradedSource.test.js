@@ -14,8 +14,8 @@ import { getParticipantNarrativeProgress, getParticipantNotificationInteraction 
 import { removeCohortParticipant } from './participantSource.js';
 import { DEMO_TEMPORAL_LOCATION } from './temporalLocationDemoData.js';
 import { getParticipantTemporalLocation } from './temporalLocationSource.js';
-import { DEMO_ALERT_HISTORY, DEMO_TRACKING_PROFILES, DEMO_TRACKING_REFERENCES } from './trackingDemoData.js';
-import { getParticipantAlertHistory, getParticipantTrackingProfile } from './trackingSource.js';
+import { DEMO_PARTICIPANT_REFERENCES } from './profileSectionDemoParticipants.js';
+import { getParticipantTrackingProfile } from './trackingSource.js';
 
 function enableDemo(variables = {}) {
   vi.stubEnv('DEV', true);
@@ -24,7 +24,7 @@ function enableDemo(variables = {}) {
 }
 
 const COHORT = 'demo-cohorte-b';
-const REF = (n) => DEMO_TRACKING_REFERENCES[`demo-participante-${n}`];
+const REF = (n) => DEMO_PARTICIPANT_REFERENCES[`demo-participante-${n}`];
 const codeOf = async (promise) => (await promise.catch((error) => error)).code;
 const temporalOf = async (reference, cohortId = COHORT) =>
   interpretTemporalLocationResponse(await getParticipantTemporalLocation(cohortId, reference), { cohortId, reference });
@@ -120,11 +120,9 @@ describe('Consulta temporal M04 de demostración', () => {
   });
 });
 
-describe('Modo degradado simulado (RF-149) en M05, M06 y M07', () => {
+// M05 (ficha e historial) ya no tiene demostración: solo la API real.
+describe('Modo degradado simulado (RF-149) en M06 y M07', () => {
   const SOURCES = Object.freeze([
-    // La ficha real (RF-128) se pide por código y no lleva campo de acceso.
-    ['M05 ficha', 'VITE_M08_PROFILE_SCENARIO', () => getParticipantTrackingProfile(COHORT, 'PART-0004')],
-    ['M05 historial', 'VITE_M08_ALERT_HISTORY_SCENARIO', () => getParticipantAlertHistory(COHORT, REF(4))],
     ['M06', 'VITE_M08_NARRATIVE_SCENARIO', () => getParticipantNarrativeProgress(COHORT, REF(4))],
     ['M07', 'VITE_M08_NOTIFICATIONS_SCENARIO', () => getParticipantNotificationInteraction(COHORT, REF(4))],
   ]);
@@ -133,7 +131,7 @@ describe('Modo degradado simulado (RF-149) en M05, M06 y M07', () => {
     enableDemo({ [variable]: 'desactualizado' });
     const response = await query();
 
-    expect(response.access === TRACKING_ACCESS.GRANTED || response.modo_consulta === 'SOLO_LECTURA').toBe(true);
+    expect(response.access).toBe(TRACKING_ACCESS.GRANTED);
     expect(interpretFreshness(response)).toEqual({ state: FRESHNESS_STATE.STALE, lastAvailableAt: DEMO_LAST_AVAILABLE_AT });
   });
 
@@ -150,11 +148,11 @@ describe('Modo degradado simulado (RF-149) en M05, M06 y M07', () => {
   });
 
   // E10: el último dato disponible no puede ser anterior a los datos que acompaña.
-  it('la fecha simulada del último dato es posterior a todas las fechas de M05, M06 y M07', () => {
-    const data = JSON.stringify([DEMO_TRACKING_PROFILES, DEMO_ALERT_HISTORY, DEMO_NARRATIVE_PROGRESS, DEMO_NOTIFICATION_INTERACTION]);
+  it('la fecha simulada del último dato es posterior a todas las fechas de M06 y M07', () => {
+    const data = JSON.stringify([DEMO_NARRATIVE_PROGRESS, DEMO_NOTIFICATION_INTERACTION]);
     const instants = [...data.matchAll(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/g)].map(([value]) => Date.parse(value));
 
-    expect(instants.length).toBeGreaterThan(10);
+    expect(instants.length).toBeGreaterThan(5);
     expect(Math.max(...instants)).toBeLessThan(Date.parse(DEMO_LAST_AVAILABLE_AT));
   });
 
@@ -163,7 +161,8 @@ describe('Modo degradado simulado (RF-149) en M05, M06 y M07', () => {
 
     expect(await codeOf(getParticipantNarrativeProgress(COHORT, REF(4)))).toBe(TRACKING_QUERY_ERROR.MODULE_UNAVAILABLE);
     expect(interpretFreshness(await getParticipantNotificationInteraction(COHORT, REF(4))).state).toBe(FRESHNESS_STATE.STALE);
-    expect((await getParticipantTrackingProfile(COHORT, 'PART-0004')).modo_consulta).toBe('SOLO_LECTURA');
     expect((await temporalOf(REF(4))).outcome).toBe(SECTION_OUTCOME.OK);
+    // La ficha real nunca se combina con la cohorte ficticia.
+    await expect(getParticipantTrackingProfile(COHORT, 'PART-0004')).rejects.toThrow('no está disponible en la demostración');
   });
 });

@@ -12,34 +12,26 @@ import { TRACKING_SOURCE_MODE } from '../types/participantTracking.js';
 import { isCohortDemoEnabled } from '../utils/cohortDemoMode.js';
 
 /*
- * Fuente del seguimiento de participantes: listado por cohorte (RF-142)
- * y ficha individual (RF-128).
+ * Fuente del seguimiento de participantes: listado por cohorte (RF-142),
+ * ficha individual (RF-128) e historial de alertas (RF-129). Solo hay
+ * fuente real: los endpoints del backend (api/seguimientoParticipantesApi.js).
  *
- * - API (sin demostración): endpoints reales del backend
- *   (api/seguimientoParticipantesApi.js).
- * - DEMO (`VITE_M08_DEMO=true`, solo desarrollo): fuente ficticia que
- *   responde con las mismas formas del contrato real. Sus datos nunca se
- *   mezclan con los del backend: el modo se fija al montar la página.
- *
- * El historial de alertas (RF-129) también tiene los dos modos.
+ * En el modo de demostración del M08 (`VITE_M08_DEMO=true`, solo
+ * desarrollo) las cohortes son ficticias: una cohorte inventada nunca debe
+ * combinarse con una consulta real de seguimiento, así que estas
+ * funciones no consultan y las pantallas muestran que el seguimiento no
+ * está disponible en la demostración. No hay simulador de seguimiento ni
+ * se responde con datos ficticios.
  */
-const DEMO_DISABLED = 'La demostración de seguimiento no está habilitada.';
-
-/*
- * Único punto que carga la demostración de seguimiento. El import
- * dinámico está dentro de la condición del M08: en producción la rama
- * se elimina y ningún indicador ni escenario ficticio llega al build.
- */
-async function loadTrackingDemoSource() {
-  if (!(import.meta.env.DEV && import.meta.env.VITE_M08_DEMO === 'true')) {
-    throw new Error(DEMO_DISABLED);
-  }
-
-  return import('./trackingDemoSource.js');
-}
+const DEMO_UNAVAILABLE = 'El seguimiento de participantes no está disponible en la demostración.';
 
 export function getTrackingSourceMode(enabled = isCohortDemoEnabled()) {
-  return enabled ? TRACKING_SOURCE_MODE.DEMO : TRACKING_SOURCE_MODE.API;
+  return enabled ? TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE : TRACKING_SOURCE_MODE.API;
+}
+
+// Ninguna consulta real sale con el modo de demostración activo.
+function assertRealSource() {
+  if (getTrackingSourceMode() !== TRACKING_SOURCE_MODE.API) throw new Error(DEMO_UNAVAILABLE);
 }
 
 /*
@@ -48,9 +40,7 @@ export function getTrackingSourceMode(enabled = isCohortDemoEnabled()) {
  * con { status, codigo }.
  */
 export async function listCohortTracking(cohortId, query, options) {
-  if (getTrackingSourceMode() === TRACKING_SOURCE_MODE.DEMO) {
-    return (await loadTrackingDemoSource()).listCohortTracking(cohortId, query);
-  }
+  assertRealSource();
 
   return fetchCohortParticipantIndicators(cohortId, toTrackingParams(query), options);
 }
@@ -76,15 +66,13 @@ async function assertActiveMember(cohortId, code) {
 }
 
 /*
- * Ficha individual. En la API solo se acepta un seudónimo A7: con
- * cualquier otro identificador (referencia `seg-…`, UUID, correo, código
- * ficticio) no se hace ninguna petición. Devuelve el cuerpo del contrato,
- * null (204) o rechaza con { status, codigo }.
+ * Ficha individual. Solo se acepta un seudónimo A7: con cualquier otro
+ * identificador (referencia `seg-…`, UUID, correo, código ficticio) no se
+ * hace ninguna petición. Devuelve el cuerpo del contrato, null (204) o
+ * rechaza con { status, codigo }.
  */
 export async function getParticipantTrackingProfile(cohortId, participantCode, options) {
-  if (getTrackingSourceMode() === TRACKING_SOURCE_MODE.DEMO) {
-    return (await loadTrackingDemoSource()).getParticipantTrackingProfile(cohortId, participantCode);
-  }
+  assertRealSource();
 
   const code = normalizeParticipantCode(participantCode);
   if (!code) throw trackingError(null, TRACKING_CLIENT_ERROR.INVALID_CODE);
@@ -96,16 +84,14 @@ export async function getParticipantTrackingProfile(cohortId, participantCode, o
 
 /*
  * Historial de alertas del participante (RF-129). `page` es
- * { offset, limit }. En la API solo se acepta un seudónimo A7 (con otro
+ * { offset, limit }. Solo se acepta un seudónimo A7 (con otro
  * identificador no se hace ninguna petición) y no se repite la
  * comprobación de pertenencia: la ficha ya la hizo y la consulta solo se
  * habilita después de ella. Devuelve el cuerpo del contrato, null (204) o
  * rechaza con { status, codigo, mensaje }.
  */
 export async function getParticipantAlertHistory(cohortId, participantCode, page, options) {
-  if (getTrackingSourceMode() === TRACKING_SOURCE_MODE.DEMO) {
-    return (await loadTrackingDemoSource()).getParticipantAlertHistory(cohortId, participantCode, page);
-  }
+  assertRealSource();
 
   const code = normalizeParticipantCode(participantCode);
   if (!code) throw trackingError(null, TRACKING_CLIENT_ERROR.INVALID_CODE);

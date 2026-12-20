@@ -134,12 +134,16 @@ describe('useParticipantTracking (RF-142): consulta real', () => {
     expect(result.entries.map(({ detailCode }) => detailCode)).toEqual(['P-7F3A91C2', null]);
   });
 
-  it('en la demostración, el código ficticio abre la ficha ficticia', () => {
+  it('en la demostración no consulta el seguimiento real ni abre fichas con códigos ficticios', () => {
+    const src = source({ mode: TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE });
     const page = { entries: [{ code: 'PART-0004', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, activeAlertTypes: [] }], total: 1, offset: 0 };
-    const result = renderHookWith({ source: source({ mode: TRACKING_SOURCE_MODE.DEMO }) }, { [PAGE]: page });
+    const result = renderHookWith({ source: src }, { [PAGE]: page });
 
     expect(result.isDemo).toBe(true);
-    expect(result.entries[0].detailCode).toBe('PART-0004');
+    expect(result.isLoading).toBe(false);
+    expect(react.effects[TRACKING_EFFECT]()).toBeUndefined();
+    expect(src.list).not.toHaveBeenCalled();
+    expect(result.entries[0].detailCode).toBeNull();
   });
 
   it('listado vacío: sin problema y total 0', async () => {

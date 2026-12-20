@@ -182,9 +182,18 @@ describe('useParticipantTrackingProfile (RF-128, contrato real)', () => {
     expect(react.setters[LOADING]).toHaveBeenCalledWith(true);
   });
 
-  it('modo de la fuente: demostración o API', () => {
-    expect(render({ source: source({ mode: TRACKING_SOURCE_MODE.DEMO }) }).isDemo).toBe(true);
+  it('modo de la fuente: API o no disponible en la demostración', () => {
+    expect(render({ source: source({ mode: TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE }) }).isDemo).toBe(true);
     expect(render({ source: source() }).isDemo).toBe(false);
+  });
+
+  it('demostración: no pide la ficha real ni hay ficha ficticia', () => {
+    const src = source({ mode: TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE });
+    const result = render({ source: src });
+
+    expect(react.effects[PROFILE_EFFECT]()).toBeUndefined();
+    expect(src.getProfile).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ status: PROFILE_STATUS.DEMO_UNAVAILABLE, isLoading: false, code: null, profile: null });
   });
 
   it('al abrirse lleva el foco al título', () => {

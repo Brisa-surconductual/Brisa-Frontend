@@ -53,7 +53,7 @@ describe('Ficha RF-128 → diario del participante (RF-48, RF-52)', () => {
   });
 
   it.each([
-    ['en la demostración', { isDemo: true }],
+    ['en la demostración (la ficha real no se consulta)', { isDemo: true, status: PROFILE_STATUS.DEMO_UNAVAILABLE, code: null, profile: null }],
     ['con un código que no es A7', { code: 'PART-0015' }],
     ['sin participante confirmado (acceso denegado)', { status: PROFILE_STATUS.DENIED }],
     ['mientras carga', { isLoading: true }],

@@ -116,8 +116,8 @@ describe('Seguimiento por cohorte (RF-142): presentación', () => {
 
     expect(text).toContain('Información de solo lectura');
     expect(text).toContain('no pueden modificarse desde aquí');
-    expect(text).not.toContain('Datos de demostración');
-    expect(textOf(withList({ isDemo: true }))).toContain('Datos de demostración');
+    expect(text).not.toContain('demostración');
+    expect(textOf(withList({ isDemo: true }))).toContain('No disponible en la demostración');
   });
 
   it('200 con participantes: código, nivel como categoría, adherencia en % y alertas activas y atendidas', () => {
@@ -329,9 +329,13 @@ describe('Estados de la pantalla', () => {
     if (!canRetry) expect(html).not.toContain('Reintentar');
   });
 
-  it('acceso denegado en la demostración: aclara que es simulado', () => {
-    expect(textOf(render({ problem: TRACKING_PROBLEM.DENIED, isDemo: true }))).toContain('Resultado simulado por la fuente de demostración');
-    expect(textOf(render({ problem: TRACKING_PROBLEM.DENIED }))).not.toContain('simulado');
+  it('demostración: aviso de no disponible, sin controles, listado ni datos ficticios', () => {
+    const html = render({ isDemo: true, isLoading: false, problem: null });
+    const text = textOf(html);
+
+    expect(text).toContain('No disponible en la demostración');
+    expect(text).toContain('aquí no se consulta ningún indicador ni se muestran datos ficticios');
+    expect(html).not.toMatch(/<article|<table|<select|<input|Sin participantes|simulado/);
   });
 
   it('sesión vencida (401): lleva al inicio de sesión sin pintar el listado', () => {

@@ -112,7 +112,8 @@ function ParticipantTracking() {
   if (problem === TRACKING_PROBLEM.SESSION_REQUIRED) return <Navigate to={LOGIN_PATH} replace />;
 
   const cohortName = cohort?.name?.trim();
-  const isReady = !isLoading && !problem;
+  // En la demostración no hay consulta: ni registros ni estado vacío.
+  const isReady = !isDemo && !isLoading && !problem;
   const isEmpty = isReady && total === 0;
   const notice = !isLoading && problem ? PROBLEM_NOTICE[problem] : null;
   const rows = entries.map((entry) => ({
@@ -156,10 +157,10 @@ function ParticipantTracking() {
       </ReadOnlyNotice>
 
       {isDemo && (
-        <CohortNotice tone="warning" icon={FlaskConical} title="Datos de demostración" role="note">
-          Indicadores ficticios del modo de desarrollo. No representan datos
-          reales de seguimiento ni se calculan a partir de la elegibilidad de
-          la cohorte. Las negativas de acceso también son simuladas.
+        <CohortNotice tone="warning" icon={FlaskConical} title="No disponible en la demostración" role="note">
+          Las cohortes de la demostración son ficticias. El seguimiento de
+          participantes solo funciona con cohortes reales: aquí no se consulta
+          ningún indicador ni se muestran datos ficticios.
         </CohortNotice>
       )}
 
@@ -168,7 +169,7 @@ function ParticipantTracking() {
           Indicadores por participante
         </h2>
 
-        {!WITHOUT_CONTROLS.includes(problem) && (
+        {!isDemo && !WITHOUT_CONTROLS.includes(problem) && (
           <TrackingControls
             filters={filters}
             sortValue={sortValue}
@@ -215,8 +216,6 @@ function ParticipantTracking() {
             }
           >
             {notice.message}
-            {problem === TRACKING_PROBLEM.DENIED && isDemo &&
-              ' Resultado simulado por la fuente de demostración; no es una comprobación real de permisos.'}
           </CohortNotice>
         )}
 

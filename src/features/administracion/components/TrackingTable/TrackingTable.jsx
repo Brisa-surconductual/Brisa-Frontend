@@ -90,7 +90,7 @@ export function TrackingTable({ rows, sort, onSort }) {
                 </th>
                 <td className={`${CELL} ${entry.progressLevel === null ? 'text-[var(--text-secondary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
                   <span className="block">{progressLevelLabel(entry.progressLevel)}</span>
-                  <IndicatorStateBadge state={entry.states?.level} />
+                  <IndicatorStateBadge state={entry.states?.level} calculatedAt={entry.calculatedAt?.level} />
                 </td>
                 <td className={CELL}>
                   <span className={`block font-semibold tabular-nums ${percent === null ? 'font-normal text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'}`}>
@@ -101,7 +101,7 @@ export function TrackingTable({ rows, sort, onSort }) {
                       <span className="block h-full rounded-[var(--radius-full)] bg-[var(--brand-500)]" style={{ width: `${percent}%` }} />
                     </span>
                   )}
-                  <IndicatorStateBadge state={entry.states?.adherence} />
+                  <IndicatorStateBadge state={entry.states?.adherence} calculatedAt={entry.calculatedAt?.adherence} />
                 </td>
                 <td className={CELL}>
                   <span className={`block tabular-nums ${entry.activeAlertCount === 0 ? 'text-[var(--text-secondary)]' : 'font-bold text-[var(--warning-text)]'}`}>

@@ -2,7 +2,7 @@ import { TRACKING_ACCESS } from '../types/participantTracking.js';
 import { TEMPORAL_DEMO_SCENARIO, getTemporalDemoScenario } from '../utils/temporalLocationDemoScenario.js';
 import { applyIsolationScenario, begin } from './engagementDemoSource.js';
 import { DEMO_TEMPORAL_LOCATION } from './temporalLocationDemoData.js';
-import { resolveDemoParticipant } from './trackingDemoSource.js';
+import { resolveDemoParticipant } from './profileSectionDemoParticipants.js';
 
 /*
  * FUENTE DE DEMOSTRACIÓN DE LA CONSULTA TEMPORAL (M04, solo desarrollo).

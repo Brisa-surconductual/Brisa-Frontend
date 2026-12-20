@@ -10,6 +10,8 @@ describe('Consulta de las secciones dependientes de la ficha', () => {
     [PROFILE_STATUS.UNAVAILABLE],
     [PROFILE_STATUS.ERROR],
     [PROFILE_STATUS.STALE_UNDATED],
+    // Demostración: la ficha real no se consulta; las secciones ficticias validan por su cuenta.
+    [PROFILE_STATUS.DEMO_UNAVAILABLE],
   ])('%s: se consultan (cada una con su propia autorización; RF-149: la caída de M05 no bloquea a las demás)', (status) => {
     expect(allowsDependentSections({ status, isLoading: false })).toBe(true);
   });

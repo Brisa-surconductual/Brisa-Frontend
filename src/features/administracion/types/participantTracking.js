@@ -2,18 +2,21 @@
  * Seguimiento de participantes: listado por cohorte (RF-142), ficha
  * individual (RF-128) y secciones de la ficha.
  *
- * El listado y la ficha siguen el contrato real del backend
- * (`GET /admin/cohortes/:id/participantes/indicadores` y
- * `GET /admin/participantes/:codigo/perfil-seguimiento`). Las secciones
- * de la ficha (RF-129 a RF-131 y M04) siguen con su forma PROVISIONAL,
- * solo en la demostración. Los indicadores provienen del módulo de
+ * El listado, la ficha y el historial de alertas siguen el contrato real
+ * del backend (`GET /admin/cohortes/:id/participantes/indicadores`,
+ * `GET /admin/participantes/:codigo/perfil-seguimiento` y
+ * `GET /admin/participantes/:codigo/alertas`). Las secciones de la ficha
+ * de RF-130, RF-131 y M04 siguen con su forma PROVISIONAL, solo en la
+ * demostración. Los indicadores provienen del módulo de
  * seguimiento (M05); no son los estados de elegibilidad de RF-125.
  */
 
-// Origen del listado y de la ficha.
+// Origen del listado, la ficha y el historial (RF-142, RF-128 y RF-129).
 export const TRACKING_SOURCE_MODE = Object.freeze({
   API: 'API',
-  DEMO: 'DEMO',
+  // Modo de demostración del M08: las cohortes son ficticias, así que el
+  // seguimiento integrado no consulta el servidor ni usa datos ficticios.
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 });
 
 /*
@@ -87,6 +90,8 @@ export const ALERT_RESOLUTION_STATUS = Object.freeze({
 export const ALERT_HISTORY_OUTCOME = Object.freeze({
   OK: 'OK',
   EMPTY: 'EMPTY',
+  // 200 con `items: []` y `total > 0`: la página pedida ya no existe.
+  OUT_OF_RANGE: 'OUT_OF_RANGE',
   DENIED: 'DENIED',
   INCONSISTENT: 'INCONSISTENT',
   MALFORMED: 'MALFORMED',

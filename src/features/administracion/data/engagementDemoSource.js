@@ -7,7 +7,7 @@ import {
 } from '../utils/engagementDemoScenario.js';
 import { applyDegradedScenario } from './degradedDemo.js';
 import { DEMO_NARRATIVE_PROGRESS, DEMO_NOTIFICATION_INTERACTION } from './engagementDemoData.js';
-import { TRACKING_DEMO_DELAY_MS, resolveDemoParticipant } from './trackingDemoSource.js';
+import { PROFILE_SECTION_DEMO_DELAY_MS, resolveDemoParticipant } from './profileSectionDemoParticipants.js';
 
 /*
  * FUENTE DE DEMOSTRACIÓN DE M06 Y M07 PARA LA FICHA (solo desarrollo).
@@ -20,7 +20,7 @@ import { TRACKING_DEMO_DELAY_MS, resolveDemoParticipant } from './trackingDemoSo
  * campos que la interfaz debe descartar (UUID, nivel de gamificación,
  * contenido de mensajes, eventos desencadenantes, correo).
  */
-const pause = () => new Promise((resolve) => setTimeout(resolve, TRACKING_DEMO_DELAY_MS));
+const pause = () => new Promise((resolve) => setTimeout(resolve, PROFILE_SECTION_DEMO_DELAY_MS));
 
 function codedError(code, message) {
   return Object.assign(new Error(message), { code });

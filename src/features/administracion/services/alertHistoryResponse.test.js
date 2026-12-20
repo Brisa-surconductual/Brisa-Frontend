@@ -24,9 +24,19 @@ const response = (changes = {}) => ({
 
 describe('Historial de alertas (RF-129): forma del contrato', () => {
   it.each([
+    ['página posterior', { offset: 40 }],
+    ['primera página', { offset: 0 }],
+  ])('200 con items vacíos y total > 0 (%s): fuera de rango, no vacío', (_, changes) => {
+    const result = interpret(response({ items: [], total: 3, ...changes }));
+
+    expect(result.outcome).toBe(ALERT_HISTORY_OUTCOME.OUT_OF_RANGE);
+    expect(result.alerts).toBeUndefined();
+  });
+
+  it.each([
     ['204', null],
     ['sin cuerpo', undefined],
-    ['lista vacía', response({ items: [] })],
+    ['lista vacía con total 0', response({ items: [], total: 0 })],
   ])('%s: sin alertas registradas', (_, value) => {
     const result = interpret(value);
 

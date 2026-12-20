@@ -38,6 +38,33 @@ describe('IndicatorStateBadge (RF-56)', () => {
     expect(renderToStaticMarkup(<IndicatorStateBadge state={state} />)).toBe('');
   });
 
+  it('con fecha del último cálculo correcto: la muestra en hora de Colombia', () => {
+    const markup = renderToStaticMarkup(<IndicatorStateBadge state="ERROR_CALCULO" calculatedAt="2026-12-18T15:00:00.000Z" />);
+
+    expect(textOf(<IndicatorStateBadge state="ERROR_CALCULO" calculatedAt="2026-12-18T15:00:00.000Z" />))
+      .toBe('Error de cálculo Último cálculo correcto: 18 de dic de 2026, 10:00 (hora de Colombia)');
+    expect(markup).toContain('dateTime="2026-12-18T15:00:00.000Z"');
+  });
+
+  it.each([null, 'no-es-fecha', '2026-12-18 15:00'])('fecha %s: no se inventa ninguna', (calculatedAt) => {
+    expect(textOf(<IndicatorStateBadge state="DESACTUALIZADO" calculatedAt={calculatedAt} />)).toBe('Desactualizado');
+  });
+
+  it('sin estado que avisar, la fecha sola no muestra nada', () => {
+    expect(renderToStaticMarkup(<IndicatorStateBadge state="ACTUALIZADO" calculatedAt="2026-12-18T15:00:00.000Z" />)).toBe('');
+  });
+
+  it('tabla y tarjeta del listado muestran la fecha del estado de cada indicador', () => {
+    const entry = { ...ENTRY, calculatedAt: { adherence: '2026-12-18T15:00:00.000Z' } };
+
+    for (const element of [
+      <TrackingTable key="t" rows={[{ entry, detailPath: null }]} sort={{ field: null }} onSort={() => {}} />,
+      <TrackingEntryCard key="c" entry={entry} />,
+    ]) {
+      expect(textOf(element)).toContain('Último cálculo correcto: 18 de dic de 2026, 10:00');
+    }
+  });
+
   it('la ficha conserva el último valor junto al estado', () => {
     const text = textOf(<dl><ProfileIndicator label="Tasa de adherencia" value="41 %" description="d" state="ERROR_CALCULO" /></dl>);
 
