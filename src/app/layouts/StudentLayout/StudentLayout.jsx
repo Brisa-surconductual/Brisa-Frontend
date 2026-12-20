@@ -4,7 +4,6 @@ import { Bell, LogOut } from 'lucide-react';
 import { SosButton } from '@/features/chat/components/SosButton/index.js';
 import { PushNotificationsPrompt } from '@/features/notifications/index.js';
 import { SuggestedWordsCloud } from '@/features/diario/components/SuggestedWordsCloud/index.js';
-import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 import { useLogoutHandler } from '@/shared/hooks/useLogoutHandler.jsx';
 
@@ -165,7 +164,6 @@ export function StudentLayout() {
         <PushNotificationsPrompt
           showBanner={activeSection === STUDENT_SECTION.INICIO}
         />
-        <NotificationNavigationListener />
 
         <Outlet />
 

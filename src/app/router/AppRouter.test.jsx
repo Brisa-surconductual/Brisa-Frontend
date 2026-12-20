@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRoutesFromChildren, matchRoutes } from 'react-router-dom';
+import { createRoutesFromChildren, matchRoutes, Routes } from 'react-router-dom';
 
 import {
   AssignedScheduleSummary,
@@ -48,6 +48,7 @@ import {
   STUDENT_SECTION,
   getActiveStudentSection,
 } from '../layouts/StudentLayout/studentNavigation.js';
+import { NotificationNavigationListener } from '../pwa/NotificationNavigationListener.jsx';
 import { AppRouter } from './AppRouter.jsx';
 import { RequireAuth } from './RequireAuth.jsx';
 
@@ -57,7 +58,8 @@ import { RequireAuth } from './RequireAuth.jsx';
  * con el mismo `matchRoutes` que usa React Router al navegar.
  */
 const ROUTES = createRoutesFromChildren(
-  AppRouter().props.children.props.children,
+  AppRouter()
+    .props.children.find(({ type }) => type === Routes).props.children,
 );
 
 function match(pathname) {
@@ -446,6 +448,19 @@ describe('Layout administrativo en el router', () => {
         AdminLayout,
       ]);
       expect(match(to).at(-1).route.path, to).not.toBe('*');
+    }
+  });
+});
+
+describe('Toque de una notificación con la app abierta', () => {
+  it('el oyente se monta una sola vez a nivel del router, también en el login', () => {
+    const { children } = AppRouter().props;
+
+    expect(
+      children.filter(({ type }) => type === NotificationNavigationListener),
+    ).toHaveLength(1);
+    for (const layout of [AdminLayout, StudentLayout]) {
+      expect(layout.toString()).not.toContain('NotificationNavigationListener');
     }
   });
 });

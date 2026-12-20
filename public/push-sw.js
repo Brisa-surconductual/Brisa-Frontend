@@ -10,12 +10,13 @@
  */
 'use strict';
 
-// Rutas del estudiante (src/app/router/AppRouter.jsx). GAMIFICACION aún no
-// tiene pantalla propia y cae en el inicio.
+// Rutas de la app (src/app/router/AppRouter.jsx). GAMIFICACION aún no tiene
+// pantalla propia y cae en el inicio; PARTICIPANTES es del equipo (RF-172).
 var DESTINATION_PATHS = {
   CHAT: '/app/estudiante/chat',
   DIARIO: '/app/estudiante/diario/nueva',
   GAMIFICACION: '/app/estudiante',
+  PARTICIPANTES: '/app/administrativo/cohortes',
 };
 var DEFAULT_PATH = '/app/estudiante';
 // RF-170: emisor e imágenes fijos, sin importar el tipo de mensaje.
