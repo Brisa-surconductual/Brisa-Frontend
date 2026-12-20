@@ -9,11 +9,18 @@ import {
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
+import { LoginCaptcha } from './LoginCaptcha.jsx';
 
 export function LoginForm({
   form,
   errors,
   isSubmitting,
+  isPaused,
+  captchaRequired,
+  captchaToken,
+  captchaVersion,
+  onCaptchaToken,
+  onRetryCaptcha,
   onChange,
   onSubmit,
   onForgotPassword,
@@ -99,7 +106,11 @@ export function LoginForm({
         ¿Olvidaste tu contraseña?
       </button>
 
-      <Button type="submit" size="large" fullWidth loading={isSubmitting} loadingText="Iniciando sesión..."
+      {captchaRequired && !isPaused && (
+        <LoginCaptcha key={captchaVersion} disabled={isSubmitting} onToken={onCaptchaToken} onRetry={onRetryCaptcha} />
+      )}
+
+      <Button type="submit" size="large" fullWidth loading={isSubmitting} loadingText="Iniciando sesión..." disabled={isPaused || (captchaRequired && !captchaToken)}
       >
         Iniciar sesión
       </Button>
