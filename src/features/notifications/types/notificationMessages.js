@@ -21,4 +21,11 @@ export const MESSAGE_STATE = Object.freeze({
 });
 
 export const MAX_CONTENT_LENGTH = 160;
+// Regla de voz (RF-84). El push se ve completo con el celular bloqueado y no
+// hay texto alternativo: todo mensaje debe ser apto para verse así.
+export const CONTENT_HELP_TEXT =
+  'Escribe como Brisa: en primera persona, tuteando y con frases cortas, ' +
+  'sin culpa, regaño, presión ni urgencia. El mensaje se ve completo con el ' +
+  'celular bloqueado: no menciones vapeo, consumo, recaída, días sin ' +
+  'consumo ni estado de ánimo.';
 export const PAGE_SIZE = 20;

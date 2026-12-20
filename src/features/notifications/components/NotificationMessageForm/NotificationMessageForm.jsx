@@ -10,6 +10,7 @@ import {
   validateMessageForm,
 } from '../../services/notificationMessages.js';
 import {
+  CONTENT_HELP_TEXT,
   DELIVERY_MOMENTS,
   MAX_CONTENT_LENGTH,
   MESSAGE_TYPES,
@@ -87,10 +88,16 @@ export function NotificationMessageForm({
           required
           value={values.content}
           aria-invalid={Boolean(errors.content)}
-          aria-describedby="contador-mensaje"
+          aria-describedby={`ayuda-mensaje contador-mensaje${errors.content ? ' error-mensaje' : ''}`}
           onChange={(event) => change('content', event.target.value)}
           className="w-full rounded-[var(--radius-md)] border-[1.5px] border-[var(--surface-border)] bg-[var(--surface-card)] px-[13px] py-[10px] text-[14px] text-[var(--text-primary)] focus:border-[var(--brand-400)] focus:outline-none"
         />
+        <p
+          id="ayuda-mensaje"
+          className="m-0 text-[11px] text-[var(--text-muted)]"
+        >
+          {CONTENT_HELP_TEXT}
+        </p>
         <p
           id="contador-mensaje"
           className="m-0 text-right text-[11px] text-[var(--text-muted)]"
@@ -99,6 +106,7 @@ export function NotificationMessageForm({
         </p>
         {errors.content && (
           <p
+            id="error-mensaje"
             role="alert"
             className="m-0 text-[11px] font-semibold text-[var(--danger-text)]"
           >
