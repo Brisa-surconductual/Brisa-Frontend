@@ -148,6 +148,8 @@ describe('push-sw.js: notificationclick', () => {
     ['CHAT', '/app/estudiante/chat?notificacion=n-1'],
     ['DIARIO', '/app/estudiante/diario/nueva?notificacion=n-1'],
     ['GAMIFICACION', '/app/estudiante?notificacion=n-1'],
+    // RF-172: el aviso al equipo abre la lista de cohortes (RF-125).
+    ['PARTICIPANTES', '/app/administrativo/cohortes?notificacion=n-1'],
     ['DESCONOCIDO', '/app/estudiante?notificacion=n-1'],
   ])('sin ventana abierta abre la ruta de %s', async (destino, url) => {
     const { handlers, openWindow } = loadServiceWorker();

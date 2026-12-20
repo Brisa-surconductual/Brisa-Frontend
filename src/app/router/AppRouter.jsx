@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from '@/app/layouts/AdminLayout/index.js';
 import { ProtectedLayout } from '@/app/layouts/ProtectedLayout/index.js';
 import { StudentLayout } from '@/app/layouts/StudentLayout/index.js';
+import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
 import { RegistrationLayout } from '@/app/layouts/RegistrationLayout/index.js';
 import {
   ChatConversationPage,
@@ -99,6 +100,9 @@ const ADMIN_AREA_ROLES = Object.freeze([
 export function AppRouter() {
   return (
     <BrowserRouter>
+      {/* El toque de una notificación se atiende en cualquier pantalla, login incluido. */}
+      <NotificationNavigationListener />
+
       <Routes>
         {/* Landing pública (con sesión activa ofrece «Ir a mi espacio»). */}
         <Route

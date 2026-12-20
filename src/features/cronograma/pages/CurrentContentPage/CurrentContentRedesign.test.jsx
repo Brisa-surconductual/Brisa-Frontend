@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter, createRoutesFromChildren, matchRoutes } from 'react-router-dom';
+import { MemoryRouter, createRoutesFromChildren, matchRoutes, Routes } from 'react-router-dom';
 
 import { AppRouter } from '@/app/router/AppRouter.jsx';
 import { RequireAuth } from '@/app/router/RequireAuth.jsx';
@@ -151,7 +151,8 @@ describe('Contenido vigente', () => {
 });
 
 describe('Protección por rol (CP-17)', () => {
-  const routes = createRoutesFromChildren(AppRouter().props.children.props.children);
+  const routes = createRoutesFromChildren(AppRouter()
+    .props.children.find(({ type }) => type === Routes).props.children);
 
   it.each(['/app/estudiante', '/app/estudiante/cronograma/contenido-vigente'])(
     '%s sigue protegida para ESTUDIANTE dentro del StudentLayout',

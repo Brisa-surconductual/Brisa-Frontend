@@ -6,9 +6,14 @@ import { USER_ROLE } from '@/features/users/types/authTypes.js';
 import { RequireAuth } from './RequireAuth.jsx';
 
 let authState;
+let location;
 
 vi.mock('@/app/providers/index.js', () => ({
   useAuth: () => authState,
+}));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLocation: () => location,
 }));
 
 const ADMIN_ONLY = Object.freeze([USER_ROLE.ADMINISTRATIVO]);
@@ -29,6 +34,10 @@ function decide(allowedRoles) {
 describe('Guarda de acceso por rol', () => {
   beforeEach(() => {
     authState = { isLoading: false, isAuthenticated: false, role: null };
+    location = {
+      pathname: '/app/administrativo/cohortes',
+      search: '?notificacion=n-1',
+    };
   });
 
   it('sin sesión redirige al login', () => {
@@ -36,6 +45,43 @@ describe('Guarda de acceso por rol', () => {
 
     expect(element.type).toBe(Navigate);
     expect(element.props).toMatchObject({ to: '/login', replace: true });
+  });
+
+  it.each([null, 'INACTIVITY', 'EXPIRED'])(
+    'recuerda el origen con su query para volver tras el login (%s)',
+    (sessionEndReason) => {
+      authState.sessionEndReason = sessionEndReason;
+
+      expect(decide(ADMIN_ONLY).props.state).toEqual({
+        from: {
+          pathname: '/app/administrativo/cohortes',
+          search: '?notificacion=n-1',
+        },
+      });
+    },
+  );
+
+  it.each(['INACTIVITY', 'EXPIRED'])(
+    'tras un cierre por %s no recuerda una pantalla que no viene de un aviso',
+    (sessionEndReason) => {
+      authState.sessionEndReason = sessionEndReason;
+      location = { pathname: '/app/administrativo/auditoria', search: '' };
+
+      expect(decide(ADMIN_ONLY).props.state).toBeUndefined();
+    },
+  );
+
+  it('sin motivo de cierre recuerda cualquier ruta', () => {
+    authState.sessionEndReason = null;
+    location = { pathname: '/app/administrativo/auditoria', search: '' };
+
+    expect(decide(ADMIN_ONLY).props.state).toEqual({ from: location });
+  });
+
+  it('tras cerrar sesión a propósito no recuerda el origen', () => {
+    authState.sessionEndReason = 'MANUAL';
+
+    expect(decide(ADMIN_ONLY).props.state).toBeUndefined();
   });
 
   it('un estudiante que entra a una ruta administrativa vuelve a su inicio', () => {

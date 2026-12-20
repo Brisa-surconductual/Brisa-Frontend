@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createRoutesFromChildren, matchRoutes } from 'react-router-dom';
+import { createRoutesFromChildren, matchRoutes, Routes } from 'react-router-dom';
 
 import { AppRouter } from '@/app/router/AppRouter.jsx';
 import { RequireAuth } from '@/app/router/RequireAuth.jsx';
@@ -141,7 +141,8 @@ describe('Información temporal del participante', () => {
 });
 
 describe('Permisos administrativos (CP-19)', () => {
-  const routes = createRoutesFromChildren(AppRouter().props.children.props.children);
+  const routes = createRoutesFromChildren(AppRouter()
+    .props.children.find(({ type }) => type === Routes).props.children);
   const PATHS = [
     '/app/administrativo/cronograma/contenidos',
     '/app/administrativo/cronograma/contenidos/nuevo',

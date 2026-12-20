@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { SESSION_END_REASON } from '@/app/config/sessionConfig.js';
 import { useAuth } from '@/app/providers/index.js';
+import { getReturnPath } from '@/app/router/roleRoutes.js';
 import { validateLoginForm } from '@/features/users/services/authValidation.js';
 import { getPostLoginPath } from '@/features/users/services/registrationState.js';
 import { iniciarSesion } from '../../../api/inicioSesion.jsx';
@@ -10,6 +11,7 @@ import { describeLoginError, normalizeLoginEmail } from '../utils/loginSecurity.
 
 export function useLoginPage() {
   const navigate = useNavigate();
+  const { state: locationState } = useLocation();
   const {
     login,
     sessionEndReason,
@@ -117,7 +119,12 @@ export function useLoginPage() {
         limiteInactividadMinutos: infoUsuario.limiteInactividadMinutos,
       });
 
-      navigate(getPostLoginPath(estadoRegistro), { replace: true });
+      // Con un registro a medias no se salta el paso pendiente.
+      const path = getPostLoginPath(estadoRegistro);
+      const returnPath =
+        path === '/app' ? getReturnPath(locationState?.from, role) : null;
+
+      navigate(returnPath ?? path, { replace: true });
     } catch (error) {
       const { message, captchaRequired, retrySeconds } = describeLoginError(error);
       setCaptcha((current) => ({ ...current, required: captchaRequired ?? current.required, token: '' }));

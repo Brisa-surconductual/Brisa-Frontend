@@ -5,7 +5,6 @@ import { LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '@/app/providers/index.js';
 
 import { PushNotificationsPrompt } from '@/features/notifications/index.js';
-import { NotificationNavigationListener } from '@/app/pwa/NotificationNavigationListener.jsx';
 import { ReadOnlyFeedback } from '@/features/administracion/components/ReadOnlyNotice/index.js';
 import { getRoleLabel } from '@/features/users/types/authTypes.js';
 
@@ -247,7 +246,6 @@ export function AdminLayout() {
             isTeam
             showBanner={activeSection === ADMIN_SECTION.DASHBOARD}
           />
-          <NotificationNavigationListener />
           <ReadOnlyFeedback key={location.key} />
           <Outlet />
         </main>

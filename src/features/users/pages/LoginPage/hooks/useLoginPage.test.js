@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   navigate: vi.fn(),
   waitForSessionEnd: vi.fn(),
+  location: { state: null },
 }));
 
 vi.mock('react', async (importOriginal) =>
@@ -14,7 +15,10 @@ vi.mock('react', async (importOriginal) =>
     await importOriginal(),
   ),
 );
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('react-router-dom', () => ({
+  useLocation: () => mocks.location,
+  useNavigate: () => mocks.navigate,
+}));
 vi.mock('@/app/providers/index.js', () => ({
   useAuth: () => ({
     login: mocks.login,
@@ -37,6 +41,7 @@ function render(values = {}) {
 describe('Control de intentos de inicio de sesión en la PWA', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.location.state = null;
     vi.spyOn(Date, 'now').mockReturnValue(now);
     mocks.waitForSessionEnd.mockResolvedValue(undefined);
   });
@@ -104,6 +109,37 @@ describe('Control de intentos de inicio de sesión en la PWA', () => {
       expect.objectContaining({ role: 'COORDINADOR_PSI', alcance: 'COMPLETA' }),
     );
     expect(mocks.navigate).toHaveBeenCalledWith('/app', { replace: true });
+  });
+
+  const ingresar = async (rol, estadoRegistro = 'REGISTRO_COMPLETO') => {
+    mocks.location.state = {
+      from: {
+        pathname: '/app/administrativo/cohortes',
+        search: '?notificacion=n-1',
+      },
+    };
+    mocks.iniciarSesion.mockResolvedValue({ rol, estadoRegistro });
+    await render().handleSubmit(event());
+  };
+
+  it('vuelve al destino que pidió antes de iniciar sesión', async () => {
+    await ingresar('ADMINISTRATIVO');
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      '/app/administrativo/cohortes?notificacion=n-1',
+      { replace: true },
+    );
+  });
+
+  it('va a su inicio si el destino no es de su rol', async () => {
+    await ingresar('ESTUDIANTE');
+    expect(mocks.navigate).toHaveBeenCalledWith('/app', { replace: true });
+  });
+
+  it('con consentimiento pendiente no salta al destino', async () => {
+    await ingresar('ADMINISTRATIVO', 'PENDIENTE_CONSENTIMIENTO');
+    expect(mocks.navigate).toHaveBeenCalledWith('/registro/consentimiento', {
+      replace: true,
+    });
   });
 
   it('mantiene el rol de una respuesta con envoltura y permite usar otro correo', async () => {
