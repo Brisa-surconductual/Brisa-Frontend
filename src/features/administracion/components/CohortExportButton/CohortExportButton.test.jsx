@@ -15,7 +15,7 @@ const BASE = Object.freeze({
   status: ST.IDLE,
   file: null,
   isExporting: false,
-  isDemo: true,
+  isDemo: false,
   exportCsv: vi.fn(),
 });
 
@@ -38,15 +38,24 @@ afterEach(() => {
 });
 
 describe('Botón «Exportar indicadores CSV» (RF-144)', () => {
-  it('botón accesible con icono, texto claro y aviso de datos ficticios', () => {
+  it('botón accesible con icono y texto claro', () => {
     const html = render();
 
     expect(html).toMatch(
       /<button type="button"[^>]*>.*Exportar indicadores CSV<span class="sr-only"> de Cohorte Piloto B<\/span><\/button>/,
     );
     expect(html).not.toMatch(/<button[^>]* disabled=""/);
-    expect(textOf(html)).toContain('Datos de demostración');
     expect(textOf(html)).toContain('sin datos personales');
+  });
+
+  it('en la demostración queda deshabilitado: no hay CSV con indicadores ficticios', () => {
+    const html = render({ isDemo: true });
+
+    expect(html).toMatch(/<button[^>]* disabled=""/);
+    expect(textOf(html)).toContain(
+      'La exportación de indicadores no está disponible en la demostración',
+    );
+    expect(textOf(html)).not.toMatch(/ficticios\./);
   });
 
   it('no ofrece ninguna opción para exportar datos individuales', () => {

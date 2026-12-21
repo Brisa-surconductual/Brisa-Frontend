@@ -38,9 +38,8 @@ const COMPLETE_CHECKS = Object.freeze({
 
 /*
  * Cohorte Piloto B (ACTIVA): 22 asignados = 18 activos, 3 pendientes de
- * validación y 1 inactivo. Los 18 activos coinciden con
- * total_usuarios_activos de la vista agregada de la misma cohorte
- * (behavioralAggregateDemoData.js, RF-132/RF-140/RF-144); la prueba
+ * validación y 1 inactivo. Los 18 activos coinciden con las fases
+ * narrativas de la demostración de RF-133; la prueba
  * demoFixtureCoherence.test.js lo vigila. Además de los seis casos
  * originales, PART-0015 a PART-0030 son activos con registro completo,
  * consentimiento aceptado y línea base registrada.

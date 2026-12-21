@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 
 import { PROGRESS_LEVEL } from '../../types/behavioralAggregate.js';
+import { ADHERENCE_FORMAT } from '../../utils/formatAdherence.js';
 
 import {
   COUNT_FORMAT,
@@ -82,7 +83,7 @@ export function EvolutionDataTable({ units }) {
                   {label}
                 </th>
                 <td className="py-[var(--space-2)] pr-[var(--space-3)] tabular-nums">
-                  {cell(adherence, VALUE_FORMAT)}
+                  {cell(adherence, ADHERENCE_FORMAT)}
                 </td>
                 {LEVELS.map((level) => (
                   <td

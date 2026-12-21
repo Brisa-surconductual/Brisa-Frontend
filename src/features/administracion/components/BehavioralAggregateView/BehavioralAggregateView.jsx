@@ -1,10 +1,14 @@
 import {
   AlertTriangle,
   ClockAlert,
+  FlaskConical,
   Hourglass,
   Info,
   Lock,
   MoonStar,
+  SearchX,
+  ShieldAlert,
+  UserMinus,
   UsersRound,
   Waves,
 } from 'lucide-react';
@@ -14,6 +18,7 @@ import {
   AGGREGATION_STATE,
   PROGRESS_LEVEL,
 } from '../../types/behavioralAggregate.js';
+import { ADHERENCE_FORMAT } from '../../utils/formatAdherence.js';
 import { formatAuditTimestamp } from '../../utils/formatAuditTimestamp.js';
 import { AggregateMetric } from '../AggregateMetric/index.js';
 import { AggregateViewNotice } from '../AggregateViewNotice/AggregateViewNotice.jsx';
@@ -21,13 +26,15 @@ import { CohortNotice } from '../CohortNotice/index.js';
 import { StaleDataNotice } from '../StaleDataNotice/index.js';
 
 /*
- * Vista agregada conductual de una cohorte (RF-132, datos de M05 conforme
- * a RF-78). Solo presenta lo que recibe y en el orden que pide la
- * usabilidad de RF-132: primero las alertas pendientes, después
+ * Vista agregada conductual de una cohorte (RF-132, datos de M-05
+ * conforme a RF-78 v1.3). Solo presenta lo que recibe y en el orden que
+ * pide la usabilidad de RF-132: primero las alertas pendientes, después
  * participación y adherencia, y la distribución por nivel de progreso.
  *
- * No suma las alertas, no calcula porcentajes de la distribución ni
- * convierte la adherencia (su escala no está definida). Nunca muestra
+ * No suma las alertas ni calcula porcentajes de la distribución. La
+ * adherencia llega en escala 0–100 (RF-67) y solo se le da formato de
+ * porcentaje. Los participantes sin participación son el valor del
+ * backend, presentado aparte de la distribución por nivel. Nunca muestra
  * datos de un participante ni enlaza a fichas individuales.
  */
 
@@ -55,11 +62,6 @@ const LEVEL_LABEL = Object.freeze({
 const COUNT_FORMAT = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
 });
-// Sin redondear: la adherencia se muestra con los decimales que trae.
-const RATE_FORMAT = new Intl.NumberFormat('es-CO', {
-  maximumFractionDigits: 20,
-});
-
 const hasPending = (value) => Number.isInteger(value) && value > 0;
 
 function GroupTitle({ children }) {
@@ -71,6 +73,20 @@ function GroupTitle({ children }) {
 }
 
 function ProgressDistribution({ distribution }) {
+  if (distribution?.length === 0) {
+    return (
+      <CohortNotice
+        tone="neutral"
+        icon={Info}
+        title="Sin niveles calculados"
+        role="note"
+      >
+        Ningún participante tiene todavía un nivel de progreso calculado por
+        el módulo de seguimiento.
+      </CohortNotice>
+    );
+  }
+
   if (!distribution) {
     return (
       <CohortNotice
@@ -122,7 +138,7 @@ function StaleNotice({ lastAvailableAt }) {
   );
 }
 
-function AggregateData({ data, aggregationState, isDemo }) {
+function AggregateData({ data, aggregationState }) {
   return (
     <>
       {aggregationState === AGGREGATION_STATE.UPDATE_ERROR && (
@@ -179,10 +195,17 @@ function AggregateData({ data, aggregationState, isDemo }) {
             format={COUNT_FORMAT}
           />
           <AggregateMetric
+            label="Participantes sin participación"
+            icon={UserMinus}
+            value={data.noParticipationUsers}
+            format={COUNT_FORMAT}
+            description="Incluidos entre los participantes activos; no se cuentan en ningún nivel de progreso."
+          />
+          <AggregateMetric
             label="Adherencia promedio"
             value={data.averageAdherence}
-            format={RATE_FORMAT}
-            description="Valor tal como lo entrega el módulo de seguimiento; su escala aún no está definida."
+            format={ADHERENCE_FORMAT}
+            description="Promedio de la cohorte, en escala de 0 a 100 %."
           />
         </dl>
       </div>
@@ -207,8 +230,7 @@ function AggregateData({ data, aggregationState, isDemo }) {
               <time dateTime={data.updatedAt} className="font-bold">
                 {formatAuditTimestamp(data.updatedAt)}
               </time>{' '}
-              (hora de Colombia
-              {isDemo ? '; fecha ficticia de la demostración' : ''}).
+              (hora de Colombia).
             </>
           ) : (
             'Fecha de actualización no disponible.'
@@ -219,7 +241,7 @@ function AggregateData({ data, aggregationState, isDemo }) {
   );
 }
 
-export function BehavioralAggregateView({ view, isDemo, onRetry }) {
+export function BehavioralAggregateView({ view, onRetry }) {
   const status = view?.status;
 
   switch (status) {
@@ -228,16 +250,69 @@ export function BehavioralAggregateView({ view, isDemo, onRetry }) {
         <AggregateData
           data={view.data}
           aggregationState={view.aggregationState}
-          isDemo={isDemo}
         />
       );
 
+    // Última copia válida: nunca se presenta como vigente.
     case AGGREGATE_VIEW_STATUS.STALE:
       return (
         <>
           <StaleNotice lastAvailableAt={view.lastAvailableAt} />
-          <AggregateData data={view.data} isDemo={isDemo} />
+          <AggregateData data={view.data} />
         </>
+      );
+
+    case AGGREGATE_VIEW_STATUS.NO_FILTER_RESULTS:
+      return (
+        <CohortNotice
+          tone="neutral"
+          icon={SearchX}
+          title="Sin resultados para los filtros"
+          role="status"
+        >
+          {view.message ??
+            'No se encontraron datos agregados para la combinación de filtros seleccionada.'}
+        </CohortNotice>
+      );
+
+    case AGGREGATE_VIEW_STATUS.FILTER_ERROR:
+      return (
+        <CohortNotice
+          tone="warning"
+          icon={AlertTriangle}
+          title="Filtro no válido"
+          role="alert"
+        >
+          {view.message ??
+            'El servidor no pudo aplicar los filtros seleccionados.'}
+        </CohortNotice>
+      );
+
+    case AGGREGATE_VIEW_STATUS.FORBIDDEN:
+      return (
+        <CohortNotice
+          tone="danger"
+          icon={ShieldAlert}
+          title="Acceso no permitido"
+          role="alert"
+        >
+          {view.message ??
+            'No tiene permisos para consultar la vista agregada de la cohorte.'}
+        </CohortNotice>
+      );
+
+    case AGGREGATE_VIEW_STATUS.DEMO_UNAVAILABLE:
+      return (
+        <CohortNotice
+          tone="warning"
+          icon={FlaskConical}
+          title="No disponible en la demostración"
+          role="note"
+        >
+          Las cohortes de la demostración son ficticias. La vista agregada
+          conductual solo funciona con cohortes reales: aquí no se consulta
+          ningún indicador ni se muestran datos ficticios.
+        </CohortNotice>
       );
 
     default:

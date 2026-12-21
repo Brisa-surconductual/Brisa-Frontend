@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
-import { DEMO_AGGREGATE_DATA } from '../../data/behavioralAggregateDemoData.js';
 import {
   DEMO_NARRATIVE_DATA,
   DEMO_NARRATIVE_FORBIDDEN_FIELDS,
@@ -11,7 +10,6 @@ import {
   DEMO_NOTIFICATION_DATA,
   DEMO_NOTIFICATION_FORBIDDEN_FIELDS,
 } from '../../data/notificationAggregateDemoData.js';
-import { DEMO_FORBIDDEN_FIELDS } from '../../data/behavioralAggregateDemoData.js';
 import {
   assembleDashboard,
   loadDashboardSections,
@@ -22,6 +20,10 @@ import {
   DASHBOARD_SECTION as SEC,
   DASHBOARD_STATUS as ST,
 } from '../../types/cohortDashboard.js';
+import {
+  BEHAVIORAL_DATA,
+  FORBIDDEN_FIELDS,
+} from '../../test-utils/aggregateFixtures.js';
 import { SectionErrorBoundary } from '../SectionErrorBoundary/index.js';
 import { BarList } from './BarList.jsx';
 import { BehavioralSummary } from './BehavioralSummary.jsx';
@@ -63,7 +65,7 @@ const fail = () => () => Promise.reject(new Error('caída'));
 
 const QUERIES = Object.freeze({
   [SEC.BEHAVIORAL]: ok(
-    envelope(DEMO_AGGREGATE_DATA[COHORT.id], DEMO_FORBIDDEN_FIELDS),
+    envelope(BEHAVIORAL_DATA, FORBIDDEN_FIELDS),
   ),
   [SEC.NARRATIVE]: ok(
     envelope(DEMO_NARRATIVE_DATA[COHORT.id], DEMO_NARRATIVE_FORBIDDEN_FIELDS),
@@ -145,12 +147,12 @@ describe('Panel principal (RF-140): presentación', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it('el total de alertas es la suma de inactividad (2) y craving (1) de RF-132', async () => {
+  it('el total de alertas es la suma de inactividad (1) y craving (2) de RF-132', async () => {
     const text = textOf(render({ dashboard: await dashboardWith() }));
 
     expect(text).toMatch(/Alertas críticas pendientes 3 /);
-    expect(text).toContain('Alertas de inactividad 2');
-    expect(text).toContain('Alertas de craving elevado 1');
+    expect(text).toContain('Alertas de inactividad 1');
+    expect(text).toContain('Alertas de craving elevado 2');
   });
 
   it('el total es el elemento más destacado del panel', async () => {
@@ -166,14 +168,17 @@ describe('Panel principal (RF-140): presentación', () => {
     const html = render({ dashboard: await dashboardWith() });
     const text = textOf(html);
 
-    expect(text).toContain('Participantes activos 18');
-    expect(text).toContain('Adherencia promedio 0,7342');
+    expect(text).toContain('Participantes activos 5');
+    expect(text).toContain('Sin participación 1');
+    // Escala 0–100 de RF-67: se muestra como porcentaje, sin multiplicar.
+    expect(text).toMatch(/Adherencia promedio 68,4\s%/);
     expect(text).toMatch(/Inicio 6 .*Desarrollo 9 .*Cierre 3/);
     expect(text).toContain('Tasa de apertura promedio 0,5825');
     expect(text).toContain('Tasa de conversión promedio 0,3125');
     expect(text).toContain('Enviadas 412');
     expect(text).toContain('Programa completado 2');
-    expect(text).not.toContain('%');
+    // Solo la adherencia es un porcentaje; las tasas de M-07 van en 0 a 1.
+    expect(text.match(/%/g)).toHaveLength(2);
     // Compactos: no copian las tarjetas completas de las páginas.
     expect(text).not.toContain('Participación y adherencia');
     expect(text).not.toContain('Modo degradado');
@@ -243,7 +248,7 @@ describe('Panel principal (RF-140): fallas y estados degradados', () => {
     expect(text).toContain(
       'La vista de progresión narrativa no está disponible en este momento. Se muestra el panorama con la información restante disponible.',
     );
-    expect(text).toContain('Participantes activos 18');
+    expect(text).toContain('Participantes activos 5');
     expect(text).toContain('Enviadas 412');
     expect(html).toContain('Estado de la vista: </span>No disponible');
   });
@@ -306,7 +311,7 @@ describe('Panel principal (RF-140): fallas y estados degradados', () => {
     expect(
       html.match(/Estado de la vista: <\/span>Desactualizada/g),
     ).toHaveLength(3);
-    expect(text).toContain('Participantes activos 18');
+    expect(text).toContain('Participantes activos 5');
   });
 
   it('reintentar una sección solo la consulta a ella', async () => {
@@ -586,12 +591,13 @@ describe('Panel principal (RF-140): indicadores gráficos', () => {
     expect(html).toContain('fuera de la escala 0 a 1');
   });
 
-  it('la adherencia se muestra con su valor original, sin anillo ni barra', () => {
+  it('la adherencia se muestra como porcentaje, sin anillo ni barra', () => {
     const html = renderToStaticMarkup(
       <BehavioralSummary
         data={{
           activeUsers: 18,
-          averageAdherence: 0.7342,
+          noParticipationUsers: 0,
+          averageAdherence: 34,
           progressDistribution: null,
           pendingInactivityAlerts: 2,
           pendingCravingAlerts: 1,
@@ -600,10 +606,29 @@ describe('Panel principal (RF-140): indicadores gráficos', () => {
       />,
     );
 
-    expect(textOf(html)).toContain('Adherencia promedio 0,7342');
+    expect(textOf(html)).toMatch(/Adherencia promedio 34,0\s%/);
+    expect(textOf(html)).toContain('Sin participación 0');
     expect(html).not.toContain('data-gauge');
     expect(html).not.toContain('data-bar');
     expect(textOf(html)).toContain('Distribución no disponible');
+  });
+
+  it.each([
+    [[], 'Ningún participante tiene todavía un nivel de progreso calculado.'],
+  ])('una distribución vacía es válida y se explica', (distribution, note) => {
+    const html = renderToStaticMarkup(
+      <BehavioralSummary
+        data={{
+          activeUsers: 3,
+          noParticipationUsers: 3,
+          averageAdherence: null,
+          progressDistribution: distribution,
+        }}
+      />,
+    );
+
+    expect(textOf(html)).toContain(note);
+    expect(textOf(html)).toContain('Adherencia promedio No disponible');
   });
 
   it('cero envíos con tasas null: totales en 0 y tasas «No disponible»', () => {

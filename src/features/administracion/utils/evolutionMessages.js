@@ -1,5 +1,17 @@
-// Mensajes oficiales de los flujos alternos de RF-141 v1.0.1.
+// Mensajes de los flujos alternos de RF-141. Si el backend envía su
+// `mensaje`, la pantalla muestra el del backend (C-ERR-1).
 export const EVOLUTION_MESSAGE = Object.freeze({
+  PENDING: 'La cohorte todavía no cuenta con una evolución consolidada.',
+  NO_DATA:
+    'Ninguna unidad temporal transcurrida cuenta todavía con datos consolidados por el módulo de seguimiento.',
+  LATEST_NO_DATA:
+    'La última unidad temporal transcurrida no cuenta todavía con datos consolidados por el módulo de seguimiento.',
+  LATEST_ONLY:
+    'Se muestra únicamente la última unidad temporal transcurrida, tal como la entrega el servidor. Para ver la evolución completa, consulte todas las unidades transcurridas.',
+  FILTER_ERROR:
+    'Los filtros solicitados no están disponibles para la evolución temporal.',
+  DEMO_UNAVAILABLE:
+    'Las cohortes de la demostración son ficticias. La evolución temporal solo funciona con cohortes reales: aquí no se consulta ninguna serie ni se muestran datos ficticios.',
   INSUFFICIENT_UNITS:
     'La cohorte activa aún no cuenta con suficientes unidades temporales transcurridas para mostrar una evolución. La vista estará disponible a partir de la segunda unidad temporal del programa.',
   GAPS: 'Una o más unidades temporales de la serie no cuentan con datos consolidados y se representan como un vacío en la evolución.',

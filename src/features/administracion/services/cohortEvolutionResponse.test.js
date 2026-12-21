@@ -1,265 +1,362 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEMO_EVOLUTION_FORBIDDEN_FIELDS,
-  DEMO_SCHEDULE_1_UNITS,
-} from '../data/cohortEvolutionDemoData.js';
+  COHORT_ID,
+  EVOLUTION_PENDING,
+  OTHER_COHORT_ID,
+  SCHEDULE_UNITS,
+  UNIT_IDS,
+  UPDATED_AT,
+  evolutionResponse,
+} from '../test-utils/aggregateFixtures.js';
+import { EVOLUTION_SCOPE } from '../types/aggregateFilters.js';
 import { EVOLUTION_STATUS as S } from '../types/cohortEvolution.js';
 import {
   evolutionStatusFromError,
+  evolutionViewFromError,
   interpretCohortEvolution,
 } from './cohortEvolutionResponse.js';
 
-const COHORT = 'co-1';
-const CATALOG = DEMO_SCHEDULE_1_UNITS;
-const ID = CATALOG.map(({ id_unidad_temporal: id }) => id);
+const interpret = (response, catalog = SCHEDULE_UNITS) =>
+  interpretCohortEvolution(response, catalog, COHORT_ID);
 
-const dist = (inicial, enAvance, avanzado, completado) => ({
-  INICIAL: inicial,
-  EN_AVANCE: enAvance,
-  AVANZADO: avanzado,
-  COMPLETADO: completado,
-});
+const LATEST = { incluir_historicas: false };
 
-const response = (changes = {}) => ({
-  serie_unidades_temporales: [ID[0], ID[1], ID[2]],
-  serie_adherencia_promedio: [0.82, 0.79, 0.74],
-  serie_nivel_progreso_distribucion: [
-    dist(14, 4, 0, 0),
-    dist(10, 7, 1, 0),
-    dist(7, 9, 2, 0),
-  ],
-  serie_craving_promedio: [6.1, 5.8, 5.9],
-  unidades_con_datos_insuficientes: [],
-  fecha_actualizacion: '2026-11-21T12:00:00Z',
-  ...changes,
-});
+describe('Evolución temporal (RF-141): serie completa', () => {
+  it('alinea las tres series por unidad, con la etiqueta y la posición del catálogo', () => {
+    const view = interpret(evolutionResponse({ transcurridas: 3 }));
 
-const interpret = (changes, catalog = CATALOG) =>
-  interpretCohortEvolution(response(changes), catalog, COHORT);
+    expect(view).toMatchObject({
+      status: S.READY,
+      scope: EVOLUTION_SCOPE.ALL,
+      updatedAt: UPDATED_AT,
+      hasGaps: false,
+      message: null,
+    });
+    expect(
+      view.units.map(({ label, position, adherence, craving }) => [
+        label,
+        position,
+        adherence,
+        craving,
+      ]),
+    ).toEqual([
+      ['Unidad 1', 1, 40.5, 6.25],
+      ['Unidad 2', 2, 52, 5.5],
+      ['Unidad 3', 3, 61.3, 4.75],
+    ]);
+  });
 
-describe('Evolución temporal (RF-141): serie válida', () => {
-  it('alinea las tres series por unidad, con la etiqueta del catálogo', () => {
-    const view = interpret();
+  it('la adherencia se conserva en escala 0–100, sin convertir ni redondear', () => {
+    const response = evolutionResponse({ transcurridas: 2 });
+    response.serie_adherencia_promedio = [0, 100];
+
+    expect(interpret(response).units.map(({ adherence }) => adherence)).toEqual(
+      [0, 100],
+    );
+
+    response.serie_adherencia_promedio = [0.5, 101];
+    expect(interpret(response).status).toBe(S.ERROR);
+  });
+
+  it('el orden y la etiqueta salen del catálogo, no del UUID ni del orden de llegada', () => {
+    const shuffled = [...SCHEDULE_UNITS].reverse();
+    const view = interpret(evolutionResponse({ transcurridas: 2 }), shuffled);
+
+    expect(view.units.map(({ label }) => label)).toEqual([
+      'Unidad 1',
+      'Unidad 2',
+    ]);
+  });
+
+  it('distribución por nivel: niveles oficiales; los ausentes son «sin datos», nunca 0', () => {
+    const [first] = interpret(evolutionResponse({ transcurridas: 2 })).units;
+
+    expect(first.distribution).toEqual([
+      { level: 'INICIAL', users: 3 },
+      { level: 'EN_AVANCE', users: 1 },
+      { level: 'AVANZADO', users: null },
+      { level: 'COMPLETADO', users: null },
+    ]);
+  });
+
+  it('una unidad sin datos consolidados conserva su posición, con valores null', () => {
+    const view = interpret(evolutionResponse({ transcurridas: 3, gaps: [1] }));
 
     expect(view.status).toBe(S.READY);
-    expect(view.units.map(({ label }) => label)).toEqual([
-      'Semana 1',
-      'Semana 2',
-      'Semana 3',
-    ]);
+    expect(view.hasGaps).toBe(true);
     expect(view.units[1]).toMatchObject({
-      id: ID[1],
-      adherence: 0.79,
-      craving: 5.8,
-      insufficient: false,
-    });
-    expect(view.units[1].distribution).toEqual([
-      { level: 'INICIAL', users: 10 },
-      { level: 'EN_AVANCE', users: 7 },
-      { level: 'AVANZADO', users: 1 },
-      { level: 'COMPLETADO', users: 0 },
-    ]);
-    expect(view.updatedAt).toBe('2026-11-21T12:00:00Z');
-  });
-
-  it('conserva los valores originales: sin redondear ni recalcular', () => {
-    const view = interpret({
-      serie_adherencia_promedio: [0.123456789, 1.5, 3],
-    });
-
-    expect(view.units.map(({ adherence }) => adherence)).toEqual([
-      0.123456789, 1.5, 3,
-    ]);
-    expect(Object.keys(view.units[0]).sort()).toEqual([
-      'adherence',
-      'craving',
-      'distribution',
-      'id',
-      'insufficient',
-      'label',
-    ]);
-  });
-
-  it('el orden y la etiqueta salen del catálogo, no del UUID', () => {
-    // Catálogo con los mismos UUID pero otro orden: la serie no lo sigue.
-    const reordered = CATALOG.map((unit, index) => ({
-      ...unit,
-      orden: CATALOG.length - index,
-    }));
-
-    expect(interpret({}, reordered).status).toBe(S.ERROR);
-    // Los UUID del catálogo no están ordenados alfabéticamente.
-    expect([...ID].sort()).not.toEqual(ID);
-  });
-
-  it('distingue el cero real de null («sin datos»)', () => {
-    const view = interpret({
-      serie_adherencia_promedio: [0, null, 0.74],
-      serie_craving_promedio: [0, null, 5.9],
-      serie_nivel_progreso_distribucion: [
-        dist(0, 0, 0, 0),
-        null,
-        dist(7, 9, 2, 0),
-      ],
-    });
-
-    expect(view.units[0]).toMatchObject({ adherence: 0, craving: 0 });
-    expect(view.units[0].distribution.every(({ users }) => users === 0)).toBe(
-      true,
-    );
-    expect(view.units[1]).toMatchObject({
+      label: 'Unidad 2',
+      insufficient: true,
       adherence: null,
       craving: null,
       distribution: null,
     });
   });
 
-  it('una distribución vacía o sin niveles conocidos es ausente, no ceros', () => {
-    const view = interpret({
-      serie_nivel_progreso_distribucion: [
-        {},
-        { OTRO: 3 },
-        dist(7, null, 2, undefined),
-      ],
-    });
-
-    expect(view.units[0].distribution).toBeNull();
-    expect(view.units[1].distribution).toBeNull();
-    expect(view.units[2].distribution).toEqual([
-      { level: 'INICIAL', users: 7 },
-      { level: 'EN_AVANCE', users: null },
-      { level: 'AVANZADO', users: 2 },
-      { level: 'COMPLETADO', users: null },
-    ]);
-  });
-
-  it('identifica las unidades con datos insuficientes y conserva su posición', () => {
-    const view = interpret({
-      serie_adherencia_promedio: [0.82, null, 0.74],
-      serie_nivel_progreso_distribucion: [
-        dist(1, 1, 1, 1),
-        null,
-        dist(1, 1, 1, 1),
-      ],
-      serie_craving_promedio: [6.1, null, 5.9],
-      unidades_con_datos_insuficientes: [ID[1]],
-    });
-
-    expect(view.status).toBe(S.READY);
-    expect(view.hasGaps).toBe(true);
-    expect(view.units.map(({ insufficient }) => insufficient)).toEqual([
-      false,
-      true,
-      false,
-    ]);
-  });
-});
-
-describe('Evolución temporal (RF-141): estados funcionales', () => {
-  it.each([[[ID[0]]], [[]]])(
-    'menos de dos unidades: estado funcional',
-    (ids) => {
-      const view = interpret({
-        serie_unidades_temporales: ids,
-        serie_adherencia_promedio: ids.map(() => 0.8),
-        serie_nivel_progreso_distribucion: ids.map(() => dist(1, 1, 1, 1)),
-        serie_craving_promedio: ids.map(() => 5),
-      });
-
-      expect(view.status).toBe(S.INSUFFICIENT_UNITS);
-      expect(view.units).toEqual([]);
-    },
-  );
-
-  it('ninguna unidad con datos: sin datos, o sin resultados si hay filtros', () => {
-    const empty = {
-      serie_adherencia_promedio: [null, null, null],
-      serie_nivel_progreso_distribucion: [null, null, null],
-      serie_craving_promedio: [null, null, null],
-      unidades_con_datos_insuficientes: [ID[0], ID[1], ID[2]],
-    };
-
+  it('ninguna unidad con datos: «sin datos», o «sin resultados» con filtro de modalidad', () => {
+    const empty = evolutionResponse({ transcurridas: 2, gaps: [0, 1] });
     expect(interpret(empty).status).toBe(S.NO_DATA);
 
-    const filtered = interpret({
-      ...empty,
-      filtros_aplicados: {
-        modalidad_terapeutica: 'PERSONALIZADA',
-        rango_fechas: { desde: '2026-09-01', hasta: '2026-09-30' },
-        otro_campo: 'descartado',
-      },
+    const filtered = evolutionResponse({
+      transcurridas: 2,
+      gaps: [0, 1],
+      filters: { modalidad_terapeutica: 'PERSONALIZADA' },
     });
+    expect(interpret(filtered).status).toBe(S.NO_FILTER_RESULTS);
+  });
 
-    expect(filtered.status).toBe(S.NO_FILTER_RESULTS);
-    expect(filtered.units).toEqual([]);
-    expect(filtered.filters).toEqual({
-      therapyModality: 'PERSONALIZADA',
-      dateRange: { from: '2026-09-01', to: '2026-09-30' },
+  it('filtros_aplicados del backend: modalidad y alcance', () => {
+    const view = interpret(
+      evolutionResponse({
+        transcurridas: 2,
+        filters: { modalidad_terapeutica: 'GRUPAL', incluir_historicas: true },
+      }),
+    );
+
+    expect(view.scope).toBe(EVOLUTION_SCOPE.ALL);
+    expect(view.filters.applied).toEqual({
+      modalidad_terapeutica: 'GRUPAL',
+      incluir_historicas: true,
     });
   });
 });
 
-describe('Evolución temporal (RF-141): series inconsistentes', () => {
+describe('Evolución temporal (RF-141): unidades insuficientes y PENDIENTE', () => {
+  it('cero unidades transcurridas: unidades insuficientes, con el mensaje del backend', () => {
+    const view = interpret(evolutionResponse({ transcurridas: 0 }), []);
+
+    expect(view.status).toBe(S.INSUFFICIENT_UNITS);
+    expect(view.message).toMatch(/a partir de la segunda unidad temporal/);
+  });
+
+  it('una unidad realmente transcurrida (sin filtro): unidades insuficientes', () => {
+    expect(interpret(evolutionResponse({ transcurridas: 1 })).status).toBe(
+      S.INSUFFICIENT_UNITS,
+    );
+  });
+
+  it('dos o más unidades transcurridas: la evolución se presenta', () => {
+    expect(interpret(evolutionResponse({ transcurridas: 2 })).status).toBe(
+      S.READY,
+    );
+    expect(interpret(evolutionResponse({ transcurridas: 4 })).units).toHaveLength(
+      4,
+    );
+  });
+
+  it('PENDIENTE: estado propio, con el mensaje funcional del backend', () => {
+    const view = interpret(EVOLUTION_PENDING, []);
+
+    expect(view).toMatchObject({
+      status: S.PENDING,
+      units: [],
+      message: 'La cohorte todavía no cuenta con una evolución consolidada.',
+    });
+  });
+
+  it('PENDIENTE con series o datos es contradictorio', () => {
+    expect(
+      interpret({ ...EVOLUTION_PENDING, serie_unidades_temporales: ['x'] })
+        .status,
+    ).toBe(S.ERROR);
+    expect(interpret({ ...EVOLUTION_PENDING, datos: {} }).status).toBe(S.ERROR);
+  });
+});
+
+describe('Evolución temporal (RF-141): solo la última unidad (incluir_historicas=false)', () => {
+  it('con tres unidades cerradas devuelve una sola, con su nombre real: no es «insuficiente»', () => {
+    const view = interpret(
+      evolutionResponse({ transcurridas: 3, filters: LATEST }),
+    );
+
+    expect(view).toMatchObject({
+      status: S.READY,
+      scope: EVOLUTION_SCOPE.LATEST,
+      message: null,
+    });
+    expect(view.units).toHaveLength(1);
+    expect(view.units[0]).toMatchObject({
+      id: UNIT_IDS[2],
+      label: 'Unidad 3',
+      position: 3,
+      adherence: 61.3,
+    });
+  });
+
+  it('si solo hay una unidad transcurrida, la muestra y conserva el aviso del backend', () => {
+    const view = interpret(
+      evolutionResponse({ transcurridas: 1, filters: LATEST }),
+    );
+
+    expect(view.status).toBe(S.READY);
+    expect(view.units.map(({ label }) => label)).toEqual(['Unidad 1']);
+    expect(view.message).toMatch(/a partir de la segunda unidad temporal/);
+  });
+
+  it('sin unidades transcurridas: unidades insuficientes', () => {
+    expect(
+      interpret(evolutionResponse({ transcurridas: 0, filters: LATEST }), [])
+        .status,
+    ).toBe(S.INSUFFICIENT_UNITS);
+  });
+
+  it('la última unidad sin datos: «sin datos», con el alcance indicado', () => {
+    const view = interpret(
+      evolutionResponse({ transcurridas: 3, gaps: [2], filters: LATEST }),
+    );
+
+    expect(view).toMatchObject({
+      status: S.NO_DATA,
+      scope: EVOLUTION_SCOPE.LATEST,
+    });
+  });
+
+  it('más de una unidad con incluir_historicas=false es inconsistente', () => {
+    const response = evolutionResponse({ transcurridas: 3 });
+    response.filtros_aplicados = LATEST;
+
+    expect(interpret(response).status).toBe(S.ERROR);
+  });
+
+  it('la unidad devuelta debe ser la última transcurrida', () => {
+    const response = evolutionResponse({ transcurridas: 3, filters: LATEST });
+    response.datos.id_ultima_unidad_transcurrida = UNIT_IDS[3];
+
+    expect(interpret(response).status).toBe(S.ERROR);
+  });
+});
+
+describe('Evolución temporal (RF-141): respuestas inconsistentes', () => {
   it.each([
-    ['longitudes distintas', { serie_craving_promedio: [6.1, 5.8] }],
     [
-      'unidad intermedia omitida',
-      { serie_unidades_temporales: [ID[0], ID[2], ID[3]] },
+      'series de longitud distinta',
+      (r) => {
+        r.serie_craving_promedio = r.serie_craving_promedio.slice(1);
+      },
     ],
     [
-      'orden distinto al del cronograma',
-      { serie_unidades_temporales: [ID[1], ID[0], ID[2]] },
+      'identificadores repetidos',
+      (r) => {
+        r.serie_unidades_temporales = [UNIT_IDS[0], UNIT_IDS[0], UNIT_IDS[2]];
+      },
+    ],
+    [
+      'identificador vacío',
+      (r) => {
+        r.serie_unidades_temporales[1] = '';
+      },
     ],
     [
       'unidad fuera del catálogo',
-      { serie_unidades_temporales: [ID[0], ID[1], 'x'] },
+      (r) => {
+        r.serie_unidades_temporales[1] = 'desconocida';
+      },
     ],
-    ['unidad repetida', { serie_unidades_temporales: [ID[0], ID[0], ID[1]] }],
     [
-      'insuficiente que no está en la serie',
-      { unidades_con_datos_insuficientes: [ID[5]] },
+      'unidad intermedia omitida',
+      (r) => {
+        r.serie_unidades_temporales = [UNIT_IDS[0], UNIT_IDS[2], UNIT_IDS[3]];
+        r.datos.id_ultima_unidad_transcurrida = UNIT_IDS[3];
+      },
     ],
-    ['insuficiente con valores', { unidades_con_datos_insuficientes: [ID[0]] }],
-    ['valor no numérico', { serie_adherencia_promedio: ['0,8', 0.79, 0.74] }],
     [
-      'cantidad inválida',
-      { serie_nivel_progreso_distribucion: [dist(-1, 0, 0, 0), null, null] },
+      'serie que no empieza en la primera unidad',
+      (r) => {
+        r.serie_unidades_temporales = [UNIT_IDS[1], UNIT_IDS[2], UNIT_IDS[3]];
+        r.datos.id_ultima_unidad_transcurrida = UNIT_IDS[3];
+      },
     ],
-    ['otra cohorte', { id_cohorte: 'co-2' }],
-  ])('%s: no se presenta la serie', (_, changes) => {
-    expect(interpret(changes)).toMatchObject({ status: S.ERROR, units: [] });
+    [
+      'unidad insuficiente que no está en la serie',
+      (r) => {
+        r.unidades_con_datos_insuficientes = ['otra'];
+      },
+    ],
+    [
+      'unidad insuficiente con valores',
+      (r) => {
+        r.unidades_con_datos_insuficientes = [r.serie_unidades_temporales[0]];
+      },
+    ],
+    [
+      'craving no numérico',
+      (r) => {
+        r.serie_craving_promedio[0] = '5';
+      },
+    ],
+    [
+      'distribución con un conteo inválido',
+      (r) => {
+        r.serie_nivel_progreso_distribucion[0] = { INICIAL: -1 };
+      },
+    ],
+    [
+      'última unidad distinta de la serie',
+      (r) => {
+        r.datos.id_ultima_unidad_transcurrida = UNIT_IDS[0];
+      },
+    ],
+    ['estado desconocido', (r) => Object.assign(r, { estado: 'OTRO' })],
+  ])('%s: no se presenta (ERROR)', (_, change) => {
+    const response = evolutionResponse({ transcurridas: 3 });
+    change(response);
+
+    expect(interpret(response)).toMatchObject({ status: S.ERROR, units: [] });
+  });
+
+  it('una respuesta de otra cohorte nunca se muestra', () => {
+    expect(
+      interpret(evolutionResponse({ cohortId: OTHER_COHORT_ID })).status,
+    ).toBe(S.ERROR);
+    expect(interpret(null).status).toBe(S.ERROR);
   });
 
   it('sin catálogo válido no se puede ordenar ni etiquetar la serie', () => {
-    expect(interpret({}, null).status).toBe(S.ERROR);
-    expect(interpret({}, [{ id_unidad_temporal: ID[0] }]).status).toBe(S.ERROR);
+    for (const catalog of [null, [{ id_unidad_temporal: UNIT_IDS[0] }]]) {
+      expect(interpret(evolutionResponse(), catalog).status).toBe(S.ERROR);
+    }
+  });
+
+  it('descarta campos individuales y cualquier campo fuera del contrato', () => {
+    const response = {
+      ...evolutionResponse({ transcurridas: 2 }),
+      registros_individuales: [{ codigo: 'P-0000AAAA', nombre: 'Ficticio' }],
+    };
+    const serialized = JSON.stringify(interpret(response));
+
+    expect(serialized).not.toMatch(/P-0000AAAA|Ficticio|registros|alertas/);
   });
 });
 
-describe('Evolución temporal (RF-141): errores y privacidad', () => {
+describe('Evolución temporal (RF-141): rechazos', () => {
   it.each([
-    ['COHORT_NOT_FOUND', S.NOT_FOUND],
-    ['FORBIDDEN', S.FORBIDDEN],
-    ['M05_UNAVAILABLE', S.UNAVAILABLE],
-    ['DASHBOARD_TIMEOUT', S.UNAVAILABLE],
-    ['SERIES_BUILD_ERROR', S.ERROR],
-  ])('código %s', (code, status) => {
-    expect(evolutionStatusFromError({ code })).toBe(status);
+    [{ status: 503, codigo: 'SEGUIMIENTO_NO_DISPONIBLE' }, S.UNAVAILABLE],
+    [{ code: 'DASHBOARD_TIMEOUT' }, S.UNAVAILABLE],
+    [{ status: 404, code: 'COHORT_NOT_FOUND' }, S.NOT_FOUND],
+    [{ status: 401 }, S.FORBIDDEN],
+    [{ status: 403 }, S.FORBIDDEN],
+    [{ status: 400, codigo: 'FILTROS_RF135_NO_DISPONIBLES' }, S.FILTER_ERROR],
+    [{ code: 'DEMO_UNAVAILABLE' }, S.DEMO_UNAVAILABLE],
+    [{ status: 500, codigo: 'ERROR_CONSTRUCCION_SERIE_TEMPORAL' }, S.ERROR],
+    [new Error('SEGUIMIENTO_NO_DISPONIBLE'), S.ERROR],
+  ])('%o → %s, por estado y código', (error, status) => {
+    expect(evolutionStatusFromError(error)).toBe(status);
   });
 
-  it('descarta registros individuales y cualquier campo fuera del contrato', () => {
-    const view = interpret({
-      ...DEMO_EVOLUTION_FORBIDDEN_FIELDS,
-      serie_nivel_progreso_distribucion: [
-        { ...dist(1, 1, 1, 1), id_usuario: 'x', PART: 1 },
-        dist(1, 1, 1, 1),
-        dist(1, 1, 1, 1),
-      ],
+  it('un rechazo no trae unidades y conserva el mensaje del backend', () => {
+    expect(
+      evolutionViewFromError({
+        status: 400,
+        codigo: 'FILTROS_RF135_NO_DISPONIBLES',
+        mensaje:
+          'Los filtros solicitados no están disponibles para la evolución temporal.',
+      }),
+    ).toMatchObject({
+      status: S.FILTER_ERROR,
+      units: [],
+      message:
+        'Los filtros solicitados no están disponibles para la evolución temporal.',
     });
-
-    expect(JSON.stringify(view)).not.toMatch(
-      /PART-|example\.com|0000000000ee|ficticio|diario|id_usuario/,
-    );
   });
 });

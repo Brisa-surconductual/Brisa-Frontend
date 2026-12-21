@@ -8,8 +8,11 @@ import { getNarrativeAggregate } from './narrativeAggregateSource.js';
 import { getNotificationAggregate } from './notificationAggregateSource.js';
 
 /*
- * El panel consolidado es la fuente de RF-140. La demostración conserva
- * las tres consultas de vistas y sus escenarios independientes.
+ * El panel consolidado es la fuente de RF-140 (GET /admin/dashboard). La
+ * demostración conserva solo las vistas de M-06 y M-07, cuyo backend aún
+ * no está conectado: la vista conductual (RF-132) no tiene demostración y
+ * su consulta se rechaza con el código DEMO_UNAVAILABLE, sin indicadores
+ * ficticios.
  */
 
 /*

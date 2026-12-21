@@ -1,6 +1,7 @@
-import { UsersRound } from 'lucide-react';
+import { UserMinus, UsersRound } from 'lucide-react';
 
 import { PROGRESS_LEVEL } from '../../types/behavioralAggregate.js';
+import { ADHERENCE_FORMAT, isAdherence } from '../../utils/formatAdherence.js';
 
 import { BarList } from './BarList.jsx';
 import { MiniStat } from './MiniStat.jsx';
@@ -13,22 +14,16 @@ const LEVEL_LABEL = Object.freeze({
   [PROGRESS_LEVEL.COMPLETED]: 'Completado',
 });
 
-// Sin redondear: la adherencia se muestra con los decimales que trae.
-const RATE_FORMAT = new Intl.NumberFormat('es-CO', {
-  maximumFractionDigits: 20,
-});
-
 /*
  * Resumen compacto de la vista conductual (RF-132) en el panel RF-140.
- * Solo presenta la vista ya interpretada por su servicio. La escala de la
- * adherencia no está confirmada: se muestra su valor original destacado,
- * sin anillo, barra ni escala 0–100. Las alertas van en el widget de
- * alertas críticas, por eso no se repiten aquí.
+ * Solo presenta la vista ya interpretada por su servicio. La adherencia
+ * llega en escala 0–100 (RF-67) y se muestra como porcentaje, sin
+ * conversiones. Los participantes sin participación son el valor del
+ * backend, aparte de la distribución por nivel. Las alertas van en el
+ * widget de alertas críticas, por eso no se repiten aquí.
  */
 export function BehavioralSummary({ data }) {
-  const adherenceKnown =
-    typeof data.averageAdherence === 'number' &&
-    Number.isFinite(data.averageAdherence);
+  const adherenceKnown = isAdherence(data.averageAdherence);
 
   return (
     <div className="flex flex-col gap-[var(--space-4)]">
@@ -40,7 +35,7 @@ export function BehavioralSummary({ data }) {
           <dd className="m-0">
             {adherenceKnown ? (
               <span className="text-[length:var(--font-size-2xl)] leading-[var(--line-height-tight)] font-extrabold break-all text-[var(--text-primary)] tabular-nums">
-                {RATE_FORMAT.format(data.averageAdherence)}
+                {ADHERENCE_FORMAT.format(data.averageAdherence)}
               </span>
             ) : (
               <span className="text-[length:var(--font-size-sm)] font-bold text-[var(--text-muted)]">
@@ -55,11 +50,21 @@ export function BehavioralSummary({ data }) {
           icon={UsersRound}
           value={data.activeUsers}
         />
+
+        <MiniStat
+          label="Sin participación"
+          icon={UserMinus}
+          value={data.noParticipationUsers}
+        />
       </dl>
 
       <div className="flex flex-col gap-[var(--space-2)]">
         <WidgetGroupTitle>Distribución por nivel de progreso</WidgetGroupTitle>
-        {data.progressDistribution ? (
+        {data.progressDistribution?.length === 0 ? (
+          <p className="m-0 text-[length:var(--font-size-sm)] text-[var(--text-muted)]">
+            Ningún participante tiene todavía un nivel de progreso calculado.
+          </p>
+        ) : data.progressDistribution ? (
           <BarList
             label="Participantes por nivel de progreso"
             items={data.progressDistribution.map(({ level, users }) => ({
@@ -75,10 +80,11 @@ export function BehavioralSummary({ data }) {
         )}
       </div>
 
-      <WidgetExplainer summary="Cómo leer la adherencia">
-        Es el valor que entrega el módulo de seguimiento, sin conversiones. Su
-        escala aún no está confirmada, por eso no se presenta como porcentaje ni
-        sobre una barra.
+      <WidgetExplainer summary="Cómo leer estos indicadores">
+        La adherencia es el promedio de la cohorte en escala de 0 a 100 %, tal
+        como la consolida el módulo de seguimiento. Los participantes sin
+        participación forman parte de los activos, pero no se cuentan en ningún
+        nivel de progreso.
       </WidgetExplainer>
     </div>
   );

@@ -32,8 +32,10 @@ export const EXPORT_ERROR = Object.freeze({
 });
 
 // Origen de la exportación.
+// DEMO_UNAVAILABLE: en la demostración no se genera ningún CSV, porque la
+// vista conductual (RF-132) no tiene indicadores ficticios.
 export const EXPORT_SOURCE_MODE = Object.freeze({
-  DEMO: 'DEMO',
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
   API: 'API',
 });
 
@@ -43,10 +45,6 @@ export const EXPORT_VIEW_STATE = Object.freeze({
   STALE: 'DESACTUALIZADA',
   NOT_AVAILABLE: 'NO_DISPONIBLE',
 });
-
-// Marca de un dato que no está disponible (RF-144: «no disponibles»).
-// Nunca se sustituye por cero.
-export const EXPORT_NOT_AVAILABLE = 'No disponible';
 
 /*
  * COLUMNAS DEL CSV: lista blanca con nombre y orden fijos. Solo

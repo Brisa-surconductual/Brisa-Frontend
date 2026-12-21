@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CloudOff,
   EyeOff,
+  FlaskConical,
   Hourglass,
   RefreshCw,
   SearchX,
@@ -60,6 +61,18 @@ export function WidgetStateNotice({
   }
 
   switch (view?.status) {
+    case S.DEMO_UNAVAILABLE:
+      return (
+        <CohortNotice
+          tone="warning"
+          icon={FlaskConical}
+          title="No disponible en la demostración"
+          role="note"
+        >
+          {`La vista de ${dimension} solo funciona con cohortes reales: en la demostración no se consulta ni se muestran indicadores ficticios.`}
+        </CohortNotice>
+      );
+
     case S.NOT_CONSOLIDATED:
       return (
         <CohortNotice

@@ -46,7 +46,7 @@ const FILE = Object.freeze({
 
 function source(changes = {}) {
   return {
-    getMode: () => EXPORT_SOURCE_MODE.DEMO,
+    getMode: () => EXPORT_SOURCE_MODE.API,
     exportCsv: vi.fn().mockResolvedValue(FILE),
     download: vi.fn(),
     ...changes,
@@ -116,6 +116,18 @@ describe('useCohortExport (RF-144)', () => {
     expect(fuente.exportCsv).toHaveBeenCalledTimes(1);
     expect(fuente.download).toHaveBeenCalledTimes(1);
     expect(react.ref.current).toBeNull();
+  });
+
+  it('en la demostración no exporta ni descarga nada', async () => {
+    const fuente = source({
+      getMode: () => EXPORT_SOURCE_MODE.DEMO_UNAVAILABLE,
+    });
+    const result = useCohortExport({ cohortId: 'co-1', source: fuente });
+    await result.exportCsv();
+
+    expect(result.isDemo).toBe(true);
+    expect(fuente.exportCsv).not.toHaveBeenCalled();
+    expect(fuente.download).not.toHaveBeenCalled();
   });
 
   it('cancela la solicitud y evita descargar si se abandona el detalle', async () => {

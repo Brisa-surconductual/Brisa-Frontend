@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { interpretBehavioralAggregate } from '../services/behavioralAggregateResponse.js';
 import { interpretNarrativeAggregate } from '../services/narrativeAggregateResponse.js';
 import { interpretNotificationAggregate } from '../services/notificationAggregateResponse.js';
 import {
@@ -167,7 +166,7 @@ describe('Puerto de la vista de notificaciones en demostración (RF-134)', () =>
 });
 
 describe('Independencia de las tres vistas agregadas (RF-132, RF-133, RF-134)', () => {
-  it('una falla simulada de M07 no impide la vista conductual ni la narrativa', async () => {
+  it('una falla simulada de M07 no impide la narrativa ni cambia la vista conductual', async () => {
     enableDemo('error');
 
     const [notifications, behavioral, narrative] = await Promise.allSettled([
@@ -177,9 +176,8 @@ describe('Independencia de las tres vistas agregadas (RF-132, RF-133, RF-134)', 
     ]);
 
     expect(notifications.status).toBe('rejected');
-    expect(
-      interpretBehavioralAggregate(behavioral.value, 'demo-cohorte-b').status,
-    ).toBe(S.READY);
+    // La vista conductual no tiene demostración (RF-78).
+    expect(behavioral.reason.code).toBe('DEMO_UNAVAILABLE');
     expect(
       interpretNarrativeAggregate(narrative.value, 'demo-cohorte-b').status,
     ).toBe(S.READY);
@@ -187,7 +185,6 @@ describe('Independencia de las tres vistas agregadas (RF-132, RF-133, RF-134)', 
 
   it('una falla conductual o narrativa no impide las notificaciones', async () => {
     enableDemo('disponible');
-    vi.stubEnv('VITE_M08_AGGREGATE_SCENARIO', 'error');
     vi.stubEnv('VITE_M08_NARRATIVE_AGGREGATE_SCENARIO', 'error');
 
     await expect(getBehavioralAggregate('demo-cohorte-b')).rejects.toThrow();

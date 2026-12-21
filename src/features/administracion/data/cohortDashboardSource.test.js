@@ -27,8 +27,9 @@ const transport = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/shared/utils/apiClient.jsx', () => ({ apiClient: transport }));
 
 /*
- * Panel principal (RF-140) con los mocks reales de RF-132, RF-133 y
- * RF-134 y la fuente de cohortes de demostración. Tiempo real: las
+ * Panel principal (RF-140) en la demostración: mocks de RF-133 y RF-134,
+ * la vista conductual (RF-132) no disponible y la fuente de cohortes de
+ * demostración. Tiempo real: las
  * demostraciones se cargan con import() dinámico y tardan 400 ms.
  */
 function enableDemo(scenarios = {}) {
@@ -38,7 +39,6 @@ function enableDemo(scenarios = {}) {
     vi.stubEnv(name, value);
 }
 
-const BEHAVIORAL = 'VITE_M08_AGGREGATE_SCENARIO';
 const NARRATIVE = 'VITE_M08_NARRATIVE_AGGREGATE_SCENARIO';
 const NOTIFICATIONS = 'VITE_M08_NOTIFICATIONS_AGGREGATE_SCENARIO';
 
@@ -124,39 +124,41 @@ describe('Escenarios de demostración del panel (RF-140)', () => {
     expect(await activeCohortId()).toBe('demo-cohorte-b');
   });
 
-  it('las tres vistas disponibles, con el total de alertas de RF-132', async () => {
+  it('la vista conductual no se simula: M-06 y M-07 conservan su demostración', async () => {
     enableDemo();
     const dashboard = await panel();
 
     expect(outcomes(dashboard)).toEqual([
-      OUT.RESPONDED,
+      OUT.DEMO_UNAVAILABLE,
       OUT.RESPONDED,
       OUT.RESPONDED,
     ]);
-    expect(dashboard.total_alertas_criticas_pendientes).toBe(3);
+    expect(dashboard.vista_conductual.view).toEqual({
+      status: S.DEMO_UNAVAILABLE,
+      data: null,
+    });
+    // Sin indicadores conductuales no hay total de alertas críticas.
+    expect(dashboard.total_alertas_criticas_pendientes).toBeNull();
     expect(dashboard.origen_panel).toBe(PANEL_SOURCE.LIVE);
+  });
+
+  it('la sección conductual de la demostración nunca consulta el servidor', async () => {
+    enableDemo();
+    await panel();
+
+    expect(transport.get).not.toHaveBeenCalled();
   });
 
   it.each([
     [
-      'solo RF-132',
-      { [BEHAVIORAL]: 'error' },
-      [OUT.REJECTED, OUT.RESPONDED, OUT.RESPONDED],
-    ],
-    [
       'solo RF-133',
       { [NARRATIVE]: 'error' },
-      [OUT.RESPONDED, OUT.REJECTED, OUT.RESPONDED],
+      [OUT.DEMO_UNAVAILABLE, OUT.REJECTED, OUT.RESPONDED],
     ],
     [
       'solo RF-134',
       { [NOTIFICATIONS]: 'error' },
-      [OUT.RESPONDED, OUT.RESPONDED, OUT.REJECTED],
-    ],
-    [
-      'RF-132 y RF-134',
-      { [BEHAVIORAL]: 'error', [NOTIFICATIONS]: 'error' },
-      [OUT.REJECTED, OUT.RESPONDED, OUT.REJECTED],
+      [OUT.DEMO_UNAVAILABLE, OUT.RESPONDED, OUT.REJECTED],
     ],
   ])(
     '%s fallando: las demás vistas no se afectan',
@@ -166,22 +168,13 @@ describe('Escenarios de demostración del panel (RF-140)', () => {
     },
   );
 
-  it('con RF-132 fallando, el total de alertas no se muestra', async () => {
-    enableDemo({ [BEHAVIORAL]: 'error' });
-    expect((await panel()).total_alertas_criticas_pendientes).toBeNull();
-  });
-
-  it('las tres fallando sin caché: panel no disponible', async () => {
-    enableDemo({
-      [BEHAVIORAL]: 'error',
-      [NARRATIVE]: 'error',
-      [NOTIFICATIONS]: 'error',
-    });
+  it('M-06 y M-07 fallando sin caché: panel no disponible', async () => {
+    enableDemo({ [NARRATIVE]: 'error', [NOTIFICATIONS]: 'error' });
 
     expect((await panel()).origen_panel).toBe(PANEL_SOURCE.UNAVAILABLE);
   });
 
-  it('caída tras la primera carga: se conserva la última versión válida', async () => {
+  it('caída tras la primera carga: se conserva la última versión válida de M-06 y M-07', async () => {
     enableDemo({ VITE_M08_DASHBOARD_SCENARIO: 'caida-tras-carga' });
     const cache = createDashboardCache();
 
@@ -190,10 +183,13 @@ describe('Escenarios de demostración del panel (RF-140)', () => {
 
     expect(first.origen_panel).toBe(PANEL_SOURCE.LIVE);
     expect(second.origen_panel).toBe(PANEL_SOURCE.CACHED);
-    expect(outcomes(second)).toEqual([OUT.CACHED, OUT.CACHED, OUT.CACHED]);
-    expect(second.vista_conductual.view.status).toBe(S.STALE);
-    expect(second.total_alertas_criticas_pendientes).toBe(3);
-    expect(second.alertas_desactualizadas).toBe(true);
+    expect(outcomes(second)).toEqual([
+      OUT.DEMO_UNAVAILABLE,
+      OUT.CACHED,
+      OUT.CACHED,
+    ]);
+    expect(second.vista_conductual.view.status).toBe(S.DEMO_UNAVAILABLE);
+    expect(second.total_alertas_criticas_pendientes).toBeNull();
   });
 
   it('una fuente que excede su tiempo límite no bloquea las demás', async () => {
@@ -201,44 +197,10 @@ describe('Escenarios de demostración del panel (RF-140)', () => {
     const dashboard = await panel({ timeoutMs: 700 });
 
     expect(outcomes(dashboard)).toEqual([
-      OUT.RESPONDED,
+      OUT.DEMO_UNAVAILABLE,
       OUT.TIMEOUT,
       OUT.RESPONDED,
     ]);
-  });
-
-  it('datos desactualizados: la vista y el total lo indican', async () => {
-    enableDemo({ [BEHAVIORAL]: 'desactualizada' });
-    const dashboard = await panel();
-
-    expect(dashboard.vista_conductual.view.status).toBe(S.STALE);
-    expect(dashboard.total_alertas_criticas_pendientes).toBe(3);
-    expect(dashboard.alertas_desactualizadas).toBe(true);
-  });
-
-  it('alertas no disponibles cuando RF-132 no tiene vista anterior', async () => {
-    enableDemo({ [BEHAVIORAL]: 'no-disponible' });
-    const dashboard = await panel();
-
-    expect(dashboard.vista_conductual.view.status).toBe(S.UNAVAILABLE);
-    expect(dashboard.total_alertas_criticas_pendientes).toBeNull();
-  });
-
-  it('alertas en cero: la Cohorte Piloto A (cero alertas en RF-132), si estuviera activa', async () => {
-    enableDemo();
-    const cache = createDashboardCache();
-    const results = await loadDashboardSections(
-      'demo-cohorte-a',
-      DASHBOARD_SOURCE.queries,
-    );
-    const dashboard = assembleDashboard({
-      cohortId: 'demo-cohorte-a',
-      results,
-      loadedAt: new Date().toISOString(),
-      cache,
-    });
-
-    expect(dashboard.total_alertas_criticas_pendientes).toBe(0);
   });
 
   // Última prueba del bloque: modifica el almacén de cohortes en memoria.

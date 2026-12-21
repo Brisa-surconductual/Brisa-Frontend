@@ -1,4 +1,7 @@
-import { AGGREGATE_VIEW_STATUS } from '../types/behavioralAggregate.js';
+import {
+  AGGREGATE_QUERY_ERROR,
+  AGGREGATE_VIEW_STATUS,
+} from '../types/behavioralAggregate.js';
 import {
   DASHBOARD_QUERY_TIMEOUT_MS,
   DASHBOARD_SECTION,
@@ -70,6 +73,21 @@ const timedQuery = (query, cohortId, timeoutMs) =>
 
 // Resultado de una sección a partir de su promesa resuelta o rechazada.
 function toSectionResult(section, settled, cohortId) {
+  // Vista sin demostración: no es una falla de la fuente.
+  if (
+    settled.status === 'rejected' &&
+    settled.reason?.code === AGGREGATE_QUERY_ERROR.DEMO_UNAVAILABLE
+  ) {
+    return Object.freeze({
+      section,
+      outcome: SECTION_OUTCOME.DEMO_UNAVAILABLE,
+      view: Object.freeze({
+        status: AGGREGATE_VIEW_STATUS.DEMO_UNAVAILABLE,
+        data: null,
+      }),
+    });
+  }
+
   if (settled.status === 'rejected') {
     const isTimeout = settled.reason?.code === DASHBOARD_TIMEOUT_CODE;
 
@@ -223,9 +241,14 @@ function cachedResult(section, entry) {
  * misma cohorte, si existe; nunca se fabrica una versión anterior.
  */
 export function assembleDashboard({ cohortId, results, loadedAt, cache }) {
-  const allUnreachable = DASHBOARD_SECTIONS.every((section) =>
-    isUnreachable(results[section]),
+  // Las vistas sin demostración no cuentan como fuentes consultadas.
+  const consulted = DASHBOARD_SECTIONS.filter(
+    (section) =>
+      results[section]?.outcome !== SECTION_OUTCOME.DEMO_UNAVAILABLE,
   );
+  const allUnreachable =
+    consulted.length > 0 &&
+    consulted.every((section) => isUnreachable(results[section]));
 
   let sections = results;
   let source = PANEL_SOURCE.LIVE;
@@ -233,7 +256,9 @@ export function assembleDashboard({ cohortId, results, loadedAt, cache }) {
   if (allUnreachable) {
     sections = Object.fromEntries(
       DASHBOARD_SECTIONS.map((section) => {
-        const entry = cache.recall(cohortId, section);
+        const entry = consulted.includes(section)
+          ? cache.recall(cohortId, section)
+          : null;
         return [
           section,
           entry ? cachedResult(section, entry) : results[section],

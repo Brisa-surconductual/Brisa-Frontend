@@ -28,10 +28,10 @@ const DEFAULT_SOURCE = Object.freeze({
 
 /*
  * Exportación CSV de indicadores de la cohorte activa (RF-144). La
- * descarga solo se inicia cuando la fuente entrega el archivo completo
- * (y, en demostración, después de la auditoría simulada); ante cualquier
- * error no se descarga nada. Una segunda activación mientras se genera
- * el archivo se ignora. `source` permite sustituirlo en las pruebas.
+ * descarga solo se inicia cuando la fuente entrega el archivo completo;
+ * ante cualquier error no se descarga nada. Una segunda activación
+ * mientras se genera el archivo se ignora. En la demostración no se
+ * exporta nada (`isDemo`). `source` permite sustituirlo en las pruebas.
  */
 export function useCohortExport({ cohortId, source = DEFAULT_SOURCE } = {}) {
   const [mode] = useState(() => source.getMode());
@@ -49,8 +49,10 @@ export function useCohortExport({ cohortId, source = DEFAULT_SOURCE } = {}) {
     [],
   );
 
+  const isDemo = mode === EXPORT_SOURCE_MODE.DEMO_UNAVAILABLE;
+
   async function exportCsv() {
-    if (!cohortId || inFlight.current) return;
+    if (isDemo || !cohortId || inFlight.current) return;
 
     const controller = new AbortController();
     inFlight.current = controller;
@@ -85,7 +87,7 @@ export function useCohortExport({ cohortId, source = DEFAULT_SOURCE } = {}) {
     status: state.status,
     file: state.file,
     isExporting: state.status === EXPORT_STATUS.EXPORTING,
-    isDemo: mode === EXPORT_SOURCE_MODE.DEMO,
+    isDemo,
     exportCsv,
   };
 }

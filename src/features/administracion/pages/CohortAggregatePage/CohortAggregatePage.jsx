@@ -1,14 +1,11 @@
 import { Link, useParams } from 'react-router-dom';
-import {
-  Activity,
-  ArrowLeft,
-  FlaskConical,
-  Layers,
-  PlugZap,
-} from 'lucide-react';
+import { Activity, ArrowLeft, Layers } from 'lucide-react';
 
+import {
+  AggregateFilters,
+  FilterReport,
+} from '../../components/AggregateFilters/index.js';
 import { BehavioralAggregateView } from '../../components/BehavioralAggregateView/index.js';
-import { CohortNotice } from '../../components/CohortNotice/index.js';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice/index.js';
 import { StaleBadge } from '../../components/StaleDataNotice/index.js';
 import { AGGREGATE_VIEW_STATUS } from '../../types/behavioralAggregate.js';
@@ -28,16 +25,32 @@ export function CohortAggregatePage() {
  * Vista agregada conductual de una cohorte
  * (/cohortes/:idCohorte/vista-agregada, RF-132). Solo consulta y solo
  * agregados: no muestra participantes ni enlaza a fichas individuales. La
- * página compone; el estado vive en useCohortAggregate.
+ * página compone; el estado y los filtros viven en useCohortAggregate.
  */
 function CohortAggregate() {
   const { idCohorte } = useParams();
   const cohortId = idCohorte ?? null;
-  const { cohort, view, isLoading, isDemo, isIntegrationPending, retry } =
-    useCohortAggregate({ cohortId });
+  const {
+    cohort,
+    view,
+    isLoading,
+    isDemo,
+    modality,
+    unitId,
+    unitOptions,
+    unconfirmedFilters,
+    setModality,
+    setUnit,
+    clearFilters,
+    retry,
+  } = useCohortAggregate({ cohortId });
 
   const cohortName = cohort?.name?.trim();
   const isStale = !isLoading && view?.status === AGGREGATE_VIEW_STATUS.STALE;
+  const unitLabel = (id) => {
+    const unit = unitOptions?.find((option) => option.id === id);
+    return unit ? `${unit.position}. ${unit.label}` : null;
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-6)] px-[var(--space-4)] py-[var(--space-6)] md:px-[var(--space-7)] md:py-[var(--space-8)]">
@@ -59,9 +72,9 @@ function CohortAggregate() {
         </h1>
 
         <p className="m-0 max-w-[680px] text-[length:var(--font-size-md)] leading-[var(--line-height-normal)] text-[var(--text-secondary)]">
-          Estado agregado de la cohorte: niveles de progreso, adherencia
-          promedio y alertas pendientes, tal como los entrega el módulo de
-          seguimiento.
+          Estado agregado de la cohorte: participación, niveles de progreso,
+          adherencia promedio y alertas pendientes, tal como los consolida el
+          módulo de seguimiento.
         </p>
       </header>
 
@@ -84,71 +97,59 @@ function CohortAggregate() {
         </p>
       )}
 
-      {!isIntegrationPending && (
-        <ReadOnlyNotice>
-          Consulta de solo lectura: los indicadores provienen del módulo de
-          seguimiento, no se recalculan ni pueden modificarse desde aquí. Solo
-          se muestran agregados de la cohorte.
-        </ReadOnlyNotice>
+      <ReadOnlyNotice>
+        Consulta de solo lectura: los indicadores provienen del módulo de
+        seguimiento, no se recalculan ni pueden modificarse desde aquí. Solo
+        se muestran agregados de la cohorte.
+      </ReadOnlyNotice>
+
+      {!isDemo && (
+        <AggregateFilters
+          idPrefix="vista-conductual"
+          modality={modality}
+          onModalityChange={setModality}
+          unitOptions={unitOptions}
+          unitId={unitId}
+          onUnitChange={setUnit}
+          onClear={clearFilters}
+        />
       )}
 
-      {isDemo && (
-        <CohortNotice
-          tone="warning"
-          icon={FlaskConical}
-          title="Datos de demostración"
-          role="note"
+      <section
+        aria-labelledby="vista-conductual"
+        aria-busy={isLoading}
+        className="flex flex-col gap-[var(--space-4)]"
+      >
+        <h2
+          id="vista-conductual"
+          className="m-0 inline-flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]"
         >
-          Vista ficticia del modo de desarrollo. No proviene del módulo de
-          seguimiento ni del servidor, y no se calcula a partir de los
-          participantes de la cohorte.
-        </CohortNotice>
-      )}
+          <Activity size={20} strokeWidth={1.8} aria-hidden="true" />
+          Indicadores agregados
+          {isStale && <StaleBadge />}
+        </h2>
 
-      {isIntegrationPending ? (
-        <CohortNotice
-          tone="info"
-          icon={PlugZap}
-          title="Información aún no disponible"
-          role="status"
-        >
-          La vista agregada conductual todavía no está disponible. Aquí
-          aparecerá el estado agregado de la cohorte cuando lo esté.
-        </CohortNotice>
-      ) : (
-        <section
-          aria-labelledby="vista-conductual"
-          aria-busy={isLoading}
-          className="flex flex-col gap-[var(--space-4)]"
-        >
-          <h2
-            id="vista-conductual"
-            className="m-0 inline-flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]"
-          >
-            <Activity size={20} strokeWidth={1.8} aria-hidden="true" />
-            Indicadores agregados
-            {isStale && <StaleBadge />}
-          </h2>
-
-          {isLoading ? (
-            <>
-              <p role="status" className="sr-only">
-                Cargando la vista agregada...
-              </p>
-              <div
-                aria-hidden="true"
-                className="h-[160px] animate-pulse rounded-[var(--radius-lg)] border border-[var(--surface-border)] bg-[var(--surface-card)] motion-reduce:animate-none"
-              />
-            </>
-          ) : (
-            <BehavioralAggregateView
-              view={view}
-              isDemo={isDemo}
-              onRetry={retry}
+        {isLoading ? (
+          <>
+            <p role="status" className="sr-only">
+              Cargando la vista agregada...
+            </p>
+            <div
+              aria-hidden="true"
+              className="h-[160px] animate-pulse rounded-[var(--radius-lg)] border border-[var(--surface-border)] bg-[var(--surface-card)] motion-reduce:animate-none"
             />
-          )}
-        </section>
-      )}
+          </>
+        ) : (
+          <>
+            <FilterReport
+              report={view?.filters}
+              unconfirmed={unconfirmedFilters}
+              unitLabel={unitLabel}
+            />
+            <BehavioralAggregateView view={view} onRetry={retry} />
+          </>
+        )}
+      </section>
     </div>
   );
 }

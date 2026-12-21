@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   BarChart3,
   CloudOff,
-  Filter,
   FlaskConical,
   Hourglass,
   Info,
@@ -20,6 +19,10 @@ import {
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 
+import {
+  AggregateFilters,
+  FilterReport,
+} from '../../components/AggregateFilters/index.js';
 import { CohortNotice } from '../../components/CohortNotice/index.js';
 import {
   EvolutionDataTable,
@@ -27,7 +30,9 @@ import {
   ProgressDistributionChart,
 } from '../../components/EvolutionCharts/index.js';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice/index.js';
+import { EVOLUTION_SCOPE } from '../../types/aggregateFilters.js';
 import { EVOLUTION_STATUS as S } from '../../types/cohortEvolution.js';
+import { ADHERENCE_FORMAT } from '../../utils/formatAdherence.js';
 import { COHORTS_PATH, getCohortDetailPath } from '../../utils/cohortRoutes.js';
 import { EVOLUTION_MESSAGE } from '../../utils/evolutionMessages.js';
 import { formatAuditTimestamp } from '../../utils/formatAuditTimestamp.js';
@@ -70,37 +75,20 @@ function ChartCard({ id, title, icon: Icon, children }) {
   );
 }
 
-// Filtros de RF-135 recibidos de la fuente: solo se muestran.
-function AppliedFilters({ filters }) {
-  if (!filters) return null;
-
-  const items = [
-    filters.therapyModality &&
-      `Modalidad terapéutica: ${filters.therapyModality}`,
-    filters.dateRange &&
-      `Rango de fechas: ${filters.dateRange.from ?? '…'} a ${filters.dateRange.to ?? '…'}`,
-  ].filter(Boolean);
-
-  return (
-    <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-      <span className="inline-flex items-center gap-[var(--space-1)] text-[length:var(--font-size-xs)] font-bold tracking-[var(--letter-spacing-wide)] text-[var(--text-muted)] uppercase">
-        <Filter size={14} strokeWidth={1.8} aria-hidden="true" />
-        Filtros aplicados
-      </span>
-      {items.map((item) => (
-        <span
-          key={item}
-          className="rounded-[var(--radius-full)] border border-[var(--surface-border)] bg-[var(--surface-card)] px-[var(--space-3)] py-[2px] text-[length:var(--font-size-xs)] font-semibold text-[var(--text-secondary)]"
-        >
-          {item}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function EvolutionState({ view, onRetry }) {
   switch (view?.status) {
+    case S.PENDING:
+      return (
+        <CohortNotice
+          tone="neutral"
+          icon={Hourglass}
+          title="Evolución pendiente de consolidación"
+          role="status"
+        >
+          {view.message ?? EVOLUTION_MESSAGE.PENDING}
+        </CohortNotice>
+      );
+
     case S.INSUFFICIENT_UNITS:
       return (
         <CohortNotice
@@ -109,7 +97,7 @@ function EvolutionState({ view, onRetry }) {
           title="Evolución aún no disponible"
           role="status"
         >
-          {EVOLUTION_MESSAGE.INSUFFICIENT_UNITS}
+          {view.message ?? EVOLUTION_MESSAGE.INSUFFICIENT_UNITS}
         </CohortNotice>
       );
 
@@ -121,24 +109,46 @@ function EvolutionState({ view, onRetry }) {
           title="Sin datos consolidados"
           role="status"
         >
-          Ninguna unidad temporal transcurrida cuenta todavía con datos
-          consolidados por el módulo de seguimiento.
+          {view.scope === EVOLUTION_SCOPE.LATEST
+            ? EVOLUTION_MESSAGE.LATEST_NO_DATA
+            : EVOLUTION_MESSAGE.NO_DATA}
         </CohortNotice>
       );
 
     case S.NO_FILTER_RESULTS:
       return (
-        <div className="flex flex-col gap-[var(--space-3)]">
-          <AppliedFilters filters={view.filters} />
-          <CohortNotice
-            tone="neutral"
-            icon={SearchX}
-            title="Sin resultados para los filtros"
-            role="status"
-          >
-            {EVOLUTION_MESSAGE.NO_FILTER_RESULTS}
-          </CohortNotice>
-        </div>
+        <CohortNotice
+          tone="neutral"
+          icon={SearchX}
+          title="Sin resultados para los filtros"
+          role="status"
+        >
+          {EVOLUTION_MESSAGE.NO_FILTER_RESULTS}
+        </CohortNotice>
+      );
+
+    case S.FILTER_ERROR:
+      return (
+        <CohortNotice
+          tone="warning"
+          icon={AlertTriangle}
+          title="Filtro no válido"
+          role="alert"
+        >
+          {view.message ?? EVOLUTION_MESSAGE.FILTER_ERROR}
+        </CohortNotice>
+      );
+
+    case S.DEMO_UNAVAILABLE:
+      return (
+        <CohortNotice
+          tone="warning"
+          icon={FlaskConical}
+          title="No disponible en la demostración"
+          role="note"
+        >
+          {EVOLUTION_MESSAGE.DEMO_UNAVAILABLE}
+        </CohortNotice>
       );
 
     case S.NOT_FOUND:
@@ -202,13 +212,13 @@ function EvolutionState({ view, onRetry }) {
   }
 }
 
-function EvolutionContent({ view, isDemo }) {
-  const { units, updatedAt, filters, hasGaps } = view;
+function EvolutionContent({ view }) {
+  const { units, updatedAt, hasGaps, scope, message } = view;
+  const isLatest = scope === EVOLUTION_SCOPE.LATEST;
 
   return (
     <div className="flex flex-col gap-[var(--space-5)]">
       <div className="flex flex-col gap-[var(--space-2)]">
-        <AppliedFilters filters={filters} />
         <p className="m-0 inline-flex flex-wrap items-center gap-x-[var(--space-2)] text-[length:var(--font-size-xs)] text-[var(--text-muted)]">
           <Lock size={14} strokeWidth={2} aria-hidden="true" />
           Datos agregados de la cohorte por unidad del cronograma: no
@@ -219,14 +229,31 @@ function EvolutionContent({ view, isDemo }) {
               <time dateTime={updatedAt} className="font-bold">
                 {formatAuditTimestamp(updatedAt)}
               </time>{' '}
-              (hora de Colombia
-              {isDemo ? '; fecha ficticia de la demostración' : ''}).
+              (hora de Colombia).
             </span>
           ) : (
             'Fecha de actualización no disponible.'
           )}
         </p>
       </div>
+
+      {isLatest && (
+        <CohortNotice
+          tone="info"
+          icon={Info}
+          title="Solo la última unidad transcurrida"
+          role="note"
+        >
+          {EVOLUTION_MESSAGE.LATEST_ONLY}
+        </CohortNotice>
+      )}
+
+      {/* Aviso funcional del backend (p. ej. menos de dos unidades). */}
+      {message && (
+        <CohortNotice tone="neutral" icon={Info} role="note">
+          {message}
+        </CohortNotice>
+      )}
 
       {hasGaps && (
         <CohortNotice
@@ -248,6 +275,8 @@ function EvolutionContent({ view, isDemo }) {
           units={units}
           valueKey="adherence"
           indicator="adherencia promedio"
+          format={ADHERENCE_FORMAT}
+          scaleNote="en porcentaje (0 a 100 %)"
         />
       </ChartCard>
 
@@ -283,9 +312,21 @@ function EvolutionContent({ view, isDemo }) {
 function CohortEvolution() {
   const { idCohorte } = useParams();
   const cohortId = idCohorte ?? null;
-  const { cohort, view, isLoading, isDemo, retry } = useCohortEvolution({
-    cohortId,
-  });
+  const {
+    cohort,
+    view,
+    isLoading,
+    isDemo,
+    modality,
+    scope,
+    unconfirmedFilters,
+    setModality,
+    setScope,
+    clearFilters,
+    retry,
+  } = useCohortEvolution({ cohortId });
+  const showsReport =
+    !isLoading && view?.status !== S.PENDING && Boolean(view?.filters);
 
   const cohortName = cohort?.name?.trim();
 
@@ -344,16 +385,15 @@ function CohortEvolution() {
         agregados de la cohorte.
       </ReadOnlyNotice>
 
-      {isDemo && (
-        <CohortNotice
-          tone="warning"
-          icon={FlaskConical}
-          title="Datos de demostración"
-          role="note"
-        >
-          Serie ficticia del modo de desarrollo. No proviene del módulo de
-          seguimiento ni del servidor.
-        </CohortNotice>
+      {!isDemo && (
+        <AggregateFilters
+          idPrefix="evolucion"
+          modality={modality}
+          onModalityChange={setModality}
+          scope={scope}
+          onScopeChange={setScope}
+          onClear={clearFilters}
+        />
       )}
 
       <section
@@ -371,10 +411,20 @@ function CohortEvolution() {
               className="h-[240px] animate-pulse rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] motion-reduce:animate-none"
             />
           </>
-        ) : view?.status === S.READY ? (
-          <EvolutionContent view={view} isDemo={isDemo} />
         ) : (
-          <EvolutionState view={view} onRetry={retry} />
+          <>
+            {(showsReport || unconfirmedFilters.length > 0) && (
+              <FilterReport
+                report={showsReport ? view.filters : null}
+                unconfirmed={unconfirmedFilters}
+              />
+            )}
+            {view?.status === S.READY ? (
+              <EvolutionContent view={view} />
+            ) : (
+              <EvolutionState view={view} onRetry={retry} />
+            )}
+          </>
         )}
       </section>
     </div>

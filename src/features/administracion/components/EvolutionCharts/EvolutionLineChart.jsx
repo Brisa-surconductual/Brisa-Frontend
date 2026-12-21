@@ -15,16 +15,23 @@ const BOTTOM = 18;
 
 /*
  * Gráfico de líneas de un indicador por unidad temporal (RF-141): un
- * punto por unidad con datos, con su valor original visible. El eje
- * vertical se ajusta a los valores recibidos (no a una escala clínica,
- * que no está definida) y solo muestra los valores mínimo y máximo de la
- * serie como referencia.
+ * punto por unidad con datos, con su valor original visible. `format`
+ * solo da formato (p. ej. la adherencia 0–100 como porcentaje); nunca
+ * convierte el valor. El eje vertical se ajusta a los valores recibidos y
+ * solo muestra los valores mínimo y máximo de la serie como referencia;
+ * `scaleNote` describe la escala cuando el contrato la define.
  *
  * Una unidad sin datos conserva su posición, se marca con una franja
  * rayada y el texto «Sin datos», y NO se une con línea a sus vecinas: no
  * hay interpolación. Un 0 es un valor real y se dibuja.
  */
-export function EvolutionLineChart({ units, valueKey, indicator }) {
+export function EvolutionLineChart({
+  units,
+  valueKey,
+  indicator,
+  format = VALUE_FORMAT,
+  scaleNote,
+}) {
   const pattern = `sin-datos-${svgId(useId())}`;
   const count = units.length;
   const values = units.map((unit) => unit[valueKey]);
@@ -42,8 +49,10 @@ export function EvolutionLineChart({ units, valueKey, indicator }) {
   return (
     <figure className="m-0 flex flex-col gap-[var(--space-3)]">
       <figcaption className="text-[length:var(--font-size-xs)] text-[var(--text-muted)]">
-        Eje horizontal: unidades del cronograma. Eje vertical: valor original de{' '}
-        {indicator}, sin escala de referencia confirmada.
+        Eje horizontal: unidades del cronograma. Eje vertical:{' '}
+        {scaleNote
+          ? `${indicator} ${scaleNote}.`
+          : `valor original de ${indicator}, tal como lo entrega el módulo de seguimiento.`}
       </figcaption>
 
       {known.length === 0 ? (
@@ -64,7 +73,7 @@ export function EvolutionLineChart({ units, valueKey, indicator }) {
                 className="absolute right-0 -translate-y-1/2 text-[10px] font-semibold whitespace-nowrap text-[var(--text-muted)] tabular-nums"
                 style={{ top: y(value) }}
               >
-                {VALUE_FORMAT.format(value)}
+                {format.format(value)}
               </span>
             ))}
           </div>
@@ -165,7 +174,7 @@ export function EvolutionLineChart({ units, valueKey, indicator }) {
                         textAnchor="middle"
                         className="fill-[var(--text-primary)] text-[11px] font-bold"
                       >
-                        {VALUE_FORMAT.format(value)}
+                        {format.format(value)}
                       </text>
                     </g>
                   ),
@@ -184,7 +193,7 @@ export function EvolutionLineChart({ units, valueKey, indicator }) {
             {unit.label}:{' '}
             {unit[valueKey] === null
               ? NO_DATA
-              : VALUE_FORMAT.format(unit[valueKey])}
+              : format.format(unit[valueKey])}
           </li>
         ))}
       </ul>
