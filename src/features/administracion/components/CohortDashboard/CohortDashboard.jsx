@@ -370,8 +370,10 @@ export function CohortDashboard() {
           title="Datos de demostración"
           role="note"
         >
-          Panorama ficticio del modo de desarrollo. No proviene de los módulos
-          de seguimiento, gamificación ni notificaciones, ni del servidor.
+          Modo de desarrollo: las secciones de progresión narrativa y de
+          notificaciones son ficticias y no provienen del servidor. La sección
+          conductual y las alertas críticas no están disponibles en la
+          demostración.
         </CohortNotice>
       )}
 

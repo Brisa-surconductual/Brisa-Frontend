@@ -25,15 +25,21 @@ function isDegradedView(data) {
   );
 }
 
+/*
+ * `params`: filtros ya validados por services/aggregateFilters.js. Sin
+ * filtros no se envía ningún parámetro (consulta predeterminada).
+ */
 async function getCohortAggregateFromApi(
   cohortId,
   path,
-  { acceptBackup = true } = {},
+  { acceptBackup = true, params } = {},
 ) {
   try {
-    const { data } = await apiClient.get(
-      `/admin/cohortes/${encodeURIComponent(cohortId)}/${path}`,
-    );
+    const url = `/admin/cohortes/${encodeURIComponent(cohortId)}/${path}`;
+    const { data } =
+      params && Object.keys(params).length > 0
+        ? await apiClient.get(url, { params })
+        : await apiClient.get(url);
     return data;
   } catch (error) {
     const response = error?.response;
@@ -58,8 +64,9 @@ async function getCohortAggregateFromApi(
   }
 }
 
-export function getBehavioralAggregateFromApi(cohortId) {
-  return getCohortAggregateFromApi(cohortId, 'vista-agregada');
+// RF-132. Admite `modalidad_terapeutica` e `id_unidad_temporal`.
+export function getBehavioralAggregateFromApi(cohortId, params) {
+  return getCohortAggregateFromApi(cohortId, 'vista-agregada', { params });
 }
 
 export function getNarrativeAggregateFromApi(cohortId) {
@@ -70,9 +77,12 @@ export function getNotificationAggregateFromApi(cohortId) {
   return getCohortAggregateFromApi(cohortId, 'vistas/notificaciones');
 }
 
-export function getCohortEvolutionFromApi(cohortId) {
+// RF-141. Admite `modalidad_terapeutica` e `incluir_historicas`; un 503
+// nunca trae una serie de respaldo.
+export function getCohortEvolutionFromApi(cohortId, params) {
   return getCohortAggregateFromApi(cohortId, 'evolucion', {
     acceptBackup: false,
+    params,
   });
 }
 

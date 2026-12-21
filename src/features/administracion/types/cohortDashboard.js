@@ -29,13 +29,16 @@ export const VIEW_AVAILABILITY = Object.freeze({
  * - REJECTED: la consulta falló;
  * - TIMEOUT: la fuente no respondió dentro del tiempo límite;
  * - CACHED: ninguna fuente respondió y se muestra la última vista
- *   válida conservada en memoria para esa cohorte.
+ *   válida conservada en memoria para esa cohorte;
+ * - DEMO_UNAVAILABLE: modo de demostración y vista sin demostración
+ *   (la conductual de RF-132): no se consulta ni se simula.
  */
 export const SECTION_OUTCOME = Object.freeze({
   RESPONDED: 'RESPONDED',
   REJECTED: 'REJECTED',
   TIMEOUT: 'TIMEOUT',
   CACHED: 'CACHED',
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 });
 
 // Resultado de identificar la cohorte activa (RF-124).
@@ -67,11 +70,11 @@ export const PANEL_SOURCE = Object.freeze({
 });
 
 /*
- * Tiempo límite de cada consulta del panel. RF-140 no fija un valor y
- * el frontend no tenía una convención de timeout para consultas (solo
- * la de sesión): 8 s deja margen amplio sobre la demora simulada de las
- * fuentes (400 ms) y evita que una fuente que nunca responde bloquee la
- * pantalla. Debe revisarse al integrar con el backend.
+ * Tiempo límite de cada consulta HTTP del panel (red, auditoría y
+ * respuesta completa). No es el límite del backend hacia las fuentes
+ * (unos 2 s en RF-132 y RF-140), que el servidor ya convierte en vistas
+ * no disponibles: este solo evita que una petición sin respuesta bloquee
+ * la pantalla.
  */
 export const DASHBOARD_QUERY_TIMEOUT_MS = 8000;
 

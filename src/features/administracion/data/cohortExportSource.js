@@ -2,26 +2,23 @@ import { fetchCohortExportCsv } from '../api/cohortExportApi.js';
 import { EXPORT_SOURCE_MODE } from '../types/cohortExport.js';
 import { isCohortDemoEnabled } from '../utils/cohortDemoMode.js';
 
-async function loadExportDemoSource() {
-  if (!(import.meta.env.DEV && import.meta.env.VITE_M08_DEMO === 'true')) {
-    throw new Error('La demostración de exportación está desactivada.');
-  }
+const DEMO_UNAVAILABLE =
+  'La exportación de indicadores no está disponible en la demostración.';
 
-  return import('./cohortExportDemoSource.js');
-}
-
-export function getExportSourceMode() {
-  return isCohortDemoEnabled()
-    ? EXPORT_SOURCE_MODE.DEMO
-    : EXPORT_SOURCE_MODE.API;
+/*
+ * Fuente de la exportación CSV de indicadores de la cohorte activa
+ * (RF-144): el backend genera el archivo con su lista blanca y su
+ * auditoría. En la demostración del M08 las cohortes son ficticias y la
+ * vista conductual no tiene indicadores ficticios: no se pide ningún
+ * archivo al servidor ni se genera un CSV en el navegador.
+ */
+export function getExportSourceMode(enabled = isCohortDemoEnabled()) {
+  return enabled ? EXPORT_SOURCE_MODE.DEMO_UNAVAILABLE : EXPORT_SOURCE_MODE.API;
 }
 
 export async function exportCohortIndicatorsCsv(cohortId, request = {}) {
-  if (isCohortDemoEnabled()) {
-    return (await loadExportDemoSource()).exportCohortIndicatorsCsv(
-      cohortId,
-      request,
-    );
+  if (getExportSourceMode() !== EXPORT_SOURCE_MODE.API) {
+    throw new Error(DEMO_UNAVAILABLE);
   }
   return fetchCohortExportCsv(cohortId, request);
 }

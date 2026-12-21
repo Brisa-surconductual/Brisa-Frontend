@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { interpretBehavioralAggregate } from '../services/behavioralAggregateResponse.js';
 import { interpretNarrativeAggregate } from '../services/narrativeAggregateResponse.js';
 import {
   AGGREGATE_QUERY_ERROR,
@@ -142,24 +141,23 @@ describe('Puerto de la vista narrativa en demostración (RF-133)', () => {
 });
 
 describe('Independencia de la vista conductual (RF-133 / RF-132)', () => {
-  it('una falla simulada de M06 no impide la vista conductual', async () => {
-    enableDemo('error');
-    vi.stubEnv('VITE_M08_AGGREGATE_SCENARIO', 'disponible');
+  it('en la demostración la vista conductual no se simula y la narrativa sí', async () => {
+    enableDemo('disponible');
 
     const [narrative, behavioral] = await Promise.allSettled([
       getNarrativeAggregate('demo-cohorte-b'),
       getBehavioralAggregate('demo-cohorte-b'),
     ]);
 
-    expect(narrative.status).toBe('rejected');
+    expect(behavioral.status).toBe('rejected');
+    expect(behavioral.reason.code).toBe('DEMO_UNAVAILABLE');
     expect(
-      interpretBehavioralAggregate(behavioral.value, 'demo-cohorte-b').status,
+      interpretNarrativeAggregate(narrative.value, 'demo-cohorte-b').status,
     ).toBe(S.READY);
   });
 
   it('una falla de la vista conductual no impide la narrativa', async () => {
     enableDemo('disponible');
-    vi.stubEnv('VITE_M08_AGGREGATE_SCENARIO', 'error');
 
     await expect(getBehavioralAggregate('demo-cohorte-b')).rejects.toThrow();
     expect((await view()).status).toBe(S.READY);

@@ -7,6 +7,12 @@ import {
   PANEL_SOURCE,
 } from '../types/cohortDashboard.js';
 import {
+  BEHAVIORAL_DATA,
+  COHORT_ID,
+  UPDATED_AT,
+  behavioralResponse,
+} from '../test-utils/aggregateFixtures.js';
+import {
   interpretDashboardResponse,
   replaceDashboardSection,
 } from './cohortDashboardResponse.js';
@@ -67,6 +73,35 @@ describe('Contrato HTTP del panel RF-140', () => {
     expect(dashboard[SEC.BEHAVIORAL].view.status).toBe(VIEW.READY);
     expect(dashboard.fecha_carga_pantalla).toBe(loadedAt);
     expect(dashboard.total_alertas_criticas_pendientes).toBeNull();
+  });
+
+  it('PARCIAL real (M-06 y M-07 sin conectar): la vista conductual real se muestra y el panel no es un error', () => {
+    const { status, dashboard } = interpretDashboardResponse({
+      id_cohorte: COHORT_ID,
+      estado: 'PARCIAL',
+      fecha_carga_pantalla: UPDATED_AT,
+      total_alertas_criticas_pendientes: 3,
+      advertencias: [
+        'La vista narrativa no está disponible.',
+        'La vista de notificaciones no está disponible.',
+      ],
+      mensaje: 'Algunas vistas del panel no están disponibles.',
+      [SEC.BEHAVIORAL]: behavioralResponse(),
+      [SEC.NARRATIVE]: { ...unavailable, id_cohorte: COHORT_ID },
+      [SEC.NOTIFICATIONS]: { ...unavailable, id_cohorte: COHORT_ID },
+    });
+
+    expect(status).toBe(STATUS.READY);
+    expect(dashboard.origen_panel).toBe(PANEL_SOURCE.LIVE);
+    expect(dashboard[SEC.BEHAVIORAL].view.status).toBe(VIEW.READY);
+    expect(dashboard[SEC.BEHAVIORAL].view.data).toMatchObject({
+      activeUsers: BEHAVIORAL_DATA.total_usuarios_activos,
+      noParticipationUsers: BEHAVIORAL_DATA.total_sin_participacion,
+      averageAdherence: 68.4,
+    });
+    expect(dashboard[SEC.NARRATIVE].view.status).toBe(VIEW.UNAVAILABLE);
+    expect(dashboard[SEC.NOTIFICATIONS].view.status).toBe(VIEW.UNAVAILABLE);
+    expect(dashboard.total_alertas_criticas_pendientes).toBe(3);
   });
 
   it('conserva el respaldo explícito del 503 con su fecha y el total desactualizado', () => {

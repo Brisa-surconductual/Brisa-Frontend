@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEMO_AGGREGATE_DATA } from '../data/behavioralAggregateDemoData.js';
 import { AGGREGATE_VIEW_STATUS as S } from '../types/behavioralAggregate.js';
 import {
   DASHBOARD_SECTION as SEC,
@@ -19,6 +18,7 @@ import {
   rememberValidSections,
   withTimeout,
 } from './cohortDashboard.js';
+import { BEHAVIORAL_DATA } from '../test-utils/aggregateFixtures.js';
 import { createDashboardCache } from './dashboardCache.js';
 
 const COHORT = 'demo-cohorte-b';
@@ -34,7 +34,7 @@ const envelope = (datos, changes = {}) => ({
   ...changes,
 });
 
-const BEHAVIORAL = envelope(DEMO_AGGREGATE_DATA[COHORT]);
+const BEHAVIORAL = envelope(BEHAVIORAL_DATA);
 const NARRATIVE = envelope({
   distribucion_por_fase_narrativa: [{ fase: 'INICIO', total: 4 }],
   total_logros_desbloqueados: 41,
@@ -130,7 +130,7 @@ describe('Consultas paralelas e independientes (RF-140)', () => {
         view: { status: S.READY },
       });
     }
-    expect(results[SEC.BEHAVIORAL].view.data.activeUsers).toBe(18);
+    expect(results[SEC.BEHAVIORAL].view.data.activeUsers).toBe(5);
   });
 
   it('el rechazo de una fuente no cambia el estado de las otras', async () => {
@@ -386,7 +386,7 @@ describe('Ensamblaje, caché y modo degradado (RF-140)', () => {
     });
 
     expect(dashboard.origen_panel).toBe(PANEL_SOURCE.UNAVAILABLE);
-    expect(JSON.stringify(dashboard)).not.toContain('"activeUsers":18');
+    expect(JSON.stringify(dashboard)).not.toContain('"activeUsers":5');
   });
 
   it('solo conserva vistas con datos: nunca una vista sin datos ni un error', async () => {

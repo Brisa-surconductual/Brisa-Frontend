@@ -40,16 +40,31 @@ export const AGGREGATE_VIEW_STATUS = Object.freeze({
   INCONSISTENT: 'INCONSISTENT',
   NOT_FOUND: 'NOT_FOUND',
   ERROR: 'ERROR',
+  // RF-132 con filtros de RF-135: la combinación no tiene datos.
+  NO_FILTER_RESULTS: 'NO_FILTER_RESULTS',
+  // RF-132: el backend rechazó un filtro (400, o 404 de unidad temporal).
+  FILTER_ERROR: 'FILTER_ERROR',
+  // Sin sesión o sin permisos (401, 403).
+  FORBIDDEN: 'FORBIDDEN',
+  // Modo de demostración: la vista conductual no se consulta ni se simula.
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 });
 
 // Códigos con los que la fuente rechaza la consulta.
 export const AGGREGATE_QUERY_ERROR = Object.freeze({
   COHORT_NOT_FOUND: 'COHORT_NOT_FOUND',
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 });
 
-// Origen de los datos que ve la interfaz.
+/*
+ * Origen de los datos que ve la interfaz. DEMO solo lo usan las vistas
+ * de M-06 y M-07 (RF-133, RF-134), cuyo backend aún no está conectado.
+ * DEMO_UNAVAILABLE: la vista conductual (RF-132) y la evolución (RF-141)
+ * no tienen demostración; en ese modo no se consultan ni se simulan.
+ */
 export const AGGREGATE_SOURCE_MODE = Object.freeze({
   API: 'API',
   DEMO: 'DEMO',
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
   PENDING_INTEGRATION: 'PENDING_INTEGRATION',
 });

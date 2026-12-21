@@ -20,7 +20,7 @@ const DENIED = Object.freeze([
   EXPORT_STATUS.NO_INDICATORS,
 ]);
 
-function ExportResult({ status, file, isDemo }) {
+function ExportResult({ status, file }) {
   if (status === EXPORT_STATUS.STARTED && file) {
     return (
       <CohortNotice
@@ -29,8 +29,7 @@ function ExportResult({ status, file, isDemo }) {
         title="Descarga iniciada"
         role="status"
       >
-        Se entregó al navegador el archivo {file.fileName}
-        {isDemo ? ', con indicadores ficticios de demostración' : ''}.
+        Se entregó al navegador el archivo {file.fileName}.
         {!file.notificationsAvailable &&
           ' Las métricas de notificaciones no estaban disponibles y se marcaron como «No disponible».'}
         {file.behavioralStale &&
@@ -76,7 +75,7 @@ export function CohortExportButton({ cohortId, cohortName, cohortStatus }) {
           onClick={exportCsv}
           loading={isExporting}
           loadingText="Generando CSV..."
-          disabled={!isActive}
+          disabled={!isActive || isDemo}
           className="min-h-[44px]"
         >
           <Download size={16} strokeWidth={2} aria-hidden="true" />
@@ -88,13 +87,13 @@ export function CohortExportButton({ cohortId, cohortName, cohortStatus }) {
           {!isActive
             ? 'Disponible solo para la cohorte activa.'
             : isDemo
-              ? 'Datos de demostración: el archivo contiene indicadores ficticios. Solo agregados de la cohorte, sin datos personales.'
+              ? 'La exportación de indicadores no está disponible en la demostración: las cohortes son ficticias.'
               : 'Solo agregados de la cohorte, sin datos personales.'}
         </p>
       </div>
 
       <div aria-live="polite">
-        <ExportResult status={status} file={file} isDemo={isDemo} />
+        <ExportResult status={status} file={file} />
       </div>
     </div>
   );
