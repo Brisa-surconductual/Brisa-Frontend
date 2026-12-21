@@ -14,9 +14,11 @@ export function suscribirSesionExpirada(alExpirar) {
 }
 
 // Un 401 en estas rutas no es una sesión expirada: el login rechaza
-// credenciales y los flujos de actividad y cierre ya tratan su 401.
+// credenciales, los flujos de actividad y cierre ya tratan su 401, y
+// `sesion/actual` responde 401 al abrir la app sin sesión.
 const RUTAS_EXCLUIDAS = [
   '/usuarios/iniciar-sesion',
+  '/usuarios/sesion/actual',
   '/usuarios/sesion/actividad',
   '/usuarios/cerrar-sesion',
 ];

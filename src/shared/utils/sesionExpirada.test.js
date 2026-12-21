@@ -35,9 +35,9 @@ describe('evento de sesión expirada', () => {
 
 describe('debeEmitirSesionExpirada (R8)', () => {
   it('un 401 de cualquier otra ruta emite', () => {
-    expect(debeEmitirSesionExpirada(error401(`${BASE}/sesion/actual`))).toBe(
-      true,
-    );
+    expect(
+      debeEmitirSesionExpirada(error401(`${BASE}/estadisticas-programa`)),
+    ).toBe(true);
     expect(debeEmitirSesionExpirada(error401('/diario/registros?x=1'))).toBe(
       true,
     );
@@ -45,6 +45,7 @@ describe('debeEmitirSesionExpirada (R8)', () => {
 
   it.each([
     ['login', `${BASE}/iniciar-sesion`],
+    ['sesion/actual', `${BASE}/sesion/actual`],
     ['sessionActivity', `${BASE}/sesion/actividad`],
     ['remoteLogout', `${BASE}/cerrar-sesion`],
     ['remoteLogout con query', `${BASE}/cerrar-sesion?motivo=x`],
