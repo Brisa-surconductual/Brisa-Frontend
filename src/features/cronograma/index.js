@@ -1,6 +1,7 @@
 export { ScheduleManagementPage } from './pages/ScheduleManagementPage/index.js';
 
 export { TemporalUnitDetailPage } from './pages/TemporalUnitDetailPage/index.js';
+export { UnitHistoryPage } from './pages/UnitHistoryPage/index.js';
 
 export { CreateTemporalUnitPage } from './pages/CreateTemporalUnitPage/index.js';
 

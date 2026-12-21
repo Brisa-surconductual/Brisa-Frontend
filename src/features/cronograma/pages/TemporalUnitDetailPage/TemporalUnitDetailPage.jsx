@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CalendarRange,
+  BookOpen,
   CircleCheck,
   FileStack,
   ListOrdered,
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
 import {updateUnitTemporal} from '../../api/unidadTemporal/updateUnitTemporal';
+import { actualizarHistoriaUnidad } from '../../api/unidadTemporal/actualizarHistoriaUnidad.js';
 import {deleteUnitTemporal} from '../../api/unidadTemporal/delelteUnitTemporal';
 
 import { BackButton } from '@/features/cronograma/components/BackButton/index.js';
@@ -27,12 +29,23 @@ import { TemporalUnitStatusBadge } from '@/features/cronograma/components/Tempor
 import { obtenerContenidosUnidadTemporal } from '@/features/cronograma/api/contenidoUnidadTemporal/obtenerContenidosUnidadTemporal.jsx';
 import { getUnitTemporalByShulde } from '@/features/cronograma/api/unidadTemporal/getUnitTemporalByShulde.jsx';
 import { getTemporalUnitStatus } from '@/features/cronograma/utils/temporalUnitStatus.js';
+import { getHistoryLockedReason, getUnitHistoryPath } from '../../utils/temporalUnitHistory.js';
+import { getApiErrorMessage } from '../../utils/apiErrorMessage.js';
 import { SCHEDULED_CONTENT_STATUS } from '@/features/cronograma/types/contentTypes.js';
 
 const PAGE_CLASS =
   'mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-6)] px-[var(--space-4)] py-[var(--space-6)] md:px-[var(--space-7)] md:py-[var(--space-8)]';
 const CARD_CLASS =
   'rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-[var(--space-4)] shadow-[var(--shadow-sm)] sm:p-[var(--space-5)] md:p-[var(--space-6)]';
+
+function createEditForm(unit) {
+  return {
+    nombre: unit?.nombreUnidadTemporal || '',
+    fecha_inicio: unit?.fechaInicio?.split('T')[0] || '',
+    fecha_fin: unit?.fechaFin?.split('T')[0] || '',
+    tiene_historia: unit?.tiene_historia === true,
+  };
+}
 
 function getScheduledContentStatus(
   availableFrom,
@@ -64,11 +77,7 @@ export function TemporalUnitDetailPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState(''); 
   const [successMessage, setSuccessMessage] = useState('');
-  const [editForm, setEditForm] = useState({
-    nombre: unit?.nombreUnidadTemporal || '',
-    fecha_inicio: unit?.fechaInicio?.split('T')[0] || '',
-    fecha_fin: unit?.fechaFin?.split('T')[0] || ''
-  });
+  const [editForm, setEditForm] = useState(createEditForm(unit));
 
   const [associatedContents, setAssociatedContents] = useState([]);
   const [isLoadingContents, setIsLoadingContents] = useState(true);
@@ -116,11 +125,7 @@ export function TemporalUnitDetailPage() {
         const found = data.find((item) => item.idUnidadTemporal === unitId);
         if (cancelled || !found) return;
         setUnit({ ...found, status: getTemporalUnitStatus(found) });
-        setEditForm({
-          nombre: found.nombreUnidadTemporal || '',
-          fecha_inicio: found.fechaInicio?.split('T')[0] || '',
-          fecha_fin: found.fechaFin?.split('T')[0] || '',
-        });
+        setEditForm(createEditForm(found));
       })
       .catch(() => {})
       .finally(() => {
@@ -154,13 +159,27 @@ export function TemporalUnitDetailPage() {
     );
   }
 
+  function handleWriteHistory() {
+    if (unit?.tiene_historia === true) navigate(getUnitHistoryPath(scheduleId, unitId));
+  }
+
   function handleEditChange(e) {
-    setEditForm({ ...editForm, [e.target.name]: e.target.value });
+    const { name, value, type, checked } = e.target;
+    if (name === 'tiene_historia' && getHistoryLockedReason(unit)) return;
+    setEditForm({ ...editForm, [name]: type === 'checkbox' ? checked : value });
     if (formError) setFormError('');
   }
 
   async function handleUpdateSubmit(e) {
     e.preventDefault();
+    if (isSubmitting) return;
+    const original = createEditForm(unit);
+    const historyChanged = typeof editForm.tiene_historia === 'boolean' && editForm.tiene_historia !== original.tiene_historia;
+    const historyLockedReason = getHistoryLockedReason(unit);
+    if (historyChanged && historyLockedReason) {
+      setFormError(historyLockedReason);
+      return;
+    }
     setIsSubmitting(true);
     setFormError('');
 
@@ -172,20 +191,33 @@ export function TemporalUnitDetailPage() {
     if (editForm.fecha_inicio) payload.fecha_inicio = editForm.fecha_inicio;
     if (editForm.fecha_fin) payload.fecha_fin = editForm.fecha_fin;
 
+    const detailsChanged = ['nombre', 'fecha_inicio', 'fecha_fin'].some(
+      (field) => payload[field] !== undefined && payload[field] !== original[field],
+    );
+
     try {
-      await updateUnitTemporal(payload);
+      let response;
+      if (historyChanged && !detailsChanged) {
+        response = await actualizarHistoriaUnidad(unit.idUnidadTemporal, editForm.tiene_historia);
+      } else {
+        if (historyChanged) payload.tiene_historia = editForm.tiene_historia;
+        response = await updateUnitTemporal(payload);
+      }
+      if (historyChanged && response?.tiene_historia !== editForm.tiene_historia) {
+        throw new Error('No fue posible confirmar la marca de historia. Vuelve a consultar la unidad.');
+      }
       
       setUnit({
         ...unit,
         nombreUnidadTemporal: editForm.nombre || unit.nombreUnidadTemporal,
         fechaInicio: editForm.fecha_inicio || unit.fechaInicio,
-        fechaFin: editForm.fecha_fin || unit.fechaFin
+        fechaFin: editForm.fecha_fin || unit.fechaFin,
+        ...(historyChanged ? { tiene_historia: response.tiene_historia } : {}),
       });
       
       setIsEditModalOpen(false);
     } catch (error) {
-      const mensajeDelBack = error.response?.data?.message || 'Ocurrió un error inesperado';
-      setFormError(Array.isArray(mensajeDelBack) ? mensajeDelBack[0] : mensajeDelBack);
+      setFormError(getApiErrorMessage(error, 'No fue posible actualizar la unidad.'));
       // Solo el estado HTTP: el error de axios incluye el
       // payload y la cabecera CSRF.
       console.error(
@@ -239,6 +271,7 @@ export function TemporalUnitDetailPage() {
   // Tras eliminar, la unidad ya no existe: sus acciones quedan
   // deshabilitadas mientras se regresa al panel.
   const isDeleted = Boolean(successMessage);
+  const historyLockedReason = getHistoryLockedReason(unit);
 
   if (!unit && isLoadingUnit) {
     return (
@@ -296,7 +329,11 @@ export function TemporalUnitDetailPage() {
               <Button
                 variant="secondary"
                 disabled={isDeleted}
-                onClick={() => { setFormError(''); setIsEditModalOpen(true); }}
+                onClick={() => {
+                  setFormError('');
+                  setEditForm(createEditForm(unit));
+                  setIsEditModalOpen(true);
+                }}
               >
                 <Pencil size={18} strokeWidth={1.8} aria-hidden="true" />
                 Editar
@@ -352,6 +389,22 @@ export function TemporalUnitDetailPage() {
           </dl>
         </SchedulePageHeader>
       </div>
+
+      <section aria-labelledby="historia-unidad-titulo" className={`${CARD_CLASS} flex flex-col gap-[var(--space-4)] sm:flex-row sm:items-start sm:justify-between`}>
+        <div className="min-w-0">
+          <h2 id="historia-unidad-titulo" className="m-0 text-[length:var(--font-size-lg)] font-extrabold text-[var(--text-primary)]">Historia de la unidad</h2>
+          <p className="mt-[var(--space-1)] mb-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)]">
+            {unit.tiene_historia === true ? 'Esta unidad está marcada para tener historia. El capítulo aparecerá al publicarse.' : 'Esta unidad no está marcada para tener historia.'}
+          </p>
+          {historyLockedReason && <p role="status" className="mt-[var(--space-2)] mb-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)]">{historyLockedReason}</p>}
+        </div>
+        {unit.tiene_historia === true && (
+          <Button variant="secondary" onClick={handleWriteHistory} disabled={isDeleted} className="shrink-0">
+            <BookOpen size={18} strokeWidth={1.8} aria-hidden="true" />
+            Escribir historia
+          </Button>
+        )}
+      </section>
 
       {actionError && (
         <PanelNotice
@@ -491,6 +544,7 @@ export function TemporalUnitDetailPage() {
         form={editForm}
         error={formError}
         isSubmitting={isSubmitting}
+        historyLockedReason={historyLockedReason}
         onChange={handleEditChange}
         onSubmit={handleUpdateSubmit}
         onClose={() => setIsEditModalOpen(false)}

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   location: { state: null },
   update: vi.fn(),
+  history: vi.fn(),
   remove: vi.fn(),
   units: vi.fn(),
 }));
@@ -40,6 +41,10 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 
 vi.mock('../../api/unidadTemporal/updateUnitTemporal', () => ({
   updateUnitTemporal: (...args) => mocks.update(...args),
+}));
+
+vi.mock('../../api/unidadTemporal/actualizarHistoriaUnidad.js', () => ({
+  actualizarHistoriaUnidad: (...args) => mocks.history(...args),
 }));
 
 vi.mock('../../api/unidadTemporal/delelteUnitTemporal', () => ({
@@ -96,11 +101,15 @@ const buttonWith = (tree, text) => findByText(tree, text, Button)[0];
 const html = (values) => renderToStaticMarkup(renderDirect(TemporalUnitDetailPage, values));
 
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-10-30T12:00:00Z'));
   mocks.navigate.mockReset();
   mocks.update.mockReset();
+  mocks.history.mockReset();
   mocks.remove.mockReset();
   mocks.location = { state: { unit: UNIT } };
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe('Detalle de unidad temporal', () => {
   it('CP-11 muestra nombre, orden, vigencia, estado y contenidos', () => {
@@ -142,12 +151,78 @@ describe('Detalle de unidad temporal', () => {
       nombre: 'Semana QA',
       fecha_inicio: '2026-11-02',
       fecha_fin: '2026-11-08',
+      tiene_historia: false,
     });
     expect(dialog.props.open).toBe(false);
 
     buttonWith(tree, 'Editar').props.onClick();
     expect(hookStub.setters[S.formError]).toHaveBeenCalledWith('');
     expect(hookStub.setters[S.editOpen]).toHaveBeenCalledWith(true);
+  });
+
+  it('RF-09 marca la unidad por la ruta específica y actualiza la vista con la confirmación del servidor', async () => {
+    mocks.history.mockResolvedValue({ id_unidad_temporal: 'u-1', nombre_unidad: 'Semana QA', tiene_historia: true });
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({
+      [S.editOpen]: true,
+      [S.editForm]: { nombre: UNIT.nombreUnidadTemporal, fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
+    }));
+    const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);
+    await dialog.props.onSubmit({ preventDefault: vi.fn() });
+    expect(mocks.history).toHaveBeenCalledWith('u-1', true);
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(hookStub.setters[S.unit]).toHaveBeenCalledWith(expect.objectContaining({ tiene_historia: true }));
+    expect(hookStub.setters[S.editOpen]).toHaveBeenCalledWith(false);
+  });
+
+  it('RF-09 si también cambia el nombre guarda ambos datos en la edición atómica', async () => {
+    mocks.update.mockResolvedValue({ tiene_historia: true });
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({
+      [S.editOpen]: true,
+      [S.editForm]: { nombre: 'Semana editada', fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
+    }));
+    const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);
+    await dialog.props.onSubmit({ preventDefault: vi.fn() });
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'Semana editada', tiene_historia: true }));
+    expect(mocks.history).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 409])('RF-20 conserva la marca si el servidor rechaza el cambio con %s', async (status) => {
+    mocks.history.mockRejectedValue({ response: { status, data: { message: 'La unidad no permite cambios.' } } });
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({
+      [S.editOpen]: true,
+      [S.editForm]: { nombre: UNIT.nombreUnidadTemporal, fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
+    }));
+    const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);
+    await dialog.props.onSubmit({ preventDefault: vi.fn() });
+    expect(hookStub.setters[S.formError]).toHaveBeenCalledWith('La unidad no permite cambios.');
+    expect(hookStub.setters[S.unit]).not.toHaveBeenCalled();
+    expect(hookStub.setters[S.editOpen]).not.toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ['2026-11-04T12:00:00Z', false],
+    ['2026-11-10T12:00:00Z', false],
+    ['2026-10-30T12:00:00Z', true],
+  ])('RF-20 bloquea la casilla y un envío manipulado cuando la unidad no es editable', async (now, used) => {
+    vi.setSystemTime(new Date(now));
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({
+      [S.unit]: { ...UNIT, esUtilizadoPorUsuario: used },
+      [S.editOpen]: true,
+      [S.editForm]: { nombre: UNIT.nombreUnidadTemporal, fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
+    }));
+    const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);
+    expect(dialog.props.historyLockedReason).toBeTruthy();
+    expect(renderToStaticMarkup(dialog)).toMatch(/id="edit-unit-story"[^>]*disabled=""/);
+    await dialog.props.onSubmit({ preventDefault: vi.fn() });
+    expect(mocks.history).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it('RF-09 Escribir historia solo aparece para una unidad marcada y transmite los identificadores', () => {
+    expect(html(loaded())).not.toContain('Escribir historia');
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({ [S.unit]: { ...UNIT, tiene_historia: true } }));
+    buttonWith(tree, 'Escribir historia').props.onClick();
+    expect(mocks.navigate).toHaveBeenCalledWith('/app/administrativo/cronograma/qa-1/unidades/u-1/historia');
   });
 
   it('CP-12 guardar conserva el payload y actualiza la unidad', async () => {

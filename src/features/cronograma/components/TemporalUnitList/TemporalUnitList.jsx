@@ -4,6 +4,7 @@ export function TemporalUnitList({
   units = [],
   onViewDetails,
   onAssociateContent,
+  onWriteHistory,
   associationLockedReason = null,
 }) {
   return (
@@ -14,6 +15,7 @@ export function TemporalUnitList({
           unit={unit}
           onViewDetails={() => onViewDetails?.(unit)}
           onAssociateContent={() => onAssociateContent?.(unit)}
+          onWriteHistory={onWriteHistory ? () => onWriteHistory(unit) : undefined}
           associationLockedReason={associationLockedReason}
         />
       ))}

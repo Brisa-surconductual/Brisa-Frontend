@@ -57,6 +57,7 @@ import {
   ParticipantProgressPage,
   ScheduleManagementPage,
   TemporalUnitDetailPage,
+  UnitHistoryPage,
   CurrentContentPage,
   TemporalInformationPage,
   SchedulePanelPage,
@@ -378,6 +379,11 @@ export function AppRouter() {
               <Route
                 path="administrativo/cronograma/:scheduleId/unidades/:unitId/contenido"
                 element={<AssociateContentPage />}
+              />
+
+              <Route
+                path="administrativo/cronograma/:scheduleId/unidades/:unitId/historia"
+                element={<UnitHistoryPage />}
               />
 
               <Route

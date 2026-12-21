@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  BookOpen,
   FileText,
   Lock,
   Plus,
@@ -22,6 +23,7 @@ export function TemporalUnitCard({
   unit,
   onViewDetails,
   onAssociateContent,
+  onWriteHistory,
   associationLockedReason = null,
 }) {
   const {
@@ -122,6 +124,18 @@ export function TemporalUnitCard({
             <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
+
+        {unit.tiene_historia === true && onWriteHistory && (
+          <button
+            type="button"
+            onClick={onWriteHistory}
+            className={`${ACTION_BASE_CLASS} border border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--brand-600)] hover:bg-[var(--surface-hover)]`}
+          >
+            <BookOpen size={16} strokeWidth={2} aria-hidden="true" />
+            Escribir historia
+            <span className="sr-only"> de {nombreUnidadTemporal}</span>
+          </button>
+        )}
 
         {associationLocked && (
           <p

@@ -90,8 +90,24 @@ describe('Crear unidad temporal', () => {
       nombre: 'Semana 1',
       fecha_inicio: '2026-11-02',
       fecha_fin: '2026-11-08',
+      tiene_historia: false,
     });
     expect(hookStub.setters[0]).toHaveBeenCalledWith(true);
+  });
+
+  it('RF-09 la marca empieza desactivada y se envía como booleano al crear', async () => {
+    const formHook = renderDirect(() => useCreateTemporalUnitForm());
+    expect(formHook.form.tiene_historia).toBe(false);
+    formHook.handleChange({ target: { name: 'tiene_historia', type: 'checkbox', checked: true } });
+    const update = hookStub.setters[0].mock.calls.at(-1)[0];
+    expect(update(formHook.form).tiene_historia).toBe(true);
+
+    capture();
+    mocks.listSchedule.mockResolvedValue([{ idCronograma: 'qa/1', estado: 'INACTIVO' }]);
+    mocks.crear.mockResolvedValue({ id_unidad_temporal: 'u-1', tiene_historia: true });
+    renderDirect(CreateTemporalUnitPage);
+    await mocks.formOptions.onValidSubmit({ ...VALUES, tiene_historia: true });
+    expect(mocks.crear).toHaveBeenCalledWith(expect.objectContaining({ tiene_historia: true }));
   });
 
   it('CP-08 conserva las validaciones de nombre y fechas', () => {
@@ -258,6 +274,7 @@ describe('Crear unidad temporal · unidades continuas', () => {
       name: '',
       startDate: '2026-11-09',
       endDate: '',
+      tiene_historia: false,
     });
   });
 

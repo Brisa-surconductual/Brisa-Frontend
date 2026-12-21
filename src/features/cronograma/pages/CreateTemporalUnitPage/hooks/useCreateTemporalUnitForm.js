@@ -4,6 +4,7 @@ const INITIAL_FORM = Object.freeze({
   name: '',
   startDate: '',
   endDate: '',
+  tiene_historia: false,
 });
 
 // initialStartDate: día siguiente al fin de la última unidad, para
@@ -23,11 +24,11 @@ export function useCreateTemporalUnitForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
-    const { name, value } = event.target;
+    const { name, value, type, checked } = event.target;
 
     setForm((currentForm) => ({
       ...currentForm,
-      [name]: value,
+      [name]: type === 'checkbox' ? checked : value,
     }));
 
     setErrors((currentErrors) => {

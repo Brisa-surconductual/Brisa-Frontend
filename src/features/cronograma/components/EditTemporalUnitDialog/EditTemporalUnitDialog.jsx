@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { AlertTriangle, PencilLine, X } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
+import { Checkbox } from '@/shared/components/ui/Checkbox/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
 import { PanelNotice } from '../PanelNotice/index.js';
@@ -21,6 +22,7 @@ export function EditTemporalUnitDialog({
   form,
   error = '',
   isSubmitting = false,
+  historyLockedReason = '',
   onChange,
   onSubmit,
   onClose,
@@ -139,6 +141,23 @@ export function EditTemporalUnitDialog({
               required
             />
           </div>
+
+          <Checkbox
+            id="edit-unit-story"
+            name="tiene_historia"
+            checked={form.tiene_historia === true}
+            onChange={onChange}
+            disabled={isSubmitting || Boolean(historyLockedReason)}
+            aria-describedby={historyLockedReason ? 'edit-unit-story-locked' : undefined}
+          >
+            <strong>Esta unidad tendrá historia</strong>
+            <span className="block text-[var(--text-secondary)]">El capítulo puede escribirse después.</span>
+          </Checkbox>
+          {historyLockedReason && (
+            <p id="edit-unit-story-locked" className="m-0 text-[length:var(--font-size-sm)] text-[var(--text-secondary)]">
+              {historyLockedReason}
+            </p>
+          )}
 
           <div className="flex flex-col-reverse gap-[var(--space-3)] border-t border-[var(--surface-border)] pt-[var(--space-4)] sm:flex-row sm:justify-end">
             <Button
