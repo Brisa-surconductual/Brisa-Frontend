@@ -4,7 +4,8 @@ export const SOS_BUTTON_HINT =
   'Puedes moverlo arrastrándolo o con las flechas del teclado.';
 
 /*
- * Rojo propio del SOS (tokens --sos-*), distinto del resto de botones.
+ * Índigo propio del SOS (tokens --sos-*, RF-43 v2.0), distinto del resto
+ * de botones y sin rojo.
  * Estados: hover, active (presionado), foco visible y deshabilitado.
  * `touch-none` evita que el navegador desplace la página al arrastrarlo;
  * la transición de left/top anima el ajuste al borde al soltar.

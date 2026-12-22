@@ -204,6 +204,31 @@ describe('activación (POST /chat/sos/activar)', () => {
     },
   );
 
+  it('409 INTERVENCION_EN_CURSO: la intervención existente no se reemplaza ni se cierra desde el cliente', async () => {
+    api.activarSos.mockRejectedValue(
+      apiError(409, 'INTERVENCION_EN_CURSO', {
+        detalles: {
+          id_intervencion: ID_INT,
+          fin_maximo_servidor: '2026-11-20T04:41:00-05:00',
+        },
+      }),
+    );
+    const c = await enCurso();
+
+    c.cerrar();
+    c.reintentarFinalizacion();
+    c.tick();
+    c.responder({ valor: 5 });
+    c.reintentarActivacion();
+    await c.activar();
+    await flush();
+
+    expect(api.activarSos).toHaveBeenCalledTimes(1);
+    expect(api.finalizarSos).not.toHaveBeenCalled();
+    expect(api.enviarRespuesta).not.toHaveBeenCalled();
+    expect(c.leer().intervencion).toBeNull();
+  });
+
   it('sin conexión: el reintento hace otro POST', async () => {
     api.activarSos.mockRejectedValueOnce(SIN_CONEXION);
     const c = await enCurso();
@@ -288,10 +313,12 @@ describe('cuenta regresiva con el límite del servidor', () => {
     expect(api.enviarRespuesta).not.toHaveBeenCalled();
     expect(c.leer().fase).toBe(FASE_SOS.FINALIZANDO);
 
-    cierre.resolve(finalizacion({ estado: 'EXPIRADA', duracion_segundos: 60 }));
+    cierre.resolve(
+      finalizacion({ estado: 'INCOMPLETA', duracion_segundos: 60 }),
+    );
     await flush();
     expect(c.leer().resultado).toMatchObject({
-      estado: 'EXPIRADA',
+      estado: 'INCOMPLETA',
       duracionSegundos: 60,
     });
   });
@@ -556,6 +583,174 @@ describe('respuestas (RF-30) en la sesión SOS', () => {
     await flush();
 
     expect(c.leer().requiereLogin).toBe(true);
+  });
+});
+
+// RF-43 v2.0: nodo inicial tal como lo devuelve /chat/sos/activar (tipo
+// estructural MENSAJE; la escala la define `entrada`).
+const ID_PREGUNTA = 'e0000000-0000-4000-8000-000000000005';
+const PREGUNTA = 'Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?';
+const nodoPregunta = () => ({
+  id_nodo: ID_PREGUNTA,
+  bloques: [{ orden: 1, tipo: 'TEXTO', texto: PREGUNTA }],
+  entrada: { tipo: 'ESCALA', min: 0, max: 10, paso: 1, obligatorio: false },
+});
+
+describe('pregunta inicial del deseo de vapear (RF-43 v2.0)', () => {
+  beforeEach(() => {
+    api.activarSos.mockResolvedValue(
+      activacion({ nodo_actual: nodoPregunta() }),
+    );
+  });
+
+  it('el nodo actual de la activación es la escala opcional 0–10 del backend', async () => {
+    const c = await enCurso();
+    const { nodo } = c.leer();
+
+    expect(nodo.idNodo).toBe(ID_PREGUNTA);
+    expect(nodo.esTerminal).toBe(false);
+    expect(nodo.bloques[0].texto).toBe(PREGUNTA);
+    expect(nodo.entrada).toMatchObject({
+      tipo: 'ESCALA',
+      min: 0,
+      max: 10,
+      paso: 1,
+      obligatorio: false,
+    });
+    expect(c.leer().restanteMs).toBe(60_000);
+  });
+
+  it.each([7, 0, 10, null])(
+    'responder %s envía ese valor tal cual con el cuerpo RF-30 completo',
+    async (valor) => {
+      const c = await enCurso();
+
+      c.responder({ valor });
+      await flush();
+
+      expect(api.enviarRespuesta).toHaveBeenCalledTimes(1);
+      const [idSesion, cuerpo] = api.enviarRespuesta.mock.calls[0];
+
+      expect(idSesion).toBe(ID_SOS);
+      expect(Object.keys(cuerpo).sort()).toEqual(
+        [
+          'estado_conectividad',
+          'id_interaccion',
+          'id_nodo',
+          'recursos_no_presentados',
+          'secuencia',
+          'timestamp_interaccion',
+          'tipo_entrada',
+          'valor',
+        ].sort(),
+      );
+      expect(cuerpo).toMatchObject({
+        id_nodo: ID_PREGUNTA,
+        secuencia: 1,
+        tipo_entrada: 'ESCALA',
+        estado_conectividad: 'EN_LINEA',
+        recursos_no_presentados: null,
+      });
+      // 0 es una respuesta válida: no se confunde con null.
+      expect(cuerpo.valor).toBe(valor);
+      expect(cuerpo.id_interaccion).toMatch(UUID);
+      expect(Number.isNaN(Date.parse(cuerpo.timestamp_interaccion))).toBe(
+        false,
+      );
+      // El nivel no viaja a ningún otro lado: el evento a M-05 es del backend.
+      expect(api.finalizarSos).not.toHaveBeenCalled();
+    },
+  );
+
+  it('una doble pulsación de «Prefiero no responder» envía una sola respuesta', async () => {
+    const envio = diferido();
+    api.enviarRespuesta.mockReturnValueOnce(envio.promesa);
+    const c = await enCurso();
+
+    c.responder({ valor: null });
+    c.responder({ valor: null });
+    c.responder({ valor: 4 });
+
+    expect(api.enviarRespuesta).toHaveBeenCalledTimes(1);
+    expect(api.enviarRespuesta.mock.calls[0][1].valor).toBeNull();
+    envio.resolve(resultadoRespuesta(1));
+    await flush();
+    expect(api.obtenerNodoActual).toHaveBeenCalledTimes(1);
+  });
+
+  it('omitir avanza al nodo que indica el backend y la intervención sigue', async () => {
+    const c = await enCurso();
+
+    c.responder({ valor: null });
+    await flush();
+
+    expect(c.leer().fase).toBe(FASE_SOS.EN_CURSO);
+    expect(c.leer().nodo.idNodo).toBe('n2');
+    expect(c.leer().secuencia).toBe(1);
+  });
+
+  it('cerrar sin contestar la pregunta: CERRADA_POR_USUARIO sin enviar respuesta', async () => {
+    api.finalizarSos.mockResolvedValue(
+      finalizacion({ estado: 'INCOMPLETA', duracion_segundos: 4 }),
+    );
+    const c = await enCurso();
+
+    c.cerrar();
+    await flush();
+
+    expect(api.enviarRespuesta).not.toHaveBeenCalled();
+    expect(api.finalizarSos).toHaveBeenCalledWith(
+      ID_INT,
+      MOTIVO_FINALIZACION_SOS.CERRADA_POR_USUARIO,
+    );
+    expect(c.leer().resultado).toMatchObject({
+      estado: 'INCOMPLETA',
+      duracionSegundos: 4,
+    });
+  });
+
+  it('el tiempo corre desde la activación: si se agota en la pregunta, se cierra por tiempo', async () => {
+    api.finalizarSos.mockResolvedValue(
+      finalizacion({ estado: 'INCOMPLETA', duracion_segundos: 60 }),
+    );
+    const c = await enCurso();
+
+    reloj.avanzar(60_000);
+    c.tick();
+    c.responder({ valor: 5 });
+    await flush();
+
+    expect(api.enviarRespuesta).not.toHaveBeenCalled();
+    expect(api.finalizarSos).toHaveBeenCalledTimes(1);
+    expect(api.finalizarSos).toHaveBeenCalledWith(
+      ID_INT,
+      MOTIVO_FINALIZACION_SOS.TIEMPO_AGOTADO,
+    );
+    expect(c.leer().resultado.estado).toBe('INCOMPLETA');
+  });
+
+  it('recorrido completo: COMPLETA con la duración del servidor', async () => {
+    api.enviarRespuesta.mockResolvedValue(resultadoRespuesta(1, true));
+    api.obtenerNodoActual.mockResolvedValue(nodoGet('fin', true));
+    api.finalizarSos.mockResolvedValue(
+      finalizacion({ estado: 'COMPLETA', duracion_segundos: 42 }),
+    );
+    const c = await enCurso();
+
+    reloj.avanzar(5_000);
+    c.responder({ valor: 8 });
+    await flush();
+    await flush();
+
+    expect(api.finalizarSos).toHaveBeenCalledWith(
+      ID_INT,
+      MOTIVO_FINALIZACION_SOS.COMPLETADA,
+    );
+    // 42 s es lo que midió el servidor, no los 5 s del reloj local.
+    expect(c.leer().resultado).toMatchObject({
+      estado: 'COMPLETA',
+      duracionSegundos: 42,
+    });
   });
 });
 

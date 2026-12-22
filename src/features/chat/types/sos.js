@@ -46,17 +46,22 @@ export const MOTIVO_FINALIZACION_SOS = Object.freeze({
   TIEMPO_AGOTADO: 'TIEMPO_AGOTADO',
 });
 
+// RF-43 v2.0: estados finales del contrato. EXPIRADA ya no existe (el
+// cierre por tiempo devuelve INCOMPLETA).
 export const ESTADO_INTERVENCION_SOS = Object.freeze({
   COMPLETA: 'COMPLETA',
   INCOMPLETA: 'INCOMPLETA',
-  EXPIRADA: 'EXPIRADA',
 });
 
 export const ESTADO_INTERVENCION_SOS_LABEL = Object.freeze({
   [ESTADO_INTERVENCION_SOS.COMPLETA]: 'Ejercicio completado',
   [ESTADO_INTERVENCION_SOS.INCOMPLETA]: 'Ejercicio terminado antes del final',
-  [ESTADO_INTERVENCION_SOS.EXPIRADA]: 'Se agotó el tiempo del ejercicio',
 });
+
+// RF-43 v2.0: acción explícita para no contestar la pregunta inicial del
+// deseo de vapear (escala opcional). Envía `valor: null`; el frontend
+// nunca supone un nivel.
+export const TEXTO_OMITIR_DESEO_SOS = 'Prefiero no responder';
 
 // Códigos de error del contrato RF-43 (se decide por `codigo`).
 export const CODIGO_ERROR_SOS = Object.freeze({

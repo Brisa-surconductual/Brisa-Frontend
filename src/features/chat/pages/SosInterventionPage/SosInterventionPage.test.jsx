@@ -23,6 +23,10 @@ const nodo = (cambios = {}) => ({
   ...cambios,
 });
 
+const PREGUNTA_DESEO =
+  'Del 0 al 10, ¿qué tan fuerte es tu deseo de vapear ahora?';
+const PREGUNTA_RETOMAR = '¿Quieres retomar la sesión que dejaste en pausa?';
+
 const recursos = [
   { nombre: 'Línea 106', telefono: '106' },
   { nombre: 'Bienestar USCO', telefono: 'POR_CONFIRMAR' },
@@ -53,7 +57,8 @@ function render(state) {
     estadoDesconocido: false,
     recursos: [],
     retorno: { estado: ESTADO_RETORNO.INACTIVO },
-    reanudaChat: false,
+    elegirReanudacion: false,
+    reanudacionPendiente: false,
     tituloRef: { current: null },
     outcomeRef: { current: null },
     errorRef: { current: null },
@@ -64,6 +69,8 @@ function render(state) {
     cerrar: () => {},
     reintentarFinalizacion: () => {},
     volver: () => {},
+    retomar: () => {},
+    ahoraNo: () => {},
     empezar: () => {},
     irAlInicio: () => {},
     ...state,
@@ -165,6 +172,24 @@ describe('SosInterventionPage (RF-43)', () => {
     expect(html).toContain('Terminar el ejercicio');
   });
 
+  it('la INSTRUCCION del SOS va en la burbuja de Brisa, con su texto y saltos de línea', () => {
+    const instruccion =
+      'Inhala por la nariz contando hasta 4, sostén el aire contando hasta 4 y exhala lentamente por la boca contando hasta 6.\nRepítelo tres veces.';
+    const html = render({
+      fase: FASE_SOS.EN_CURSO,
+      restanteMs: 40_000,
+      nodo: nodo({
+        bloques: [
+          { orden: 1, tipo: 'TEXTO', texto: 'Respira conmigo.' },
+          { orden: 2, tipo: 'INSTRUCCION', texto: instruccion },
+        ],
+      }),
+    });
+
+    expect(html).toContain(`Brisa: </span>${instruccion}`);
+    expect(html.match(/rounded-bl-\[var\(--radius-sm\)\]/g)).toHaveLength(2);
+  });
+
   it('nodo terminal: sin controles de respuesta', () => {
     const html = render({
       fase: FASE_SOS.FINALIZANDO,
@@ -187,7 +212,6 @@ describe('SosInterventionPage (RF-43)', () => {
       restanteMs: 45_000,
       resultado: { estado: 'INCOMPLETA', duracionSegundos: 15 },
       recursos,
-      reanudaChat: true,
     });
 
     expect(html).toContain('Ejercicio terminado antes del final');
@@ -197,12 +221,14 @@ describe('SosInterventionPage (RF-43)', () => {
     // Sin número marcable no hay enlace.
     expect(html).toContain('Bienestar USCO');
     expect(html).not.toContain('tel:POR_CONFIRMAR');
-    expect(html).toContain('Volver a tu conversación');
+    // Sin sesión pausada no se pregunta nada: retorno normal.
+    expect(html).toContain('Volver a lo que estabas haciendo');
+    expect(html).not.toContain(PREGUNTA_RETOMAR);
   });
 
   it.each([
     ['COMPLETA', 'Ejercicio completado'],
-    ['EXPIRADA', 'Se agotó el tiempo del ejercicio'],
+    ['INCOMPLETA', 'Ejercicio terminado antes del final'],
   ])('finalizada %s', (estado, texto) => {
     const html = render({
       fase: FASE_SOS.FINALIZADA,
@@ -295,16 +321,147 @@ describe('SosInterventionPage (RF-43)', () => {
     expect(html).toContain('Empezar el ejercicio de calma');
   });
 
-  it('retomando la conversación: botón ocupado', () => {
+  it('EXPIRADA ya no es un estado del contrato: no se presenta como resultado', () => {
+    const html = render({
+      fase: FASE_SOS.FINALIZADA,
+      resultado: { estado: 'EXPIRADA', duracionSegundos: 60 },
+    });
+
+    expect(html).toContain('No pudimos confirmar cómo terminó el ejercicio.');
+    expect(html).not.toContain('EXPIRADA');
+    expect(html).not.toContain('Se agotó el tiempo');
+    expect(html).not.toContain('Duración registrada');
+  });
+
+  it('pregunta inicial: escala 0–10 del backend con «Prefiero no responder» y cierre anticipado', () => {
+    const html = render({
+      fase: FASE_SOS.EN_CURSO,
+      restanteMs: 60_000,
+      nodo: nodo({
+        bloques: [{ orden: 1, tipo: 'TEXTO', texto: PREGUNTA_DESEO }],
+        entrada: {
+          tipo: 'ESCALA',
+          obligatorio: false,
+          min: 0,
+          max: 10,
+          paso: 1,
+          opciones: null,
+          etiquetas: null,
+        },
+      }),
+    });
+
+    expect(html).toContain(PREGUNTA_DESEO);
+    expect(html).toContain('type="range"');
+    expect(html).toContain('>Prefiero no responder</button>');
+    expect(html).toContain('Terminar el ejercicio');
+    expect(html).toContain('role="timer"');
+  });
+
+  it('en el nodo siguiente (no es escala opcional) no se ofrece omitir', () => {
+    const html = render({
+      fase: FASE_SOS.EN_CURSO,
+      restanteMs: 30_000,
+      nodo: nodo(),
+    });
+
+    expect(html).not.toContain('Prefiero no responder');
+  });
+
+  it('enviando la respuesta: la omisión queda deshabilitada', () => {
+    const html = render({
+      fase: FASE_SOS.EN_CURSO,
+      restanteMs: 50_000,
+      enviando: true,
+      nodo: nodo({
+        entrada: { tipo: 'ESCALA', obligatorio: false, min: 0, max: 10 },
+      }),
+    });
+
+    expect(html).toMatch(
+      /<button type="button"[^>]*disabled=""[^>]*>Prefiero no responder/,
+    );
+  });
+
+  it('con sesión pausada: después de los recursos pregunta si retomar, con «Retomar» y «Ahora no»', () => {
     const html = render({
       fase: FASE_SOS.FINALIZADA,
       resultado: { estado: 'COMPLETA', duracionSegundos: 40 },
-      reanudaChat: true,
+      recursos,
+      elegirReanudacion: true,
+    });
+
+    expect(html).toContain(PREGUNTA_RETOMAR);
+    expect(html).toContain('Retomar</button>');
+    expect(html).toContain('>Ahora no</button>');
+    expect(html).not.toContain('Volver a lo que estabas haciendo');
+    expect(html.indexOf('Línea 106')).toBeLessThan(
+      html.indexOf(PREGUNTA_RETOMAR),
+    );
+    // La sección se nombra con la pregunta.
+    expect(html).toMatch(/<section aria-labelledby="([^"]+)"[^>]*><h2 id="\1"/);
+  });
+
+  it('con sesión pausada y cierre fallido: sin «Retomar»; error real, reintento del cierre y retorno sin reanudar', () => {
+    const html = render({
+      fase: FASE_SOS.ERROR_FINALIZACION,
+      nodo: nodo(),
+      error: error('ERROR_INTERNO', 500, 'No se pudo cerrar.'),
+      recursos,
+      elegirReanudacion: false,
+      reanudacionPendiente: true,
+    });
+
+    expect(html).toContain('No se pudo cerrar.');
+    expect(html).toContain('Intentar cerrar de nuevo');
+    expect(html).toContain('Línea 106');
+    expect(html).not.toContain(PREGUNTA_RETOMAR);
+    expect(html).not.toContain('Retomar</button>');
+    expect(html).not.toContain('>Ahora no</button>');
+    expect(html).toContain(
+      'Podrás retomar la sesión que dejaste en pausa cuando el ejercicio se cierre.',
+    );
+    expect(html).toContain('Volver a lo que estabas haciendo');
+  });
+
+  it('cierre fallido sin sesión pausada: sin aviso de reanudación', () => {
+    const html = render({
+      fase: FASE_SOS.ERROR_FINALIZACION,
+      nodo: nodo(),
+      error: error('SIN_CONEXION', null, ''),
+    });
+
+    expect(html).not.toContain('Podrás retomar');
+    expect(html).toContain('Volver a lo que estabas haciendo');
+  });
+
+  it('retomando la conversación: «Retomar» ocupado y «Ahora no» deshabilitado', () => {
+    const html = render({
+      fase: FASE_SOS.FINALIZADA,
+      resultado: { estado: 'COMPLETA', duracionSegundos: 40 },
+      elegirReanudacion: true,
       retorno: { estado: ESTADO_RETORNO.REANUDANDO },
     });
 
     expect(html).toContain('Retomando tu conversación');
     expect(html).toContain('aria-busy="true"');
+    expect(html).toMatch(/disabled=""[^>]*>Ahora no</);
+  });
+
+  it('error al retomar: mensaje de /iniciar y las dos opciones siguen disponibles', () => {
+    const html = render({
+      fase: FASE_SOS.FINALIZADA,
+      resultado: { estado: 'COMPLETA', duracionSegundos: 40 },
+      elegirReanudacion: true,
+      retorno: {
+        estado: ESTADO_RETORNO.ERROR,
+        error: error('ERROR_INTERNO', 500, 'No se pudo retomar.'),
+      },
+    });
+
+    expect(html).toContain('No se pudo retomar.');
+    expect(html).toContain('Retomar</button>');
+    expect(html).toContain('>Ahora no</button>');
   });
 
   it.each([
@@ -316,6 +473,7 @@ describe('SosInterventionPage (RF-43)', () => {
       const html = render({
         fase: FASE_SOS.FINALIZADA,
         resultado: { estado: 'COMPLETA', duracionSegundos: 40 },
+        elegirReanudacion: true,
         retorno: {
           estado: ESTADO_RETORNO.NO_EXACTO,
           mismaSesion,
@@ -325,6 +483,8 @@ describe('SosInterventionPage (RF-43)', () => {
 
       expect(html).toContain(texto);
       expect(html).toContain('Ir a la conversación');
+      // La sesión ya se retomó: no se vuelve a preguntar.
+      expect(html).not.toContain(PREGUNTA_RETOMAR);
     },
   );
 });
