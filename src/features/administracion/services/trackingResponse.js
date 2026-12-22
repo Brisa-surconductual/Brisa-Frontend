@@ -10,9 +10,16 @@ import { toCalculationStates } from './calculationState.js';
  * Interpretación de una página del listado de seguimiento (RF-142). Pura.
  *
  * Contrato real: { items: [{ codigo_participante, nivel_progreso,
- * tasa_adherencia, alertas_activas, alertas_atendidas,
+ * tasa_adherencia, alertas_activas, alertas_atendidas, alertas_resueltas,
  * tipos_alerta_activa, estado_adherencia?, estado_nivel? }], total, offset,
  * limit, mensaje? }.
+ *
+ * - Los tres contadores de alertas los clasifica el backend (PR #169) y
+ *   cada alerta cae en uno solo: activas (vigentes sin atención en M-08),
+ *   atendidas (marcadas en M-08, RF-147, aunque M05 las resuelva después)
+ *   y resueltas (resueltas en M05 sin atención). Aquí no se recalculan:
+ *   son enteros no negativos obligatorios, y uno ausente o inválido hace
+ *   la respuesta INVALID, nunca 0.
  *
  * - La respuesta no trae campos de autorización ni de cohorte: el acceso
  *   lo deciden las guardas del backend y una respuesta 200 basta. No se
@@ -44,13 +51,14 @@ function toEntry(item) {
     tasa_adherencia: adherence,
     alertas_activas: active,
     alertas_atendidas: attended,
+    alertas_resueltas: resolved,
     tipos_alerta_activa: types,
   } = item;
 
   if (typeof code !== 'string' || !CODE.test(code)) return null;
   if (level !== null && !PROGRESS_LEVELS.includes(level)) return null;
   if (adherence !== null && !isFraction(adherence)) return null;
-  if (!isCount(active) || !isCount(attended)) return null;
+  if (!isCount(active) || !isCount(attended) || !isCount(resolved)) return null;
   if (!Array.isArray(types) || !types.every((type) => ALERT_TYPES.includes(type))) return null;
   if (types.length > active || (active > 0 && types.length === 0)) return null;
 
@@ -60,6 +68,7 @@ function toEntry(item) {
     adherence,
     activeAlertCount: active,
     attendedAlertCount: attended,
+    resolvedAlertCount: resolved,
     activeAlertTypes: Object.freeze([...new Set(types)]),
     ...toCalculationStates({ level: item.estado_nivel, adherence: item.estado_adherencia }),
   });

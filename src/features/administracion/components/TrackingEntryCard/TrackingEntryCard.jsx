@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BellRing, CheckCheck, ChevronRight, CircleCheck } from 'lucide-react';
+import { BadgeCheck, BellRing, CheckCheck, ChevronRight, CircleCheck } from 'lucide-react';
 
 import { alertTypeLabel } from '../../utils/alertLabels.js';
 import { IndicatorStateBadge } from '../IndicatorStateBadge/index.js';
@@ -10,7 +10,8 @@ import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLab
  * Recibe un registro ya reducido a los campos del contrato
  * (services/trackingResponse.js) y muestra EXCLUSIVAMENTE el código
  * seudonimizado, el nivel de progreso (categoría), la tasa de adherencia
- * (en %), las alertas activas con sus tipos y las alertas atendidas. Un
+ * (en %), las alertas activas con sus tipos, las atendidas y las
+ * resueltas (tres contadores del backend; cada alerta en uno solo). Un
  * indicador sin dato se muestra como no disponible, nunca como 0. Con
  * `detailPath` enlaza a la ficha individual (RF-128).
  */
@@ -57,7 +58,20 @@ function activeLabel(count) {
   return `${count} ${count === 1 ? 'alerta activa' : 'alertas activas'}`;
 }
 
-function AlertsIndicator({ active, attended, types }) {
+// Contador simple (atendidas, resueltas): misma fila, icono y tipografía.
+function CountIndicator({ label, icon: Icon, count }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+      <dt className="text-[var(--text-secondary)]">{label}</dt>
+      <dd className="m-0 inline-flex items-center gap-[var(--space-1)] font-bold text-[var(--text-primary)] tabular-nums">
+        <Icon size={14} strokeWidth={2} aria-hidden="true" className="text-[var(--text-muted)]" />
+        {count}
+      </dd>
+    </div>
+  );
+}
+
+function AlertsIndicator({ active, attended, resolved, types }) {
   const Icon = active === 0 ? CircleCheck : BellRing;
   const tone = active === 0
     ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-text)]'
@@ -81,13 +95,8 @@ function AlertsIndicator({ active, attended, types }) {
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-        <dt className="text-[var(--text-secondary)]">Alertas atendidas</dt>
-        <dd className="m-0 inline-flex items-center gap-[var(--space-1)] font-bold text-[var(--text-primary)] tabular-nums">
-          <CheckCheck size={14} strokeWidth={2} aria-hidden="true" className="text-[var(--text-muted)]" />
-          {attended}
-        </dd>
-      </div>
+      <CountIndicator label="Alertas atendidas" icon={CheckCheck} count={attended} />
+      <CountIndicator label="Alertas resueltas" icon={BadgeCheck} count={resolved} />
     </>
   );
 }
@@ -103,7 +112,12 @@ export function TrackingEntryCard({ entry, detailPath = null }) {
       <dl className="m-0 flex flex-col gap-[var(--space-3)] text-[length:var(--font-size-sm)]">
         <ProgressIndicator level={entry.progressLevel} state={entry.states?.level} calculatedAt={entry.calculatedAt?.level} />
         <AdherenceIndicator value={entry.adherence} state={entry.states?.adherence} calculatedAt={entry.calculatedAt?.adherence} />
-        <AlertsIndicator active={entry.activeAlertCount} attended={entry.attendedAlertCount} types={entry.activeAlertTypes} />
+        <AlertsIndicator
+          active={entry.activeAlertCount}
+          attended={entry.attendedAlertCount}
+          resolved={entry.resolvedAlertCount}
+          types={entry.activeAlertTypes}
+        />
       </dl>
 
       {detailPath ? (

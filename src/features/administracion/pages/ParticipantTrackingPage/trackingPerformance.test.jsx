@@ -46,6 +46,7 @@ const ROWS = Object.freeze(
       tasa_adherencia: index % 29 === 0 ? null : (index * 37) % 101 / 100,
       alertas_activas: active,
       alertas_atendidas: index % 3,
+      alertas_resueltas: index % 4,
       tipos_alerta_activa: TYPES.slice(0, active),
     });
   }),
@@ -138,6 +139,21 @@ describe(`RF-142: rendimiento del frontend con ${PARTICIPANTS} participantes (tr
     expect(last.result.entries.length).toBeLessThanOrEqual(20);
     expect(last.html).toContain('<table');
     expect(p95).toBeLessThanOrEqual(P95_LIMIT_MS);
+  });
+
+  it.each([
+    ['true', (entry) => entry.activeAlertCount > 0],
+    ['false', (entry) => entry.activeAlertCount === 0],
+  ])('con_alertas=%s filtra solo por alertas activas; atendidas y resueltas no cuentan', async (value, expected) => {
+    const { result, html } = await measure(`alertas=${value}`);
+    const all = applyTrackingQuery(ROWS, queryFromParams({ con_alertas: value, offset: 0, limit: PARTICIPANTS })).items;
+
+    expect(result.entries.length).toBeGreaterThan(0);
+    expect(result.entries.every(expected)).toBe(true);
+    // Hay filas con resueltas o atendidas a ambos lados del filtro.
+    expect(all.some((row) => row.alertas_resueltas > 0)).toBe(true);
+    expect(all.some((row) => row.alertas_atendidas > 0)).toBe(true);
+    expect(html).toContain('Alertas resueltas');
   });
 
   it('cada consulta es una sola petición GET con parámetros permitidos y página de 20', async () => {

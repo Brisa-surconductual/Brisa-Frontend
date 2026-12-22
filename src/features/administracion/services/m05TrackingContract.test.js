@@ -146,6 +146,7 @@ describe('RF-77: listado por cohorte (RF-142) con la forma real de M05', () => {
     tasa_adherencia: 0.719,
     alertas_activas: 2,
     alertas_atendidas: 1,
+    alertas_resueltas: 3,
     tipos_alerta_activa: ['CRAVING_ELEVADO', 'INACTIVIDAD'],
     estado_adherencia: state('DESACTUALIZADO'),
     estado_nivel: null,
@@ -153,8 +154,8 @@ describe('RF-77: listado por cohorte (RF-142) con la forma real de M05', () => {
   });
   const page = (items) => ({ items, total: items.length, offset: 0, limit: 20 });
 
-  it('conserva nivel, fracción de adherencia, alertas activas y atendidas y el estado con su fecha', () => {
-    const result = interpretTrackingResponse(page([entry(), entry({ codigo_participante: 'B8M3R1', nivel_progreso: null, tasa_adherencia: null, alertas_activas: 0, alertas_atendidas: 0, tipos_alerta_activa: [], estado_adherencia: null })]));
+  it('conserva nivel, fracción de adherencia, alertas activas, atendidas y resueltas y el estado con su fecha', () => {
+    const result = interpretTrackingResponse(page([entry(), entry({ codigo_participante: 'B8M3R1', nivel_progreso: null, tasa_adherencia: null, alertas_activas: 0, alertas_atendidas: 0, alertas_resueltas: 0, tipos_alerta_activa: [], estado_adherencia: null })]));
 
     expect(result.outcome).toBe(TRACKING_OUTCOME.OK);
     expect(result.entries[0]).toMatchObject({
@@ -162,11 +163,12 @@ describe('RF-77: listado por cohorte (RF-142) con la forma real de M05', () => {
       adherence: 0.719,
       activeAlertCount: 2,
       attendedAlertCount: 1,
+      resolvedAlertCount: 3,
       states: { adherence: 'DESACTUALIZADO' },
       calculatedAt: { adherence: '2026-12-18T15:00:00.000Z' },
     });
     expect(adherenceLabel(result.entries[0].adherence)).toBe('71,9 %');
-    expect(result.entries[1]).toMatchObject({ progressLevel: null, adherence: null });
+    expect(result.entries[1]).toMatchObject({ progressLevel: null, adherence: null, resolvedAlertCount: 0 });
     expect(result.entries[1].states).toBeUndefined();
   });
 

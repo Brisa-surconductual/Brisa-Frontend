@@ -13,7 +13,9 @@ import { NOT_AVAILABLE_LABEL, adherenceLabel, adherencePercent, progressLevelLab
  * services/trackingResponse.js. Cada encabezado ordenable es un botón:
  * comunica el campo a la página, que pide el nuevo orden al backend
  * (aquí no se ordena nada). `sort` es el orden efectivo, de modo que la
- * columna de código se anuncia ascendente sin orden explícito.
+ * columna de código se anuncia ascendente sin orden explícito. «Alertas
+ * resueltas» no es ordenable (el backend no admite ese `orden_campo`): su
+ * encabezado es texto, sin botón ni `aria-sort`.
  */
 const COLUMNS = Object.freeze([
   Object.freeze({ field: TRACKING_SORT_FIELD.CODE, label: 'Código' }),
@@ -22,6 +24,8 @@ const COLUMNS = Object.freeze([
   Object.freeze({ field: TRACKING_SORT_FIELD.ACTIVE_ALERTS, label: 'Alertas activas' }),
   Object.freeze({ field: TRACKING_SORT_FIELD.ATTENDED_ALERTS, label: 'Alertas atendidas' }),
 ]);
+
+const STATIC_HEADER = 'px-[var(--space-3)] py-[var(--space-1)] font-bold';
 
 const CELL = 'px-[var(--space-3)] py-[var(--space-3)] align-top';
 
@@ -53,8 +57,8 @@ export function TrackingTable({ rows, sort, onSort }) {
     <div className="overflow-x-auto rounded-[var(--radius-xl)] border border-[var(--surface-border)] bg-[var(--surface-card)] shadow-[var(--shadow-sm)]">
       <table className="w-full border-collapse text-left text-[length:var(--font-size-sm)]">
         <caption className="sr-only">
-          Indicadores de seguimiento por participante. Los encabezados de
-          columna permiten cambiar el orden.
+          Indicadores de seguimiento por participante. Los encabezados con
+          botón permiten cambiar el orden.
         </caption>
         <thead>
           <tr className="border-b border-[var(--surface-border)] text-[length:var(--font-size-xs)] text-[var(--text-secondary)]">
@@ -74,7 +78,10 @@ export function TrackingTable({ rows, sort, onSort }) {
                 </th>
               );
             })}
-            <th scope="col" className="px-[var(--space-3)] py-[var(--space-1)] font-bold">
+            <th scope="col" className={STATIC_HEADER}>
+              Alertas resueltas
+            </th>
+            <th scope="col" className={STATIC_HEADER}>
               <span className="sr-only">Ficha individual</span>
             </th>
           </tr>
@@ -114,6 +121,7 @@ export function TrackingTable({ rows, sort, onSort }) {
                   )}
                 </td>
                 <td className={`${CELL} tabular-nums text-[var(--text-primary)]`}>{entry.attendedAlertCount}</td>
+                <td className={`${CELL} tabular-nums text-[var(--text-primary)]`}>{entry.resolvedAlertCount}</td>
                 <td className={`${CELL} text-right`}>
                   {detailPath ? (
                     <Link
