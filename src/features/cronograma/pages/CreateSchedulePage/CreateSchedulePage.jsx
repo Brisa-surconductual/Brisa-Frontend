@@ -46,11 +46,9 @@ export function CreateSchedulePage() {
       await crearCronograma(normalizeScheduleForm(formValues));
       navigate('/app/administrativo/cronograma');
     } catch (error) {
-      const message = error.response?.data?.message;
       setSubmitError(
-        typeof message === 'string'
-          ? message
-          : 'No pudimos crear el cronograma. Intenta nuevamente.',
+        error?.mensaje ||
+          'No pudimos crear el cronograma. Intenta nuevamente.',
       );
     } finally {
       pending.current = false;

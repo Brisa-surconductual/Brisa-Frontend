@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   findAll,
   hookStub,
   renderDirect,
 } from '../../test-utils/directRender.js';
 
+import { searchStudents } from '../../api/pausasAdministrativas/searcherStudents';
 import { SearchableUserSelect } from './SearchableUserSelect.jsx';
 
 vi.mock('react', async (importOriginal) =>
@@ -91,5 +94,27 @@ describe('SearchableUserSelect · cohorte del participante', () => {
     );
 
     expect(html).not.toContain('Cohorte 2026-1');
+  });
+});
+
+describe('SearchableUserSelect · fallo de la búsqueda', () => {
+  it.each([
+    ['con respuesta', toApiError({ response: { status: 500 } }), 500],
+    ['sin conexión', toApiError(new Error('Network Error')), 'sin respuesta'],
+  ])('registra solo el estado HTTP: %s', async (_caso, error, estado) => {
+    vi.useFakeTimers();
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(searchStudents).mockRejectedValue(error);
+
+    tree({ [S.query]: 'ana' });
+    hookStub.effects[0]();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(consola.mock.calls).toEqual([
+      ['Error buscando usuarios. Estado HTTP:', estado],
+    ]);
+    expect(hookStub.setters[S.isOpen]).toHaveBeenLastCalledWith(false);
+    consola.mockRestore();
+    vi.useRealTimers();
   });
 });

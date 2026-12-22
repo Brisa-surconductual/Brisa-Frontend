@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   findAll,
@@ -187,7 +188,7 @@ describe('Detalle de unidad temporal', () => {
   });
 
   it.each([403, 409])('RF-20 conserva la marca si el servidor rechaza el cambio con %s', async (status) => {
-    mocks.history.mockRejectedValue({ response: { status, data: { message: 'La unidad no permite cambios.' } } });
+    mocks.history.mockRejectedValue(toApiError({ response: { status, data: { message: 'La unidad no permite cambios.' } } }));
     const tree = renderDirect(TemporalUnitDetailPage, loaded({
       [S.editOpen]: true,
       [S.editForm]: { nombre: UNIT.nombreUnidadTemporal, fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
@@ -253,7 +254,7 @@ describe('Detalle de unidad temporal', () => {
 
   it('CP-12 un rechazo del servidor queda visible en el diálogo', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.update.mockRejectedValue({ response: { status: 400, data: { message: ['Fechas inválidas'] } } });
+    mocks.update.mockRejectedValue(toApiError({ response: { status: 400, data: { message: ['Fechas inválidas'] } } }));
     const tree = renderDirect(TemporalUnitDetailPage, loaded({ [S.editOpen]: true }));
     const [dialog] = findAll(tree, (el) => el.type === EditTemporalUnitDialog);
 
@@ -312,6 +313,38 @@ describe('Detalle de unidad temporal', () => {
     const tree = renderDirect(TemporalUnitDetailPage, loaded({ [S.editOpen]: true }));
 
     expect(findAll(tree, (el) => el.type === EditTemporalUnitDialog)).toHaveLength(1);
+  });
+
+  it('RF-09 si el servidor no confirma la marca conserva el texto del error local', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.history.mockResolvedValue({ tiene_historia: false });
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({
+      [S.editOpen]: true,
+      [S.editForm]: { nombre: UNIT.nombreUnidadTemporal, fecha_inicio: '2026-11-02', fecha_fin: '2026-11-08', tiene_historia: true },
+    }));
+    await findAll(tree, (el) => el.type === EditTemporalUnitDialog)[0].props.onSubmit({ preventDefault: vi.fn() });
+
+    expect(hookStub.setters[S.formError]).toHaveBeenLastCalledWith(
+      'No fue posible confirmar la marca de historia. Vuelve a consultar la unidad.',
+    );
+    expect(hookStub.setters[S.unit]).not.toHaveBeenCalled();
+    console.error.mockRestore();
+  });
+
+  it.each([
+    ['mensaje', toApiError({ response: { status: 409, data: { message: 'Unidad en uso.' } } }), 'Unidad en uso.', 409],
+    ['arreglo', toApiError({ response: { status: 400, data: { message: ['Uno.', 'Dos.'] } } }), 'Uno. Dos.', 400],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No fue posible eliminar la unidad temporal.', 'sin respuesta'],
+  ])('CP-14 un fallo al eliminar se muestra y no se da por eliminada: %s', async (_caso, error, esperado, estado) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.remove.mockRejectedValue(error);
+    const tree = renderDirect(TemporalUnitDetailPage, loaded({ [S.deleteOpen]: true }));
+    await findAll(tree, (el) => el.type === ConfirmationDialog)[0].props.onConfirm();
+
+    expect(hookStub.setters[S.actionError]).toHaveBeenLastCalledWith(esperado);
+    expect(hookStub.setters[S.success]).not.toHaveBeenCalled();
+    expect(console.error.mock.calls).toEqual([['Error al eliminar la unidad. Estado HTTP:', estado]]);
+    console.error.mockRestore();
   });
 
   it('CP-14 eliminar exige confirmación antes de llamar a la API', async () => {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoutesFromChildren, matchRoutes, Routes } from 'react-router-dom';
 
+import { toApiError } from '@/shared/utils/apiError.js';
 import { AppRouter } from '@/app/router/AppRouter.jsx';
 import { RequireAuth } from '@/app/router/RequireAuth.jsx';
 import { AdminLayout } from '@/app/layouts/AdminLayout/index.js';
@@ -105,16 +106,18 @@ describe('Información temporal del participante', () => {
   });
 
   it('CP-17 un 404 es vacío; otros fallos son error', async () => {
-    mocks.ubicacion.mockRejectedValue({ response: { status: 404 } });
+    mocks.ubicacion.mockRejectedValue(toApiError({ response: { status: 404 } }));
     mocks.contenido.mockResolvedValue([]);
     await runLoad();
     expect(hookStub.setters[S.loadError]).not.toHaveBeenCalled();
 
-    mocks.ubicacion.mockRejectedValue({ response: { status: 500 } });
-    await runLoad();
-    expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(
-      'No pudimos consultar la información temporal del participante.',
-    );
+    for (const error of [{ response: { status: 500 } }, new Error('Network Error')]) {
+      mocks.ubicacion.mockRejectedValue(toApiError(error));
+      await runLoad();
+      expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith(
+        'No pudimos consultar la información temporal del participante.',
+      );
+    }
   });
 
   it('CP-17 carga, error, sin información y sin contenido se distinguen', () => {

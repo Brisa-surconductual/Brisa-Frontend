@@ -48,11 +48,10 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
         setResults(dataArray);
         setIsOpen(dataArray.length > 0); 
       } catch (error) {
-        // Solo el estado HTTP: el error de axios incluye el término
-        // buscado y la cabecera CSRF.
+        // Solo el estado HTTP (C-ERR-11).
         console.error(
           'Error buscando usuarios. Estado HTTP:',
-          error?.response?.status ?? 'sin respuesta',
+          error?.status ?? 'sin respuesta',
         );
         setResults([]);
         setIsOpen(false);
