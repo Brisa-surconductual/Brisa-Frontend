@@ -28,6 +28,7 @@ const entry = (code, changes = {}) =>
     adherence: 0.41,
     activeAlertCount: 0,
     attendedAlertCount: 0,
+    resolvedAlertCount: 0,
     activeAlertTypes: [],
     ...changes,
   });
@@ -36,7 +37,7 @@ const ENTRIES = Object.freeze([
   entry('P-00000001', { progressLevel: 'COMPLETADO', adherence: 0.91 }),
   entry('P-7F3A91C2', { activeAlertCount: 2, activeAlertTypes: ['INACTIVIDAD', 'CRAVING_ELEVADO'] }),
   entry('P-00000003', { progressLevel: null, adherence: null }),
-  entry('P-00000004', { progressLevel: 'INICIAL', adherence: 0, activeAlertCount: 1, attendedAlertCount: 2, activeAlertTypes: ['INACTIVIDAD'] }),
+  entry('P-00000004', { progressLevel: 'INICIAL', adherence: 0, activeAlertCount: 1, attendedAlertCount: 2, resolvedAlertCount: 3, activeAlertTypes: ['INACTIVIDAD'] }),
 ]);
 
 const BASE = Object.freeze({
@@ -128,9 +129,18 @@ describe('Seguimiento por cohorte (RF-142): presentación', () => {
     expect(text).toMatch(/Nivel de progreso En avance/);
     expect(text).toMatch(/Tasa de adherencia 41 %/);
     expect(text).toMatch(/Alertas activas 2 alertas activas Inactividad · Craving elevado/);
-    expect(text).toMatch(/Alertas atendidas 0/);
+    expect(text).toMatch(/Alertas atendidas 0 Alertas resueltas 0/);
     expect(textOf(cardOf(html, 'P-00000001'))).toMatch(/Completado .*91 %.*Sin alertas activas/);
-    expect(textOf(cardOf(html, 'P-00000004'))).toMatch(/Inicial .*0 %.*1 alerta activa Inactividad.*Alertas atendidas 2/);
+    expect(textOf(cardOf(html, 'P-00000004'))).toMatch(/Inicial .*0 %.*1 alerta activa Inactividad.*Alertas atendidas 2 Alertas resueltas 3/);
+  });
+
+  it('cada tarjeta muestra las tres categorías de alerta en orden, con ícono y en una lista de definición', () => {
+    const card = cardOf(withList(), 'P-00000004');
+    const labels = ['Alertas activas', 'Alertas atendidas', 'Alertas resueltas'];
+
+    for (const label of labels) expect(card).toContain(`<dt class="text-[var(--text-secondary)]">${label}</dt>`);
+    expect(labels.map((label) => card.indexOf(label))).toEqual([...labels.map((label) => card.indexOf(label))].sort((a, b) => a - b));
+    expect(card).toMatch(/Alertas resueltas<\/dt><dd class="[^"]*text-\[var\(--text-primary\)\][^"]*"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>3<\/dd>/);
   });
 
   it('el nivel no se presenta como porcentaje', () => {
@@ -182,6 +192,24 @@ describe('Tabla con columnas ordenables (pantallas anchas)', () => {
     expect(cardsOf(html).match(/<article/g)).toHaveLength(ENTRIES.length);
   });
 
+  it('«Alertas resueltas» va tras activas y atendidas, como encabezado sin botón ni aria-sort', () => {
+    const table = tableOf(withList());
+    const header = table.slice(table.indexOf('<thead'), table.indexOf('</thead>'));
+
+    expect(header.indexOf('Alertas activas')).toBeLessThan(header.indexOf('Alertas atendidas'));
+    expect(header.indexOf('Alertas atendidas')).toBeLessThan(header.indexOf('Alertas resueltas'));
+    expect(header).toMatch(/<th scope="col" class="[^"]*">Alertas resueltas<\/th>/);
+    expect(header.match(/<button/g)).toHaveLength(5);
+    expect(header.match(/aria-sort=/g)).toHaveLength(5);
+  });
+
+  it('cada fila muestra los tres contadores del backend, también cuando son 0', () => {
+    const html = withList();
+
+    expect(textOf(rowOf(html, 'P-00000004'))).toMatch(/1 Inactividad 2 3 Ver ficha/);
+    expect(textOf(rowOf(html, 'P-00000001'))).toMatch(/Ninguna 0 0 Ver ficha/);
+  });
+
   it('encabezados de columna con ámbito y botón de orden; filas encabezadas por el código', () => {
     const table = tableOf(withList());
 
@@ -210,8 +238,8 @@ describe('Tabla con columnas ordenables (pantallas anchas)', () => {
   it('cada fila muestra los mismos indicadores que su tarjeta', () => {
     const html = withList();
 
-    expect(textOf(rowOf(html, 'P-7F3A91C2'))).toMatch(/P-7F3A91C2 En avance 41 % 2 Inactividad · Craving elevado 0 Ver ficha/);
-    expect(textOf(rowOf(html, 'P-00000003'))).toMatch(/No disponible No disponible Ninguna 0/);
+    expect(textOf(rowOf(html, 'P-7F3A91C2'))).toMatch(/P-7F3A91C2 En avance 41 % 2 Inactividad · Craving elevado 0 0 Ver ficha/);
+    expect(textOf(rowOf(html, 'P-00000003'))).toMatch(/No disponible No disponible Ninguna 0 0/);
     expect(rowOf(html, 'P-00000003')).not.toContain('width:');
     expect(rowOf(html, 'P-00000004')).toContain('width:0%');
   });
@@ -257,6 +285,9 @@ describe('Filtros, orden y paginación', () => {
     for (const value of ['codigo_participante:DESC', 'nivel_progreso:DESC', 'tasa_adherencia:ASC', 'alertas_activas:DESC', 'alertas_atendidas:ASC']) {
       expect(html).toContain(`value="${value}"`);
     }
+    // El backend no admite ordenar por alertas resueltas.
+    expect(html).not.toContain('alertas_resueltas');
+    expect(textOf(html)).not.toMatch(/Alertas resueltas: de/);
   });
 
   it('refleja los filtros combinados activos y ofrece limpiarlos', () => {

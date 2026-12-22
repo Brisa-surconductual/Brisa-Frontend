@@ -21,6 +21,7 @@ const ENTRY = Object.freeze({
   adherence: 0.41,
   activeAlertCount: 0,
   attendedAlertCount: 0,
+  resolvedAlertCount: 0,
   activeAlertTypes: [],
   states: { adherence: 'ERROR_CALCULO', level: 'DESACTUALIZADO' },
 });

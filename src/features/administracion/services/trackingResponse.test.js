@@ -10,6 +10,7 @@ const item = (changes = {}) => ({
   tasa_adherencia: 0.41,
   alertas_activas: 2,
   alertas_atendidas: 0,
+  alertas_resueltas: 0,
   tipos_alerta_activa: ['INACTIVIDAD', 'CRAVING_ELEVADO'],
   ...changes,
 });
@@ -18,7 +19,7 @@ const page = (items = [item()], changes = {}) => ({ items, total: items.length, 
 
 describe('interpretTrackingResponse (RF-142, contrato real)', () => {
   it('200 con participantes: solo los campos del contrato, en el orden del servidor', () => {
-    const second = item({ codigo_participante: 'P-00000001', nivel_progreso: 'COMPLETADO', tasa_adherencia: 1, alertas_activas: 0, alertas_atendidas: 3, tipos_alerta_activa: [] });
+    const second = item({ codigo_participante: 'P-00000001', nivel_progreso: 'COMPLETADO', tasa_adherencia: 1, alertas_activas: 0, alertas_atendidas: 3, alertas_resueltas: 4, tipos_alerta_activa: [] });
     const result = interpretTrackingResponse(page([item(), second], { total: 25 }));
 
     expect(result).toEqual({
@@ -30,6 +31,7 @@ describe('interpretTrackingResponse (RF-142, contrato real)', () => {
           adherence: 0.41,
           activeAlertCount: 2,
           attendedAlertCount: 0,
+          resolvedAlertCount: 0,
           activeAlertTypes: ['INACTIVIDAD', 'CRAVING_ELEVADO'],
         },
         {
@@ -38,6 +40,7 @@ describe('interpretTrackingResponse (RF-142, contrato real)', () => {
           adherence: 1,
           activeAlertCount: 0,
           attendedAlertCount: 3,
+          resolvedAlertCount: 4,
           activeAlertTypes: [],
         },
       ],
@@ -70,6 +73,30 @@ describe('interpretTrackingResponse (RF-142, contrato real)', () => {
     expect(interpretTrackingResponse(page([item({ tasa_adherencia: value })])).outcome).toBe(TRACKING_OUTCOME.OK);
   });
 
+  it('tres contadores distintos del backend: cada uno en su campo, sin recalcular (PR #169)', () => {
+    const [entry] = interpretTrackingResponse(
+      page([item({ alertas_activas: 1, alertas_atendidas: 2, alertas_resueltas: 3, tipos_alerta_activa: ['CRAVING_ELEVADO'] })]),
+    ).entries;
+
+    expect(entry).toMatchObject({ activeAlertCount: 1, attendedAlertCount: 2, resolvedAlertCount: 3, activeAlertTypes: ['CRAVING_ELEVADO'] });
+  });
+
+  it('los tres contadores en 0 se conservan como 0, no como dato ausente', () => {
+    const [entry] = interpretTrackingResponse(
+      page([item({ alertas_activas: 0, alertas_atendidas: 0, alertas_resueltas: 0, tipos_alerta_activa: [] })]),
+    ).entries;
+
+    expect(entry).toMatchObject({ activeAlertCount: 0, attendedAlertCount: 0, resolvedAlertCount: 0 });
+  });
+
+  it('alertas_resueltas ausente: la respuesta no cumple el contrato y no se asume 0', () => {
+    const sinCampo = item();
+    delete sinCampo.alertas_resueltas;
+
+    expect(interpretTrackingResponse(page([sinCampo]))).toEqual({ outcome: TRACKING_OUTCOME.INVALID });
+    expect(interpretTrackingResponse(page([item({ alertas_resueltas: undefined })]))).toEqual({ outcome: TRACKING_OUTCOME.INVALID });
+  });
+
   it('listado vacío (cohorte sin participantes, con mensaje)', () => {
     const result = interpretTrackingResponse({ items: [], total: 0, offset: 0, limit: 20, mensaje: 'No se encontraron participantes.' });
 
@@ -94,6 +121,10 @@ describe('interpretTrackingResponse (RF-142, contrato real)', () => {
     ['nivel como número', page([item({ nivel_progreso: 50 })])],
     ['conteo decimal', page([item({ alertas_activas: 1.5 })])],
     ['conteo ausente', page([item({ alertas_atendidas: undefined })])],
+    ['alertas resueltas negativas', page([item({ alertas_resueltas: -1 })])],
+    ['alertas resueltas decimales', page([item({ alertas_resueltas: 1.5 })])],
+    ['alertas resueltas como texto', page([item({ alertas_resueltas: '3' })])],
+    ['alertas resueltas nulas', page([item({ alertas_resueltas: null })])],
     ['tipo de alerta desconocido', page([item({ tipos_alerta_activa: ['RECAIDA'] })])],
     ['alertas activas sin tipos', page([item({ alertas_activas: 1, tipos_alerta_activa: [] })])],
     ['código con correo', page([item({ codigo_participante: 'persona@correo.com' })])],

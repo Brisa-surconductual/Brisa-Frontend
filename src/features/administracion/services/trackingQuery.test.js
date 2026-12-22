@@ -87,6 +87,19 @@ describe('trackingQuery (RF-142, parámetros reales)', () => {
     expect(valueToSort('')).toBeNull();
   });
 
+  it('alertas resueltas no es un orden admitido por el backend: se ignora (RF-142, PR #169)', () => {
+    expect(valueToSort('alertas_resueltas:DESC')).toBeNull();
+    expect(parseTrackingSearch('orden=alertas_resueltas&direccion=DESC').sort).toBeNull();
+    expect(toTrackingParams(parseTrackingSearch('orden=alertas_resueltas&direccion=DESC'))).not.toHaveProperty('orden_campo');
+  });
+
+  it('con_alertas es el único parámetro de alertas y no hay filtro de resueltas', () => {
+    const params = toTrackingParams(withFilter(INITIAL_TRACKING_QUERY, 'alerts', 'true'));
+
+    expect(params.con_alertas).toBe('true');
+    expect(Object.keys(params).filter((key) => key.includes('alerta'))).toEqual(['con_alertas']);
+  });
+
   it('paginación: no pasa de los extremos', () => {
     expect(withPage(INITIAL_TRACKING_QUERY, -1, 45)).toBe(INITIAL_TRACKING_QUERY);
     const last = withPage(withPage(INITIAL_TRACKING_QUERY, 1, 45), 1, 45);

@@ -49,6 +49,7 @@ const ITEM = Object.freeze({
   tasa_adherencia: 0.41,
   alertas_activas: 2,
   alertas_atendidas: 0,
+  alertas_resueltas: 1,
   tipos_alerta_activa: ['INACTIVIDAD', 'CRAVING_ELEVADO'],
   correo: 'nunca@se.muestra',
 });
@@ -113,6 +114,7 @@ describe('useParticipantTracking (RF-142): consulta real', () => {
         adherence: 0.41,
         activeAlertCount: 2,
         attendedAlertCount: 0,
+        resolvedAlertCount: 1,
         activeAlertTypes: ['INACTIVIDAD', 'CRAVING_ELEVADO'],
       },
     ]);
@@ -123,8 +125,8 @@ describe('useParticipantTracking (RF-142): consulta real', () => {
   it('expone el código A7 de cada registro para abrir su ficha; un código que no es A7 no enlaza', () => {
     const page = {
       entries: [
-        { code: 'P-7F3A91C2', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, activeAlertTypes: [] },
-        { code: 'PART-0004', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, activeAlertTypes: [] },
+        { code: 'P-7F3A91C2', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, resolvedAlertCount: 0, activeAlertTypes: [] },
+        { code: 'PART-0004', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, resolvedAlertCount: 0, activeAlertTypes: [] },
       ],
       total: 2,
       offset: 0,
@@ -136,7 +138,7 @@ describe('useParticipantTracking (RF-142): consulta real', () => {
 
   it('en la demostración no consulta el seguimiento real ni abre fichas con códigos ficticios', () => {
     const src = source({ mode: TRACKING_SOURCE_MODE.DEMO_UNAVAILABLE });
-    const page = { entries: [{ code: 'PART-0004', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, activeAlertTypes: [] }], total: 1, offset: 0 };
+    const page = { entries: [{ code: 'PART-0004', progressLevel: null, adherence: null, activeAlertCount: 0, attendedAlertCount: 0, resolvedAlertCount: 0, activeAlertTypes: [] }], total: 1, offset: 0 };
     const result = renderHookWith({ source: src }, { [PAGE]: page });
 
     expect(result.isDemo).toBe(true);

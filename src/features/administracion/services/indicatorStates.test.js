@@ -25,6 +25,7 @@ const listBody = (changes = {}) => ({
       tasa_adherencia: 0.41,
       alertas_activas: 0,
       alertas_atendidas: 0,
+      alertas_resueltas: 0,
       tipos_alerta_activa: [],
       ...changes,
     },

@@ -39,6 +39,7 @@ const EXPOSED_ENTRY_FIELDS = Object.freeze([
   'adherence',
   'activeAlertCount',
   'attendedAlertCount',
+  'resolvedAlertCount',
   'activeAlertTypes',
 ]);
 
@@ -128,6 +129,7 @@ describe('Contrato de proyección RF-142 (frontend)', () => {
           tasa_adherencia: 0.41,
           alertas_activas: 1,
           alertas_atendidas: 0,
+          alertas_resueltas: 2,
           tipos_alerta_activa: ['INACTIVIDAD'],
           id_usuario: 'c0000000-0000-4000-8000-000000000001',
           correo: 'nunca@se.muestra',
