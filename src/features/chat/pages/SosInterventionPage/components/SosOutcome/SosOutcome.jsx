@@ -1,5 +1,6 @@
 import { CircleCheck, Info } from 'lucide-react';
 
+import { esEstadoConocido } from '../../../../services/sos/respuestaSos.js';
 import { formatearDuracion } from '../../../../services/sos/tiempoSos.js';
 import { ESTADO_INTERVENCION_SOS_LABEL } from '../../../../types/sos.js';
 
@@ -7,9 +8,10 @@ const TEXTO_ESTADO_DESCONOCIDO =
   'No pudimos confirmar cómo terminó el ejercicio.';
 
 /*
- * RF-43: estado y duración definitivos, tal como los devolvió el backend.
- * Si el backend ya lo había cerrado, no se inventa un resultado: se
- * muestra su mensaje.
+ * RF-43: estado y duración definitivos, tal como los devolvió el backend
+ * (COMPLETA o INCOMPLETA; la duración es `duracion_segundos`, nunca el
+ * temporizador local). Si el backend ya lo había cerrado o devolvió un
+ * estado fuera del contrato, no se inventa un resultado.
  */
 export function SosOutcome({
   resultado,
@@ -17,13 +19,14 @@ export function SosOutcome({
   mensaje,
   outcomeRef,
 }) {
-  const titulo = estadoDesconocido
-    ? TEXTO_ESTADO_DESCONOCIDO
-    : (ESTADO_INTERVENCION_SOS_LABEL[resultado?.estado] ?? resultado?.estado);
-  const duracion = estadoDesconocido
-    ? null
-    : formatearDuracion(resultado?.duracionSegundos);
-  const Icono = estadoDesconocido ? Info : CircleCheck;
+  const conocido = !estadoDesconocido && esEstadoConocido(resultado?.estado);
+  const titulo = conocido
+    ? ESTADO_INTERVENCION_SOS_LABEL[resultado.estado]
+    : TEXTO_ESTADO_DESCONOCIDO;
+  const duracion = conocido
+    ? formatearDuracion(resultado.duracionSegundos)
+    : null;
+  const Icono = conocido ? CircleCheck : Info;
 
   return (
     <section

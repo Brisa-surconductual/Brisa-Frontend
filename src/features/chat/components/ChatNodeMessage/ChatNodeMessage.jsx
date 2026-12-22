@@ -8,7 +8,13 @@ const SANGRIA = 'pl-[calc(var(--space-6)+var(--space-2))]';
 // RF-26: pinta `nodo.bloques` en el orden recibido (ya viene ordenado).
 // El texto se pinta tal cual, como texto plano (D5). La respuesta es de
 // FE-M03-04 (D6). Los demás tipos los resuelve ChatMediaBlock.
-export function ChatNodeMessage({ nodo, onRecursoError }) {
+// RF-43: con `instruccionEnBurbuja` (solo en el SOS) la INSTRUCCION usa la
+// misma burbuja que el TEXTO. En el chat normal sigue como texto secundario.
+export function ChatNodeMessage({
+  nodo,
+  onRecursoError,
+  instruccionEnBurbuja = false,
+}) {
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       {nodo.bloques.map((bloque, indice) => {
@@ -20,6 +26,9 @@ export function ChatNodeMessage({ nodo, onRecursoError }) {
         }
 
         if (bloque.tipo === TIPO_BLOQUE.INSTRUCCION) {
+          if (instruccionEnBurbuja) {
+            return <ChatMessageBubble key={key} texto={bloque.texto} />;
+          }
           return (
             <p
               key={key}

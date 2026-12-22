@@ -35,7 +35,7 @@ describe('SosButton (RF-43)', () => {
     expect(boton).not.toContain('style=');
   });
 
-  it('rojo propio del SOS con estados hover, active, foco y deshabilitado', () => {
+  it('color propio del SOS (tokens --sos-*) con estados hover, active, foco y deshabilitado', () => {
     const html = render('/app/estudiante');
 
     expect(html).toContain('bg-[var(--sos-bg)]');

@@ -3,8 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ChatNodeMessage } from './ChatNodeMessage.jsx';
 
-const render = (bloques) =>
-  renderToStaticMarkup(<ChatNodeMessage nodo={{ bloques }} />);
+const render = (bloques, props = {}) =>
+  renderToStaticMarkup(<ChatNodeMessage nodo={{ bloques }} {...props} />);
+
+const BRISA = '<span class="sr-only">Brisa: </span>';
+const INSTRUCCION =
+  'Inhala por la nariz contando hasta 4.\nExhala lentamente <b>6</b>.';
+const INSTRUCCION_ESCAPADA =
+  'Inhala por la nariz contando hasta 4.\nExhala lentamente &lt;b&gt;6&lt;/b&gt;.';
 
 describe('ChatNodeMessage (RF-26)', () => {
   it('pinta el texto idéntico, con saltos de línea, y escapa el HTML (CA-26-3)', () => {
@@ -93,6 +99,48 @@ describe('ChatNodeMessage (RF-26)', () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('Abrir documento');
+  });
+
+  it('por defecto (chat RF-26) la INSTRUCCION sigue como texto secundario, sin burbuja', () => {
+    const html = render([
+      { orden: 1, tipo: 'INSTRUCCION', texto: INSTRUCCION },
+    ]);
+
+    expect(html).toContain(INSTRUCCION_ESCAPADA);
+    expect(html).toContain('text-[var(--text-secondary)]');
+    expect(html).not.toContain(BRISA);
+    expect(html).not.toContain('rounded-bl-[var(--radius-sm)]');
+  });
+
+  it('con instruccionEnBurbuja la INSTRUCCION usa la misma burbuja que el TEXTO', () => {
+    const conBurbuja = render(
+      [{ orden: 1, tipo: 'INSTRUCCION', texto: INSTRUCCION }],
+      { instruccionEnBurbuja: true },
+    );
+    const comoTexto = render([{ orden: 1, tipo: 'TEXTO', texto: INSTRUCCION }]);
+
+    // Mismo marcado que un TEXTO: icono, fondo, bordes y tipografía.
+    expect(conBurbuja).toBe(comoTexto);
+    expect(conBurbuja).toContain(`${BRISA}${INSTRUCCION_ESCAPADA}`);
+    expect(conBurbuja).toContain('whitespace-pre-line');
+    expect(conBurbuja).not.toContain('<b>');
+  });
+
+  it('instruccionEnBurbuja no cambia TEXTO ni los multimedia', () => {
+    const bloques = [
+      { orden: 1, tipo: 'TEXTO', texto: 'Antes' },
+      {
+        orden: 2,
+        tipo: 'IMAGEN',
+        url: 'https://example.test/a.png',
+        textoAlternativo: 'Respiración',
+      },
+      { orden: 3, tipo: 'AUDIO', url: null },
+    ];
+
+    expect(render(bloques, { instruccionEnBurbuja: true })).toBe(
+      render(bloques),
+    );
   });
 
   it('un tipo desconocido no se pinta y no hay emojis', () => {

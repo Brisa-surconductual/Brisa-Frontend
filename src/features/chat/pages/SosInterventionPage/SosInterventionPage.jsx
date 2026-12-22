@@ -1,4 +1,11 @@
-import { ArrowLeft, Info, LifeBuoy, LoaderCircle } from 'lucide-react';
+import { useId } from 'react';
+import {
+  ArrowLeft,
+  Info,
+  LifeBuoy,
+  LoaderCircle,
+  MessageCircle,
+} from 'lucide-react';
 
 import { ApiErrorMessage } from '@/shared/components/ui/ApiErrorMessage/index.js';
 import { Button } from '@/shared/components/ui/Button/index.js';
@@ -9,6 +16,7 @@ import {
   ACCION_ERROR_ENVIO_SOS,
   CODIGO_ERROR_SOS,
   FASE_SOS,
+  TEXTO_OMITIR_DESEO_SOS,
 } from '../../types/sos.js';
 import { GLASS } from '../../utils/glass.js';
 
@@ -39,6 +47,10 @@ const TEXTO_RETORNO_OTRA_SESION =
   'No pudimos retomar la misma conversación que tenías en pausa.';
 const TEXTO_RETORNO_OTRO_NODO =
   'Tu conversación se retomó, pero no en el mismo punto en que la dejaste.';
+const TEXTO_PREGUNTA_RETOMAR =
+  '¿Quieres retomar la sesión que dejaste en pausa?';
+const TEXTO_RETOMAR_TRAS_CIERRE =
+  'Podrás retomar la sesión que dejaste en pausa cuando el ejercicio se cierre.';
 
 function Estado({ children, icono: Icono = Info, ocupado = false }) {
   return (
@@ -58,38 +70,90 @@ function Estado({ children, icono: Icono = Info, ocupado = false }) {
   );
 }
 
-function ReturnActions({ retorno, reanudaChat, volver }) {
-  const reanudando = retorno.estado === ESTADO_RETORNO.REANUDANDO;
-  let texto = reanudaChat
-    ? 'Volver a tu conversación'
-    : 'Volver a lo que estabas haciendo';
+function AvisoRetorno({ retorno }) {
+  if (retorno.estado === ESTADO_RETORNO.NO_EXACTO) {
+    return (
+      <Estado>
+        {retorno.mismaSesion
+          ? TEXTO_RETORNO_OTRO_NODO
+          : TEXTO_RETORNO_OTRA_SESION}
+      </Estado>
+    );
+  }
 
-  if (retorno.estado === ESTADO_RETORNO.NO_EXACTO)
-    texto = 'Ir a la conversación';
+  if (retorno.estado === ESTADO_RETORNO.ERROR) {
+    return <ApiErrorMessage error={retorno.error} />;
+  }
+
+  return null;
+}
+
+// RF-43 v2.0: con una sesión pausada, el estudiante decide si la retoma.
+function ResumeChoice({ retorno, retomar, ahoraNo }) {
+  const idPregunta = useId();
+  const reanudando = retorno.estado === ESTADO_RETORNO.REANUDANDO;
 
   return (
-    <div className="flex flex-col gap-[var(--space-3)]">
-      {retorno.estado === ESTADO_RETORNO.NO_EXACTO && (
-        <Estado>
-          {retorno.mismaSesion
-            ? TEXTO_RETORNO_OTRO_NODO
-            : TEXTO_RETORNO_OTRA_SESION}
-        </Estado>
-      )}
+    <section
+      aria-labelledby={idPregunta}
+      className={`flex flex-col gap-[var(--space-3)] rounded-[var(--radius-2xl)] p-[var(--space-4)] ${GLASS.panel}`}
+    >
+      <h2
+        id={idPregunta}
+        className="m-0 text-[length:var(--font-size-base)] font-extrabold text-[var(--text-primary)]"
+      >
+        {TEXTO_PREGUNTA_RETOMAR}
+      </h2>
 
-      {retorno.estado === ESTADO_RETORNO.ERROR && (
-        <ApiErrorMessage error={retorno.error} />
-      )}
+      <AvisoRetorno retorno={retorno} />
 
       <Button
         size="large"
         fullWidth
-        onClick={volver}
+        onClick={retomar}
         loading={reanudando}
         loadingText="Retomando tu conversación…"
       >
+        <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
+        Retomar
+      </Button>
+      <Button
+        variant="secondary"
+        size="large"
+        fullWidth
+        onClick={ahoraNo}
+        disabled={reanudando}
+      >
+        Ahora no
+      </Button>
+    </section>
+  );
+}
+
+function ReturnActions({
+  retorno,
+  elegirReanudacion,
+  reanudacionPendiente,
+  volver,
+  retomar,
+  ahoraNo,
+}) {
+  const noExacto = retorno.estado === ESTADO_RETORNO.NO_EXACTO;
+
+  if (elegirReanudacion && !noExacto) {
+    return (
+      <ResumeChoice retorno={retorno} retomar={retomar} ahoraNo={ahoraNo} />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-[var(--space-3)]">
+      {reanudacionPendiente && <Estado>{TEXTO_RETOMAR_TRAS_CIERRE}</Estado>}
+      <AvisoRetorno retorno={retorno} />
+
+      <Button size="large" fullWidth onClick={volver}>
         <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
-        {texto}
+        {noExacto ? 'Ir a la conversación' : 'Volver a lo que estabas haciendo'}
       </Button>
     </div>
   );
@@ -114,7 +178,8 @@ export function SosInterventionPage() {
     estadoDesconocido,
     recursos,
     retorno,
-    reanudaChat,
+    elegirReanudacion,
+    reanudacionPendiente,
     tituloRef,
     outcomeRef,
     errorRef,
@@ -125,9 +190,19 @@ export function SosInterventionPage() {
     cerrar,
     reintentarFinalizacion,
     volver,
+    retomar,
+    ahoraNo,
     empezar,
     irAlInicio,
   } = useSosInterventionPage();
+  const acciones = {
+    retorno,
+    elegirReanudacion,
+    reanudacionPendiente,
+    volver,
+    retomar,
+    ahoraNo,
+  };
 
   const conNodo =
     [EN_CURSO, FINALIZANDO, ERROR_FINALIZACION].includes(fase) && nodo;
@@ -203,11 +278,7 @@ export function SosInterventionPage() {
           {error?.codigo === CODIGO_ERROR_SOS.INTERVENCION_EN_CURSO && (
             <Estado>{TEXTO_EN_CURSO_OTRA_PESTANA}</Estado>
           )}
-          <ReturnActions
-            retorno={retorno}
-            reanudaChat={reanudaChat}
-            volver={volver}
-          />
+          <ReturnActions {...acciones} />
         </div>
       )}
 
@@ -216,7 +287,7 @@ export function SosInterventionPage() {
           aria-label="Contenido del ejercicio"
           className="flex flex-col gap-[var(--space-3)]"
         >
-          <ChatNodeMessage nodo={nodo} />
+          <ChatNodeMessage nodo={nodo} instruccionEnBurbuja />
         </section>
       )}
 
@@ -248,6 +319,7 @@ export function SosInterventionPage() {
           onResponder={responder}
           enviando={enviando}
           errorExterno={errorEnvioEnLinea}
+          textoOmitir={TEXTO_OMITIR_DESEO_SOS}
         />
       )}
 
@@ -293,11 +365,7 @@ export function SosInterventionPage() {
       {terminada && (
         <>
           <SupportResources recursos={recursos} />
-          <ReturnActions
-            retorno={retorno}
-            reanudaChat={reanudaChat}
-            volver={volver}
-          />
+          <ReturnActions {...acciones} />
         </>
       )}
     </div>

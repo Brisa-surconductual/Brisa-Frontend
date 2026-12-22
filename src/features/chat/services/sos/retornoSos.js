@@ -8,12 +8,24 @@ export const STUDENT_HOME_PATH = '/app/estudiante';
 export const CHAT_SESSION_PATH = '/app/estudiante/chat/sesion';
 
 export const TIPO_RETORNO_SOS = Object.freeze({
-  // Había una sesión de terapia y el estudiante venía del chat: se retoma
-  // con POST /chat/sesiones/iniciar (RF-32).
-  REANUDAR_CHAT: 'REANUDAR_CHAT',
-  // Ruta interna validada del área del estudiante.
+  // RF-43 v2.0: había una sesión de terapia en pausa. El estudiante elige
+  // retomarla (POST /chat/sesiones/iniciar, RF-32) o volver a `ruta`
+  // («Ahora no»), y la sesión sigue PAUSADA.
+  ELEGIR_REANUDACION: 'ELEGIR_REANUDACION',
+  // Sin sesión pausada: ruta interna validada del área del estudiante.
   RUTA: 'RUTA',
 });
+
+/*
+ * Ruta que no retoma la sesión de terapia. Las pantallas del chat la
+ * retoman al abrirse (ChatEntryPage llama a /iniciar; la conversación pide
+ * su nodo), así que, si el estudiante venía del chat, vuelve al inicio.
+ * La usan «Ahora no» y el 409 INTERVENCION_EN_CURSO.
+ */
+const rutaSinReanudar = (retorno) =>
+  !retorno || retorno.modulo === MODULO_ORIGEN_SOS.CHAT
+    ? STUDENT_HOME_PATH
+    : retorno.ruta;
 
 /*
  * RF-43: a dónde vuelve el estudiante. Manda lo que devolvió el backend al
@@ -21,13 +33,19 @@ export const TIPO_RETORNO_SOS = Object.freeze({
  * fallido o estado desconocido), lo que se conoce de la activación. Toda
  * ruta se valida: nunca una URL externa ni de otra área.
  *
- * Desde otro módulo se restaura su ruta; la sesión pausada queda en pausa
- * y RF-32 la retoma cuando el estudiante vuelva al chat.
+ * Con una sesión pausada se ofrece retomarla, venga de donde venga el
+ * estudiante; la decisión es suya.
+ *
+ * `otraIntervencionAbierta` (409 INTERVENCION_EN_CURSO al activar): sigue
+ * abierta otra intervención SOS, que el cliente no toca. Volver al chat
+ * llamaría a /iniciar mientras está activa, así que se usa la misma ruta
+ * sin reanudar.
  */
 export function decidirRetornoSos({
   resultado = null,
   intervencion = null,
   contexto = null,
+  otraIntervencionAbierta = false,
 } = {}) {
   const retorno =
     contextoRetornoSeguro(resultado?.contextoRetorno) ??
@@ -35,17 +53,20 @@ export function decidirRetornoSos({
   const pausada =
     resultado?.sesionPausada ?? intervencion?.sesionPausada ?? null;
 
-  if (pausada && retorno?.modulo === MODULO_ORIGEN_SOS.CHAT) {
+  if (pausada) {
     return Object.freeze({
-      tipo: TIPO_RETORNO_SOS.REANUDAR_CHAT,
+      tipo: TIPO_RETORNO_SOS.ELEGIR_REANUDACION,
       idSesion: pausada.idSesion,
       idNodo: pausada.idNodoActual ?? null,
+      ruta: rutaSinReanudar(retorno),
     });
   }
 
   return Object.freeze({
     tipo: TIPO_RETORNO_SOS.RUTA,
-    ruta: retorno?.ruta ?? STUDENT_HOME_PATH,
+    ruta: otraIntervencionAbierta
+      ? rutaSinReanudar(retorno)
+      : (retorno?.ruta ?? STUDENT_HOME_PATH),
   });
 }
 

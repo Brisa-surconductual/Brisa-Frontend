@@ -8,6 +8,7 @@ import {
 } from './contextoOrigenSos.js';
 import {
   enlaceTelefono,
+  esEstadoConocido,
   mapActivacionSos,
   mapFinalizacionSos,
   mapRecursosApoyo,
@@ -117,6 +118,23 @@ describe('tiempo', () => {
 });
 
 describe('respuestas del backend', () => {
+  it('estados finales del contrato v2.0: COMPLETA e INCOMPLETA; EXPIRADA ya no', () => {
+    expect(esEstadoConocido('COMPLETA')).toBe(true);
+    expect(esEstadoConocido('INCOMPLETA')).toBe(true);
+    expect(esEstadoConocido('EXPIRADA')).toBe(false);
+    expect(esEstadoConocido('EN_CURSO')).toBe(false);
+  });
+
+  it('la duración de la finalización es la del servidor, sin calcularla', () => {
+    expect(
+      mapFinalizacionSos({ estado: 'COMPLETA', duracion_segundos: 37 })
+        .duracionSegundos,
+    ).toBe(37);
+    expect(
+      mapFinalizacionSos({ estado: 'INCOMPLETA' }).duracionSegundos,
+    ).toBeNull();
+  });
+
   const activacion = {
     id_intervencion: 'a0000000-0000-4000-8000-000000000001',
     id_sesion_sos: 'b0000000-0000-4000-8000-000000000002',

@@ -24,11 +24,16 @@ export const SELECTOR_FOCO = 'input, textarea, button';
 // respuesta sigue editable (CA-28-2).
 // `errorExterno`: error de validación del backend, que se muestra tal cual
 // (D10). `enviando` bloquea todo (D12).
+// `textoOmitir` (RF-43 v2.0, solo el SOS): en una ESCALA no obligatoria
+// muestra un botón explícito que envía `valor: null`; «Continuar» exige
+// entonces un valor elegido, para que omitir nunca sea implícito. Sin la
+// prop, el formulario se comporta como siempre.
 export function NodeInputForm({
   nodo,
   onResponder,
   enviando = false,
   errorExterno = null,
+  textoOmitir = null,
 }) {
   const id = useId();
   const formRef = useRef(null);
@@ -82,9 +87,17 @@ export function NodeInputForm({
   // enviar `null`.
   const conContinuar =
     informativo || !tipo?.envioInmediato || !entrada.obligatorio;
+  const omitible =
+    Boolean(textoOmitir) &&
+    !informativo &&
+    entrada.tipo === TIPO_ENTRADA.ESCALA &&
+    entrada.obligatorio === false;
 
   function confirmar(v) {
     if (enviando) return;
+    // Con `textoOmitir`, «Continuar» sin valor no omite: eso lo hace solo
+    // el botón explícito.
+    if (omitible && v === null) return;
 
     // CA-27-6: en un nodo informativo se envía CONTINUAR con valor null.
     onResponder(
@@ -138,8 +151,28 @@ export function NodeInputForm({
       </div>
 
       {conContinuar && (
-        <Button type="submit" size="large" fullWidth disabled={enviando}>
+        <Button
+          type="submit"
+          size="large"
+          fullWidth
+          disabled={enviando || (omitible && valor === null)}
+        >
           Continuar
+        </Button>
+      )}
+
+      {omitible && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="large"
+          fullWidth
+          disabled={enviando}
+          onClick={() => {
+            if (!enviando) onResponder({ valor: null, textoRespuesta: null });
+          }}
+        >
+          {textoOmitir}
         </Button>
       )}
     </form>

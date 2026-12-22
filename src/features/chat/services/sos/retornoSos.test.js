@@ -21,7 +21,9 @@ const diario = {
 };
 
 describe('decidirRetornoSos', () => {
-  it('desde el chat con sesión pausada: se reanuda (sesión y nodo esperados)', () => {
+  const ELEGIR = TIPO_RETORNO_SOS.ELEGIR_REANUDACION;
+
+  it('desde el chat con sesión pausada: se ofrece retomar; «Ahora no» va al inicio (la pantalla del chat la retomaría)', () => {
     expect(
       decidirRetornoSos({
         resultado: {
@@ -30,27 +32,33 @@ describe('decidirRetornoSos', () => {
         },
       }),
     ).toEqual({
-      tipo: TIPO_RETORNO_SOS.REANUDAR_CHAT,
+      tipo: ELEGIR,
       idSesion: PAUSADA,
       idNodo: 'n7',
+      ruta: '/app/estudiante',
     });
   });
 
-  it('desde otro módulo: vuelve a su ruta (la sesión sigue en pausa)', () => {
-    expect(
-      decidirRetornoSos({
-        resultado: {
-          sesionPausada: { idSesion: PAUSADA, idNodoActual: 'n7' },
-          contextoRetorno: diario,
-        },
-      }),
-    ).toEqual({
-      tipo: TIPO_RETORNO_SOS.RUTA,
-      ruta: '/app/estudiante/diario/nuevo',
-    });
-  });
+  it.each([
+    ['DIARIO', diario.ruta],
+    ['CRONOGRAMA', '/app/estudiante/cronograma'],
+    ['PERFIL', '/app/estudiante/perfil'],
+    ['OTRO', '/app/estudiante'],
+  ])(
+    'desde %s con sesión pausada: también se ofrece retomar; «Ahora no» vuelve a su ruta',
+    (modulo, ruta) => {
+      expect(
+        decidirRetornoSos({
+          resultado: {
+            sesionPausada: { idSesion: PAUSADA, idNodoActual: 'n7' },
+            contextoRetorno: { modulo, ruta, estado: null },
+          },
+        }),
+      ).toEqual({ tipo: ELEGIR, idSesion: PAUSADA, idNodo: 'n7', ruta });
+    },
+  );
 
-  it('sin sesión previa no se inventa una: vuelve a la ruta del chat', () => {
+  it('sin sesión previa no se ofrece retomar: vuelve a la ruta del chat', () => {
     expect(
       decidirRetornoSos({
         resultado: {
@@ -65,23 +73,81 @@ describe('decidirRetornoSos', () => {
     expect(
       decidirRetornoSos({
         intervencion: { sesionPausada: { idSesion: PAUSADA } },
-        contexto: chat,
+        contexto: diario,
       }),
     ).toEqual({
-      tipo: TIPO_RETORNO_SOS.REANUDAR_CHAT,
+      tipo: ELEGIR,
       idSesion: PAUSADA,
       idNodo: null,
+      ruta: diario.ruta,
     });
   });
 
-  it('una ruta de retorno insegura se ignora y se vuelve al inicio', () => {
+  it.each([
+    ['URL externa', { modulo: 'OTRO', ruta: 'https://x.example' }],
+    ['host relativo', { modulo: 'DIARIO', ruta: '//x.example/app' }],
+    ['área administrativa', { modulo: 'OTRO', ruta: '/app/administrativo' }],
+    ['la propia pantalla SOS', { modulo: 'OTRO', ruta: '/app/estudiante/sos' }],
+    [
+      'segmento ..',
+      { modulo: 'DIARIO', ruta: '/app/estudiante/../administrativo' },
+    ],
+    ['módulo desconocido', { modulo: 'X', ruta: '/app/estudiante/diario' }],
+  ])(
+    'ruta de retorno insegura (%s): se ignora y se vuelve al inicio',
+    (_caso, contextoRetorno) => {
+      expect(decidirRetornoSos({ resultado: { contextoRetorno } })).toEqual({
+        tipo: TIPO_RETORNO_SOS.RUTA,
+        ruta: '/app/estudiante',
+      });
+      expect(
+        decidirRetornoSos({
+          resultado: {
+            contextoRetorno,
+            sesionPausada: { idSesion: PAUSADA, idNodoActual: null },
+          },
+        }),
+      ).toMatchObject({ tipo: ELEGIR, ruta: '/app/estudiante' });
+    },
+  );
+});
+
+describe('decidirRetornoSos con otra intervención abierta (409 INTERVENCION_EN_CURSO)', () => {
+  it.each([
+    ['conversación', chat],
+    ['entrada del chat', { ...chat, ruta: '/app/estudiante/chat' }],
+  ])(
+    'desde el chat (%s): vuelve al inicio, no a una pantalla que llame a /iniciar',
+    (_caso, contexto) => {
+      expect(
+        decidirRetornoSos({ contexto, otraIntervencionAbierta: true }),
+      ).toEqual({ tipo: TIPO_RETORNO_SOS.RUTA, ruta: '/app/estudiante' });
+    },
+  );
+
+  it('desde otro módulo con ruta segura: vuelve a su ruta', () => {
+    expect(
+      decidirRetornoSos({ contexto: diario, otraIntervencionAbierta: true }),
+    ).toEqual({ tipo: TIPO_RETORNO_SOS.RUTA, ruta: diario.ruta });
+  });
+
+  it('ruta insegura o sin contexto: vuelve al inicio', () => {
     expect(
       decidirRetornoSos({
-        resultado: {
-          contextoRetorno: { modulo: 'OTRO', ruta: 'https://x.example' },
-        },
-      }),
-    ).toEqual({ tipo: TIPO_RETORNO_SOS.RUTA, ruta: '/app/estudiante' });
+        contexto: { modulo: 'OTRO', ruta: 'https://x.example' },
+        otraIntervencionAbierta: true,
+      }).ruta,
+    ).toBe('/app/estudiante');
+    expect(decidirRetornoSos({ otraIntervencionAbierta: true }).ruta).toBe(
+      '/app/estudiante',
+    );
+  });
+
+  it('sin la marca (otros errores de activación) el retorno desde el chat no cambia', () => {
+    expect(decidirRetornoSos({ contexto: chat })).toEqual({
+      tipo: TIPO_RETORNO_SOS.RUTA,
+      ruta: chat.ruta,
+    });
   });
 });
 

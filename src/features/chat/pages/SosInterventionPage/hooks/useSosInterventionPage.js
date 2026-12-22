@@ -16,7 +16,11 @@ import {
   reanudarSesionPausada,
 } from '../../../services/sos/retornoSos.js';
 import { RELOJ_NAVEGADOR } from '../../../services/sos/tiempoSos.js';
-import { ACCION_ERROR_ENVIO_SOS, FASE_SOS } from '../../../types/sos.js';
+import {
+  ACCION_ERROR_ENVIO_SOS,
+  CODIGO_ERROR_SOS,
+  FASE_SOS,
+} from '../../../types/sos.js';
 
 const LOGIN_PATH = '/login';
 
@@ -58,6 +62,8 @@ export function useSosInterventionPage() {
   const tituloRef = useRef(null);
   const outcomeRef = useRef(null);
   const errorRef = useRef(null);
+  // Un solo /iniciar aunque «Retomar» se pulse dos veces antes de pintar.
+  const reanudandoRef = useRef(false);
   const [controlador, setControlador] = useState(() => intervencionSosActual());
   const [retorno, setRetorno] = useState(RETORNO_INACTIVO);
   const estado = useSyncExternalStore(
@@ -129,6 +135,9 @@ export function useSosInterventionPage() {
   // RF-32: retoma la sesión pausada y comprueba que sea la misma, en el
   // mismo nodo. Si no, se avisa antes de abrir la que entregó el backend.
   async function reanudarChat(decision) {
+    if (reanudandoRef.current) return;
+
+    reanudandoRef.current = true;
     setRetorno({ estado: ESTADO_RETORNO.REANUDANDO });
 
     try {
@@ -157,6 +166,8 @@ export function useSosInterventionPage() {
         estado: ESTADO_RETORNO.ERROR,
         error: errorInicioParaConversacion(error),
       });
+    } finally {
+      reanudandoRef.current = false;
     }
   }
 
@@ -164,18 +175,43 @@ export function useSosInterventionPage() {
     resultado: estado.resultado,
     intervencion: estado.intervencion,
     contexto: controlador?.contexto ?? null,
+    otraIntervencionAbierta:
+      fase === FASE_SOS.ERROR_ACTIVACION &&
+      estado.error?.codigo === CODIGO_ERROR_SOS.INTERVENCION_EN_CURSO,
   });
 
+  const hayPausada = decision.tipo === TIPO_RETORNO_SOS.ELEGIR_REANUDACION;
+  // RF-43 v2.0: solo se ofrece retomar con el cierre confirmado por el
+  // backend (FINALIZADA, también si ya estaba cerrada). Con el cierre en
+  // curso o fallido la intervención puede seguir activa: no se llama a
+  // /iniciar.
+  const elegirReanudacion = hayPausada && fase === FASE_SOS.FINALIZADA;
+  const reanudacionPendiente = hayPausada && !elegirReanudacion;
+
+  // Sin sesión pausada, o tras una reanudación no exacta (la sesión ya se
+  // retomó: se abre la que entregó el backend).
   function volver() {
     if (retorno.estado === ESTADO_RETORNO.REANUDANDO) return;
     if (retorno.estado === ESTADO_RETORNO.NO_EXACTO) {
       salir(retorno.destino);
       return;
     }
-    if (decision.tipo === TIPO_RETORNO_SOS.REANUDAR_CHAT) {
-      void reanudarChat(decision);
+
+    salir(decision.ruta);
+  }
+
+  // RF-43 v2.0: «Retomar» usa RF-32 (POST /chat/sesiones/iniciar).
+  function retomar() {
+    if (!elegirReanudacion || retorno.estado === ESTADO_RETORNO.NO_EXACTO) {
       return;
     }
+
+    void reanudarChat(decision);
+  }
+
+  // «Ahora no»: no llama a /iniciar ni toca la sesión, que sigue PAUSADA.
+  function ahoraNo() {
+    if (reanudandoRef.current) return;
 
     salir(decision.ruta);
   }
@@ -213,7 +249,8 @@ export function useSosInterventionPage() {
     estadoDesconocido: estado.estadoDesconocido,
     recursos: estado.intervencion?.recursos ?? [],
     retorno,
-    reanudaChat: decision.tipo === TIPO_RETORNO_SOS.REANUDAR_CHAT,
+    elegirReanudacion,
+    reanudacionPendiente,
     tituloRef,
     outcomeRef,
     errorRef,
@@ -224,6 +261,8 @@ export function useSosInterventionPage() {
     cerrar: () => controlador?.cerrar(),
     reintentarFinalizacion: () => controlador?.reintentarFinalizacion(),
     volver,
+    retomar,
+    ahoraNo,
     empezar,
     irAlInicio: () => salir(STUDENT_HOME_PATH),
   };

@@ -57,15 +57,17 @@
   --info-text: #1e6fa8;
   --info-border: #a8cbe6;
 
-  /* RF-43: botón SOS «Tengo ganas de vapear». Rojo propio para que se
-     distinga de los demás botones; no altera --danger ni la marca.
-     Blanco sobre #c62828: 5.6:1 (AA). */
-  --sos-bg: #c62828;
-  --sos-bg-hover: #b71c1c;
-  --sos-bg-active: #8e1414;
-  --sos-bg-disabled: #d98c8c;
+  /* RF-43 v2.0: botón SOS «Tengo ganas de vapear». Índigo propio, frío y
+     sin rojo (no comunica alarma), distinto de la marca y de --info; no
+     altera --danger. Texto blanco: 7.7:1 normal, 9:1 hover, 10.4:1
+     presionado y 5.2:1 deshabilitado (AA). Anillo de foco 9.8:1 sobre el
+     fondo. */
+  --sos-bg: #3949ab;
+  --sos-bg-hover: #303f9f;
+  --sos-bg-active: #283593;
+  --sos-bg-disabled: #636b8f;
   --sos-text: #ffffff;
-  --sos-focus-ring: #8e1414;
+  --sos-focus-ring: #283593;
 
   /* Superficies */
   --surface-bg: var(--neutral-50);
@@ -237,10 +239,14 @@
   --info-text: #9bc8e8;
   --info-border: #1f4566;
 
-  /* RF-43: el rojo del SOS se conserva; el anillo de foco se aclara para
-     contrastar con el fondo oscuro. */
-  --sos-focus-ring: #ff8a80;
-  --sos-bg-disabled: #7a3030;
+  /* RF-43 v2.0: índigo más claro para que el botón se distinga del fondo
+     oscuro (3.6:1) con texto blanco 5.3:1 (hover 5.9:1, presionado 7.2:1,
+     deshabilitado 6.1:1). Anillo de foco 9.6:1 sobre el fondo. */
+  --sos-bg: #5563c1;
+  --sos-bg-hover: #4c5bc0;
+  --sos-bg-active: #3f4eae;
+  --sos-bg-disabled: #58608a;
+  --sos-focus-ring: #a5b4fc;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
   --shadow-md: 0 2px 8px rgb(0 0 0 / 45%);

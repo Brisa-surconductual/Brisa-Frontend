@@ -51,3 +51,15 @@ it('no genera emojis', () => {
 
   expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
 });
+
+it('en el chat normal la INSTRUCCION no se pinta como burbuja (RF-26)', () => {
+  const html = render([
+    {
+      ...nodo('n1', [{ orden: 1, tipo: 'INSTRUCCION', texto: 'Respira.' }]),
+      actual: true,
+    },
+  ]);
+
+  expect(html).toContain('Respira.');
+  expect(html).not.toContain('Brisa: </span>Respira.');
+});
