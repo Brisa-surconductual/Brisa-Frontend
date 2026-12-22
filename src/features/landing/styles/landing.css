@@ -4,7 +4,8 @@
  * Todos los valores de diseño son tokens (--lp-*) declarados en .landing y
  * salen del design system de la app (src/styles/tokens.css): verdes de marca
  * (--brand-*), blancos y neutros (--neutral-*) y el azul informativo
- * (--info). Nunca morados ni rosados. Los componentes no usan colores sueltos.
+ * (--info), fijados en su valor claro porque la landing no sigue el tema.
+ * Nunca morados ni rosados. Los componentes no usan colores sueltos.
  *
  * Solo se animan `transform` y `opacity`. Las animaciones infinitas se pausan
  * fuera de viewport (.lp-section[data-active='false']) o con el control de
@@ -12,18 +13,22 @@
  */
 
 .landing {
-  /* Paleta: alias de los tokens de la app */
-  --lp-ink: var(--brand-900);
-  --lp-ink-2: var(--brand-800);
-  --lp-forest: var(--brand-800);
-  --lp-forest-2: var(--brand-700);
-  --lp-mint: var(--brand-300);
-  --lp-mint-deep: var(--brand-600);
-  --lp-mist: var(--brand-200);
+  /* Paleta fija: la landing es pieza de marca (fondo verde oscuro, texto claro)
+     y no sigue el tema elegido por el usuario (RF-163, decisión de FE-M01-549).
+     Son los valores CLAROS de tokens.css; no se leen de --brand-* ni --info-*
+     porque esos se invierten con [data-theme="dark"] y dejarían texto claro
+     sobre fondo claro. --neutral-* no cambia con el tema. */
+  --lp-ink: #082724; /* --brand-900 */
+  --lp-ink-2: #0c3c37; /* --brand-800 */
+  --lp-forest: #0c3c37; /* --brand-800 */
+  --lp-forest-2: #11534c; /* --brand-700 */
+  --lp-mint: #69bfb5; /* --brand-300 */
+  --lp-mint-deep: #156a61; /* --brand-600 */
+  --lp-mist: #9ed9d2; /* --brand-200 */
   --lp-cream: var(--neutral-50);
   --lp-white: var(--neutral-0);
-  --lp-sky: var(--info-border);
-  --lp-sky-deep: var(--info);
+  --lp-sky: #a8cbe6; /* --info-border */
+  --lp-sky-deep: #1e6fa8; /* --info */
 
   /* Roles de texto (todos AA sobre su fondo) */
   --lp-on-dark: var(--lp-cream);

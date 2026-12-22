@@ -17,7 +17,7 @@ export function BrisaMark({ size = 32, animated = false, className = '' }) {
         width="32"
         height="32"
         rx="7"
-        fill="var(--brand-700)"
+        fill="var(--lp-forest-2)"
       />
       <g transform="translate(1.8 .7)">
         <path
