@@ -118,3 +118,71 @@ describe('SearchableUserSelect · fallo de la búsqueda', () => {
     vi.useRealTimers();
   });
 });
+
+const input = (node) =>
+  findAll(node, (element) => element.props.role === 'combobox')[0];
+
+describe('SearchableUserSelect · consulta y lista', () => {
+  it('consulta corta: no pide nada ni toca el estado en el efecto', async () => {
+    vi.useFakeTimers();
+    vi.mocked(searchStudents).mockReset();
+
+    tree({ [S.query]: 'a' });
+    const limpiar = hookStub.effects[0]();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(searchStudents).not.toHaveBeenCalled();
+    expect(limpiar).toBeUndefined();
+    expect(hookStub.setters[S.results]).not.toHaveBeenCalled();
+    expect(hookStub.setters[S.isOpen]).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('escribir una consulta corta vacía y cierra la lista', () => {
+    input(tree(open())).props.onChange({ target: { value: 'a' } });
+
+    expect(hookStub.setters[S.results]).toHaveBeenCalledWith([]);
+    expect(hookStub.setters[S.isOpen]).toHaveBeenCalledWith(false);
+  });
+
+  it('consulta válida: busca y abre la lista con los resultados', async () => {
+    vi.useFakeTimers();
+    vi.mocked(searchStudents).mockResolvedValue(USERS);
+
+    tree({ [S.query]: ' ana ' });
+    hookStub.effects[0]();
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(searchStudents).toHaveBeenLastCalledWith('ana');
+    expect(hookStub.setters[S.results]).toHaveBeenCalledWith(USERS);
+    expect(hookStub.setters[S.isOpen]).toHaveBeenLastCalledWith(true);
+    vi.useRealTimers();
+  });
+
+  it('borrar la consulta tras buscar: la respuesta tardía no reabre la lista', async () => {
+    vi.useFakeTimers();
+    let responder;
+    vi.mocked(searchStudents).mockReturnValue(
+      new Promise((resolve) => {
+        responder = resolve;
+      }),
+    );
+
+    tree({ [S.query]: 'ana' });
+    const limpiar = hookStub.effects[0]();
+    // Setters del render que lanzó la búsqueda (los que usa la respuesta tardía).
+    const { [S.results]: setResults, [S.isOpen]: setIsOpen } = hookStub.setters;
+    await vi.advanceTimersByTimeAsync(300);
+
+    // El usuario borra el campo: React ejecuta la limpieza del efecto.
+    input(tree(open())).props.onChange({ target: { value: '' } });
+    limpiar();
+    responder(USERS);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(hookStub.setters[S.isOpen]).toHaveBeenCalledWith(false);
+    expect(setIsOpen).not.toHaveBeenCalled();
+    expect(setResults).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});

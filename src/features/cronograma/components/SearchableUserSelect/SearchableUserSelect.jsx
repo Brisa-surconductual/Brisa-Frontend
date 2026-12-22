@@ -12,6 +12,10 @@ const LISTBOX_ID = 'assign-participant-options';
 const HINT_ID = 'assign-participant-hint';
 const ERROR_ID = 'assign-participant-error';
 
+function isSearchable(query) {
+  return query.trim().length >= 2;
+}
+
 function getUserEmail(user, fallback) {
   return user.correoElectronico?.value || user.correoElectronico || user.email || fallback;
 }
@@ -33,21 +37,22 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
   const [selectedCohort, setSelectedCohort] = useState();
 
   useEffect(() => {
-    if (!query || query.trim().length < 2) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
+    // Con menos de 2 letras no se busca; la lista se vacía en onChange.
+    if (!isSearchable(query)) return;
 
+    // Una respuesta tardía de una consulta ya reemplazada no se aplica.
+    let current = true;
     const timer = setTimeout(async () => {
       try {
         const response = searchStudents ? await searchStudents(query.trim()) : [];
         
         const dataArray = Array.isArray(response) ? response : (response?.data || []);
-        
+
+        if (!current) return;
         setResults(dataArray);
         setIsOpen(dataArray.length > 0); 
       } catch (error) {
+        if (!current) return;
         // Solo el estado HTTP (C-ERR-11).
         console.error(
           'Error buscando usuarios. Estado HTTP:',
@@ -58,7 +63,10 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
       }
     }, 300); 
 
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [query]);
 
   function handleSelectUser(user) {
@@ -143,6 +151,10 @@ export function SearchableUserSelect({ value, onChange, error = '' }) {
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(-1);
+            if (!isSearchable(e.target.value)) {
+              setResults([]);
+              setIsOpen(false);
+            }
             if (!e.target.value) onChange('');
           }}
           onKeyDown={handleKeyDown}
