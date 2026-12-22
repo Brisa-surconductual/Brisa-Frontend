@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import axios from 'axios';
+import axios, { AxiosHeaders } from 'axios';
 
 import { toApiError, toApiErrorBlob } from './apiError.js';
 
@@ -83,6 +83,94 @@ describe('toApiError', () => {
       ['campo', 'codigo', 'mensaje', 'reintentable', 'status'].sort(),
     );
     expect(JSON.stringify(error)).not.toMatch(/stack|SELECT|\/app\//);
+  });
+});
+
+describe('datos extra del cuerpo y Retry-After', () => {
+  const BASE = {
+    status: 422,
+    codigo: 'X',
+    mensaje: 'Y',
+    campo: null,
+    reintentable: false,
+  };
+  const cuerpo = { codigo: 'X', mensaje: 'Y' };
+
+  it.each([
+    ['detalles', { codigo_participante: 'P-1' }],
+    ['detalles', ['a', 'b']],
+    ['detalle', { palabras: 510, limite: 500 }],
+    ['terminos_detectados', ['uno', 'dos']],
+    ['captcha_requerido', true],
+    ['captcha_requerido', false],
+    ['reintentar_en_segundos', 30],
+    ['reintentar_en_segundos', 0],
+  ])('conserva %s con el valor %j', (clave, valor) => {
+    const error = toApiError(conRespuesta(422, { ...cuerpo, [clave]: valor }));
+
+    expect(error).toStrictEqual({ ...BASE, [clave]: valor });
+  });
+
+  it('expone Retry-After como texto, con las cabeceras reales de axios', () => {
+    const headers = AxiosHeaders.from('Retry-After: 120\r\n');
+    const error = toApiError({
+      response: { status: 422, headers, data: cuerpo },
+    });
+
+    expect(error).toStrictEqual({ ...BASE, retryAfter: '120' });
+  });
+
+  it('un dato ausente o null no agrega la clave', () => {
+    const nulos = {
+      detalles: null,
+      detalle: null,
+      terminos_detectados: null,
+      captcha_requerido: null,
+      reintentar_en_segundos: null,
+    };
+    const conNulos = toApiError({
+      response: {
+        status: 422,
+        headers: new AxiosHeaders(),
+        data: { ...cuerpo, ...nulos },
+      },
+    });
+
+    expect(conNulos).toStrictEqual(BASE);
+    expect(toApiError(conRespuesta(422, cuerpo))).toStrictEqual(BASE);
+  });
+
+  it('toApiErrorBlob conserva los mismos datos', async () => {
+    const extra = {
+      detalles: { total: 2 },
+      detalle: { limite: 500 },
+      terminos_detectados: ['uno'],
+      captcha_requerido: false,
+      reintentar_en_segundos: 0,
+    };
+    const error = await toApiErrorBlob({
+      response: {
+        status: 422,
+        headers: AxiosHeaders.from('Retry-After: 120\r\n'),
+        data: new Blob([JSON.stringify({ ...cuerpo, ...extra })]),
+      },
+    });
+
+    expect(error).toStrictEqual({ ...BASE, ...extra, retryAfter: '120' });
+  });
+
+  it('no copia ningún otro dato del cuerpo', () => {
+    const error = toApiError(
+      conRespuesta(422, {
+        ...cuerpo,
+        detalle: 'd',
+        stack: 'Error at /app/src/x.ts:10',
+        sql: 'SELECT 1',
+        otro: 1,
+      }),
+    );
+
+    expect(error).toStrictEqual({ ...BASE, detalle: 'd' });
   });
 });
 

@@ -32,6 +32,31 @@ function leerIdPeticion(error) {
   return typeof id === 'string' && id !== '' ? { requestId: id } : {};
 }
 
+// Datos extra del contrato que se conservan tal cual, con su nombre. Lista
+// cerrada: nada más del cuerpo sale de aquí. Pueden traer datos del
+// participante: no se registran en consola (C-ERR-11).
+const DATOS_EXTRA = Object.freeze([
+  'detalles',
+  'detalle',
+  'terminos_detectados',
+  'captcha_requerido',
+  'reintentar_en_segundos',
+]);
+
+// Solo agrega los que vinieron; `false` y `0` son valores válidos.
+function leerDatosExtra(data, headers) {
+  const extra = {};
+
+  for (const clave of DATOS_EXTRA) {
+    if (data[clave] != null) extra[clave] = data[clave];
+  }
+
+  const retryAfter = texto(headers?.['retry-after']);
+  if (retryAfter) extra.retryAfter = retryAfter;
+
+  return extra;
+}
+
 // Presenta el error que decidió el backend (D1, D4); no inventa mensajes.
 // Una cancelación (AbortController) se devuelve tal cual: no es un fallo de
 // red y el llamador la distingue con `axios.isCancel` (R6).
@@ -63,6 +88,7 @@ export function toApiError(error) {
     campo: texto(data.campo),
     reintentable: status >= 500,
     ...leerIdPeticion(error),
+    ...leerDatosExtra(data, response.headers),
   });
 }
 
