@@ -4,8 +4,12 @@
  * Todos los valores de diseño son tokens (--lp-*) declarados en .landing y
  * salen del design system de la app (src/styles/tokens.css): verdes de marca
  * (--brand-*), blancos y neutros (--neutral-*) y el azul informativo
- * (--info), fijados en su valor claro porque la landing no sigue el tema.
- * Nunca morados ni rosados. Los componentes no usan colores sueltos.
+ * (--info). Nunca morados ni rosados.
+ *
+ * Tema (RF-163): la landing sigue el tema elegido. Las secciones oscuras
+ * (.lp-dark, verde profundo con texto claro) se ven igual en los dos temas; las
+ * claras (.lp-light, crema con texto oscuro) pasan a superficies oscuras de la
+ * app con [data-theme='dark'] (bloque «Tema oscuro» tras .lp-light). Los componentes no usan colores sueltos.
  *
  * Solo se animan `transform` y `opacity`. Las animaciones infinitas se pausan
  * fuera de viewport (.lp-section[data-active='false']) o con el control de
@@ -13,11 +17,10 @@
  */
 
 .landing {
-  /* Paleta fija: la landing es pieza de marca (fondo verde oscuro, texto claro)
-     y no sigue el tema elegido por el usuario (RF-163, decisión de FE-M01-549).
-     Son los valores CLAROS de tokens.css; no se leen de --brand-* ni --info-*
-     porque esos se invierten con [data-theme="dark"] y dejarían texto claro
-     sobre fondo claro. --neutral-* no cambia con el tema. */
+  /* Paleta base (tema claro). Son los valores CLAROS de tokens.css, escritos
+     aquí porque --brand-* e --info-* se invierten con [data-theme="dark"] y
+     las secciones oscuras (verde profundo) no deben invertirse. --neutral-*
+     no cambia con el tema. */
   --lp-ink: #082724; /* --brand-900 */
   --lp-ink-2: #0c3c37; /* --brand-800 */
   --lp-forest: #0c3c37; /* --brand-800 */
@@ -114,7 +117,7 @@ html.lp-smooth {
   border: 0;
 }
 
-.lp-skip {
+.landing .lp-skip {
   position: absolute;
   top: -5rem;
   left: 1rem;
@@ -188,6 +191,21 @@ html.lp-smooth {
 .lp-light {
   background: var(--lp-cream);
   color: var(--lp-on-light);
+}
+
+/* Tema oscuro: las secciones claras toman las superficies de la app. Solo se
+   redefinen los roles de «contexto claro» (fondo de sección, tarjetas, texto y
+   líneas). --lp-cream, --lp-mist y --lp-ink conservan su valor porque los
+   componentes oscuros anidados (teléfono, cita, pestañas) los usan como texto
+   claro y fondo oscuro. */
+[data-theme='dark'] .landing .lp-light {
+  --lp-white: var(--surface-card);
+  --lp-on-light: var(--text-primary);
+  --lp-on-light-muted: var(--text-secondary);
+  --lp-line-light: var(--surface-border);
+  --lp-mint-deep: var(--brand-600);
+  --lp-sky-deep: var(--info-text);
+  background: var(--surface-bg);
 }
 
 .lp-lead {
