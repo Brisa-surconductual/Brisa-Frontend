@@ -4,7 +4,7 @@ const TONE_CLASS = Object.freeze({
   warning: 'bg-[var(--warning-bg)] text-[var(--warning-text)]',
   danger: 'bg-[var(--danger-bg)] text-[var(--danger-text)]',
   info: 'bg-[var(--info-bg)] text-[var(--info-text)]',
-  neutral: 'bg-[var(--neutral-100)] text-[var(--text-muted)]',
+  neutral: 'bg-[var(--surface-hover)] text-[var(--text-secondary)]',
 });
 
 /**
