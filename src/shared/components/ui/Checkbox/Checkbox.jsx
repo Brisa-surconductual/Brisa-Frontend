@@ -44,7 +44,7 @@ export function Checkbox({
       <span
         className={`mt-px inline-flex h-[21px] w-[21px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-[background-color,border-color,box-shadow] duration-[120ms] peer-focus-visible:outline-[2.5px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brand-500)] ${
           checked
-            ? 'border-[var(--brand-500)] bg-[var(--brand-500)] text-[var(--neutral-0)]'
+            ? 'border-[var(--brand-500)] bg-[var(--brand-500)] text-[var(--button-primary-text)]'
             : 'border-[var(--surface-border)] bg-[var(--surface-card)] text-transparent'
         }`}
         aria-hidden="true"

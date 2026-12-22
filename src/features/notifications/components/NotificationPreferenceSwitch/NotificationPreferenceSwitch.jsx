@@ -72,7 +72,7 @@ export function NotificationPreferenceSwitch({
           >
             <span
               aria-hidden="true"
-              className={`absolute top-[3px] h-[22px] w-[22px] rounded-[var(--radius-full)] bg-[var(--neutral-0)] shadow-[var(--shadow-sm)] transition-[left] ${
+              className={`absolute top-[3px] h-[22px] w-[22px] rounded-[var(--radius-full)] bg-[var(--text-inverse)] shadow-[var(--shadow-sm)] transition-[left] ${
                 enabled ? 'left-[23px]' : 'left-[3px]'
               }`}
             />
