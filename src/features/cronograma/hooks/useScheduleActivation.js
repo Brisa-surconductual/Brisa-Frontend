@@ -28,11 +28,9 @@ export function useScheduleActivation({ schedule, onActivated }) {
       });
       setOpen(false);
     } catch (failure) {
-      const message = failure.response?.data?.message;
       setError(
-        typeof message === 'string'
-          ? message
-          : 'No pudimos activar el cronograma. Intenta nuevamente.',
+        failure?.mensaje ||
+          'No pudimos activar el cronograma. Intenta nuevamente.',
       );
     } finally {
       pending.current = false;
