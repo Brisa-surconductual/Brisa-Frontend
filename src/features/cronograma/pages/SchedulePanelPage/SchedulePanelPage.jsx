@@ -31,6 +31,7 @@ import {
   getNextUnitStartDate,
 } from '../../utils/temporalUnitContinuity.js';
 import { getTemporalUnitStatus } from '../../utils/temporalUnitStatus.js';
+import { getUnitHistoryPath } from '../../utils/temporalUnitHistory.js';
 
 export function SchedulePanelPage() {
   const navigate = useNavigate();
@@ -137,6 +138,12 @@ export function SchedulePanelPage() {
         state: { unit },
       },
     );
+  }
+
+  function handleWriteHistory(unit) {
+    if (unit.tiene_historia === true) {
+      navigate(getUnitHistoryPath(idSchedule, unit.idUnidadTemporal));
+    }
   }
 
   const isActiveSchedule = schedule?.estado === 'ACTIVO';
@@ -402,6 +409,7 @@ export function SchedulePanelPage() {
             units={filteredUnits}
             onViewDetails={handleViewUnitDetails}
             onAssociateContent={handleAssociateContent}
+            onWriteHistory={handleWriteHistory}
             associationLockedReason={associationLockedReason}
           />
         ) : (

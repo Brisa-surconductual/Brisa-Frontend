@@ -6,6 +6,9 @@
  * errores lanzados localmente ya traen texto para el usuario.
  */
 export function getApiErrorMessage(error, fallbackMessage) {
+  if (typeof error?.mensaje === 'string' && error.mensaje.trim()) {
+    return error.mensaje;
+  }
   const message = error?.response?.data?.message;
 
   if (typeof message === 'string' && message.trim()) {

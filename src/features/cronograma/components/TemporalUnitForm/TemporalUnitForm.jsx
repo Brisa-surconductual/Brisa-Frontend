@@ -1,6 +1,7 @@
 import { CalendarRange } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
+import { Checkbox } from '@/shared/components/ui/Checkbox/index.js';
 import { TextField } from '@/shared/components/ui/TextField/index.js';
 
 export function TemporalUnitForm({
@@ -88,6 +89,19 @@ export function TemporalUnitForm({
           required
         />
       </div>
+
+      <Checkbox
+        id="temporal-unit-story"
+        name="tiene_historia"
+        checked={form.tiene_historia === true}
+        disabled={submitLoading}
+        onChange={onChange}
+      >
+        <strong>Esta unidad tendrá historia</strong>
+        <span className="block text-[var(--text-secondary)]">
+          Puedes guardar la unidad y escribir su capítulo más adelante.
+        </span>
+      </Checkbox>
 
       <div className="flex flex-col-reverse gap-[var(--space-3)] border-t border-[var(--surface-border)] pt-[var(--space-4)] sm:flex-row sm:justify-end">
         <Button

@@ -58,6 +58,7 @@ export function CreateTemporalUnitPage() {
       nombre: formValues.name,
       fecha_inicio: fechaInicioLimpia,
       fecha_fin: fechaFinLimpia,
+      tiene_historia: formValues.tiene_historia === true,
     };
 
     return crearUnidadTemporal(payload)

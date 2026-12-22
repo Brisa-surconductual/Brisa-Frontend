@@ -7,6 +7,7 @@ import {
   CurrentContentAccessCard,
   ScheduleManagementPage,
   SchedulePanelPage,
+  UnitHistoryPage,
 } from '@/features/cronograma/index.js';
 import {
   AuditLogPage,
@@ -66,6 +67,15 @@ function match(pathname) {
   return matchRoutes(ROUTES, pathname);
 }
 
+it('RF-09 permite abrir la historia de una unidad por su ruta administrativa', () => {
+  const leaf = match('/app/administrativo/cronograma/s-1/unidades/u-1/historia').at(-1);
+  expect(leaf.route.element.type).toBe(UnitHistoryPage);
+  expect(leaf.params).toMatchObject({ scheduleId: 's-1', unitId: 'u-1' });
+  expect(getActiveAdminSection('/app/administrativo/cronograma/s-1/unidades/u-1/historia')).toBe(
+    getActiveAdminSection('/app/administrativo/cronograma'),
+  );
+});
+
 function guardRoles(matches) {
   return matches
     .map(({ route }) => route.element)
@@ -106,6 +116,7 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/cronograma/contenidos/c-1/editar',
   '/app/administrativo/cronograma/contenidos/c-1/recursos',
   '/app/administrativo/cronograma/s-1/unidades/u-1/contenido',
+  '/app/administrativo/cronograma/s-1/unidades/u-1/historia',
   '/app/administrativo/cronograma/s-1/unidades/u-1',
   '/app/administrativo/cronograma/s-1/panel',
   '/app/administrativo/cronograma/s-1/crear-unidad',

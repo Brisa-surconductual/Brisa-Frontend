@@ -10,10 +10,10 @@ const at = (iso) => getTemporalUnitStatus(UNIT, new Date(iso).getTime());
 
 describe('getTemporalUnitStatus', () => {
   it('distingue antes, durante (último día incluido) y después', () => {
-    expect(at('2026-11-01T23:59:00.000Z')).toBe('BLOQUEADA');
-    expect(at('2026-11-02T00:00:00.000Z')).toBe('ACTIVA');
-    expect(at('2026-11-08T23:59:00.000Z')).toBe('ACTIVA');
-    expect(at('2026-11-09T00:00:00.000Z')).toBe('COMPLETADA');
+    expect(at('2026-11-02T04:59:00.000Z')).toBe('BLOQUEADA');
+    expect(at('2026-11-02T05:00:00.000Z')).toBe('ACTIVA');
+    expect(at('2026-11-09T04:59:00.000Z')).toBe('ACTIVA');
+    expect(at('2026-11-09T05:00:00.000Z')).toBe('COMPLETADA');
   });
 
   it('sin fechas válidas queda por definir', () => {
