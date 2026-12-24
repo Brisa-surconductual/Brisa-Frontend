@@ -5,6 +5,7 @@ import {
   Layers,
   MessagesSquare,
   ScrollText,
+  Sprout,
   Settings,
   SlidersHorizontal,
   Users,
@@ -28,6 +29,8 @@ export const ADMIN_SECTION = Object.freeze({
   // Parámetros de seguimiento (M08, RF-79 y RF-136): ruta propia, no es
   // una pestaña del panel ni reemplaza a Ajustes.
   PARAMETROS: 'PARAMETROS',
+  // Cambios de Brisa (M06, RF-119), tampoco es una pestaña del panel.
+  BRISA: 'BRISA',
   AJUSTES: ADMINISTRATIVE_TAB.AJUSTES,
 });
 
@@ -91,6 +94,12 @@ export const ADMIN_NAV_ITEMS = Object.freeze([
     to: Object.freeze({ pathname: `${ADMIN_HOME}/configuracion/umbrales` }),
   }),
   Object.freeze({
+    id: ADMIN_SECTION.BRISA,
+    label: 'Historial de Brisa',
+    Icon: Sprout,
+    to: Object.freeze({ pathname: `${ADMIN_HOME}/narrativa/brisa` }),
+  }),
+  Object.freeze({
     id: ADMIN_SECTION.AJUSTES,
     label: 'Ajustes',
     Icon: Settings,
@@ -144,6 +153,10 @@ export function getActiveAdminSection(pathname, search = '') {
 
   if (path.startsWith(`${ADMIN_HOME}/configuracion/umbrales`)) {
     return ADMIN_SECTION.PARAMETROS;
+  }
+
+  if (path.startsWith(`${ADMIN_HOME}/narrativa/brisa`)) {
+    return ADMIN_SECTION.BRISA;
   }
 
   // Permisos individuales (RF-04) se abre desde Ajustes.

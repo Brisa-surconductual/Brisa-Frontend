@@ -1,5 +1,5 @@
 /*
- * Aviso del área de cohortes. Ícono y texto acompañan siempre al
+ * Aviso de las pantallas administrativas. Ícono y texto acompañan siempre al
  * tono: el color nunca comunica el estado por sí solo.
  */
 const TONE_CLASS = Object.freeze({
@@ -14,7 +14,7 @@ const TONE_CLASS = Object.freeze({
     'border-[var(--surface-border)] bg-[var(--surface-card)] text-[var(--text-secondary)]',
 });
 
-export function CohortNotice({
+export function Notice({
   tone = 'info',
   icon: Icon,
   title,

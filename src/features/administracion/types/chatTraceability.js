@@ -6,7 +6,7 @@
  */
 
 // Seudónimo A7 del participante: `P-` y 8 hexadecimales en mayúscula.
-export const PARTICIPANT_CODE_PATTERN = /^P-[0-9A-F]{8}$/;
+export { PARTICIPANT_CODE_PATTERN } from '@/shared/utils/participantCode.js';
 
 // Página del listado: el contrato admite de 1 a 50; por defecto 20.
 export const SESSIONS_PAGE_SIZE = 20;

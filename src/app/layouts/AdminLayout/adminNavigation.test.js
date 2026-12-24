@@ -84,6 +84,7 @@ describe('Elementos de navegación', () => {
       'Notificaciones',
       'Auditoría',
       'Parámetros',
+      'Historial de Brisa',
       'Ajustes',
     ]));
 

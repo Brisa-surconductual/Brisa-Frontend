@@ -141,7 +141,8 @@ const daysLabel = (value) => (value === null ? null : `${value} ${value === 1 ? 
 
 // La ficha de cada participante se monta de nuevo al cambiar la ruta, para
 // que ningún dato de una ficha anterior quede visible ni un instante.
-export function ParticipantTrackingProfilePage() {
+// `renderNarrativeLink` lo entrega app/router: el historial es de M06 (C-ARQ-2).
+export function ParticipantTrackingProfilePage({ renderNarrativeLink } = {}) {
   const { idCohorte, codigoParticipante } = useParams();
   const cohortId = idCohorte ?? null;
   const participantCode = codigoParticipante ?? null;
@@ -151,6 +152,7 @@ export function ParticipantTrackingProfilePage() {
       key={`${cohortId}|${participantCode}`}
       cohortId={cohortId}
       participantCode={participantCode}
+      renderNarrativeLink={renderNarrativeLink}
     />
   );
 }
@@ -160,7 +162,7 @@ const TABS = Object.freeze([
   Object.freeze({ key: PROFILE_TAB.ALERTS, label: 'Alertas' }),
 ]);
 
-function ParticipantTrackingProfile({ cohortId, participantCode }) {
+function ParticipantTrackingProfile({ cohortId, participantCode, renderNarrativeLink }) {
   const { cohort, code, profile, status, freshness, failure, isLoading, isDemo, headingRef, retry } =
     useParticipantTrackingProfile({ cohortId, participantCode });
 
@@ -264,6 +266,8 @@ function ParticipantTrackingProfile({ cohortId, participantCode }) {
         authentic={authenticCode}
         returnTo={cohortId && code ? getParticipantTrackingPath(cohortId, code) : null}
       />
+
+      {renderNarrativeLink?.({ participantCode: code, authentic: authenticCode })}
 
       {participantConfirmed && (
         <ParticipantExportButton key={authenticCode ? code : 'sin-codigo'} participantCode={code} authentic={authenticCode} />

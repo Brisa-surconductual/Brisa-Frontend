@@ -75,6 +75,27 @@ function render(changes, entry = `/app/administrativo/cohortes/c-1/seguimiento/$
   ));
 }
 
+describe('Ficha individual: enlace al historial narrativo (M06, RF-119)', () => {
+  it('pinta el enlace que le entrega el router con el código auténtico', () => {
+    const renderNarrativeLink = vi.fn(() => <span>enlace narrativo</span>);
+    hook.value = { ...BASE };
+
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={[`/c-1/${CODE}`]}>
+        <Routes>
+          <Route
+            path="/:idCohorte/:codigoParticipante"
+            element={<ParticipantTrackingProfilePage renderNarrativeLink={renderNarrativeLink} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(html).toContain('enlace narrativo');
+    expect(renderNarrativeLink).toHaveBeenCalledWith({ participantCode: CODE, authentic: true });
+  });
+});
+
 afterEach(() => {
   hook.value = null;
   hook.args = null;

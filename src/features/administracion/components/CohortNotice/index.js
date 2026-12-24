@@ -1,1 +1,1 @@
-export { CohortNotice } from './CohortNotice.jsx';
+export { Notice as CohortNotice } from '@/shared/components/ui/Notice/index.js';
