@@ -132,6 +132,9 @@ const ADMIN_PATHS = Object.freeze([
   '/app/administrativo/cohortes/co-1/evolucion',
   '/app/administrativo/cohortes/co-1/alertas/pendientes',
   '/app/administrativo/auditoria',
+  // RF-119: historial de cambios de la historia y de Brisa.
+  '/app/administrativo/participantes/:codigoParticipante/historial-narrativo',
+  '/app/administrativo/narrativa/brisa',
   '/app/administrativo/chat/modalidad',
   '/app/administrativo/chat/grupal',
   '/app/administrativo/chat/grupal/f-1',

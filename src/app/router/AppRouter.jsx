@@ -62,6 +62,12 @@ import {
   TemporalInformationPage,
   SchedulePanelPage,
 } from '@/features/cronograma/index.js';
+
+import {
+  BrisaHistoryPage,
+  NarrativeHistoryPage,
+  ParticipantNarrativeLink,
+} from '@/features/gamificacion/index.js';
 import {
   AuditLogPage,
   CohortDetailPage,
@@ -423,7 +429,11 @@ export function AppRouter() {
 
               <Route
                 path="administrativo/cohortes/:idCohorte/seguimiento/:codigoParticipante"
-                element={<ParticipantTrackingProfilePage />}
+                element={
+                  <ParticipantTrackingProfilePage
+                    renderNarrativeLink={(props) => <ParticipantNarrativeLink {...props} />}
+                  />
+                }
               />
 
               <Route
@@ -524,6 +534,16 @@ export function AppRouter() {
               <Route
                 path="administrativo/participantes/:codigoParticipante/diario"
                 element={<ParticipantDiaryPage />}
+              />
+
+              {/* M06, RF-119: historial de cambios (solo lectura). */}
+              <Route
+                path="administrativo/participantes/:codigoParticipante/historial-narrativo"
+                element={<NarrativeHistoryPage />}
+              />
+              <Route
+                path="administrativo/narrativa/brisa"
+                element={<BrisaHistoryPage />}
               />
               </Route>
             </Route>
