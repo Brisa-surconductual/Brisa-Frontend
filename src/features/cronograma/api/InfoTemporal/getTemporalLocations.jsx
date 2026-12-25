@@ -1,5 +1,6 @@
 import { CRONOGRAMA } from '../../../../shared/utils/constans';
 import { apiClient } from '../../../../shared/utils/apiClient';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 export const getTemporalLocations = async (filtros = {}) => {
   try {
@@ -15,7 +16,6 @@ export const getTemporalLocations = async (filtros = {}) => {
     
     return data; 
   } catch (error) {
-    console.error("Error en Axios al consultar ubicaciones:", error.response?.data || error.message);
-    throw error;
+    throw toApiError(error);
   }
 };

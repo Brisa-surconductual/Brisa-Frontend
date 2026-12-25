@@ -17,7 +17,7 @@ export function useAssignedSchedule() {
       } catch (failure) {
         if (!active) return;
         setSchedule(null);
-        if (failure.response?.status !== 404)
+        if (failure?.status !== 404)
           setError('No pudimos consultar tu cronograma. Intenta nuevamente.');
       } finally {
         if (active) setLoading(false);

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { findAll, hookStub, renderDirect, textOf } from '../../test-utils/directRender.js';
 import { getUnitTemporalByShulde } from '../../api/unidadTemporal/getUnitTemporalByShulde';
 import { listSchedule } from '../../api/cronograma/listSchedule.jsx';
@@ -157,8 +159,11 @@ describe('Panel del cronograma · contador de contenidos', () => {
     expect(getUnitTemporalByShulde).toHaveBeenCalledWith('qa-1');
   });
 
-  it('si la consulta falla no publica unidades ni contadores', async () => {
-    vi.mocked(getUnitTemporalByShulde).mockRejectedValue(new Error('500'));
+  it.each([
+    ['5xx', toApiError({ response: { status: 500 } })],
+    ['sin conexión', toApiError(new Error('Network Error'))],
+  ])('si la consulta falla no publica unidades ni contadores: %s', async (_caso, error) => {
+    vi.mocked(getUnitTemporalByShulde).mockRejectedValue(error);
 
     const setters = await mountAndLoad();
 
@@ -166,6 +171,24 @@ describe('Panel del cronograma · contador de contenidos', () => {
     expect(setters[S.loadError]).toHaveBeenLastCalledWith(
       'No pudimos actualizar el cronograma. Recarga la página para reintentar.',
     );
+  });
+});
+
+describe('Panel del cronograma · fallos de carga', () => {
+  it.each([
+    ['401', () => Promise.reject(toApiError({ response: { status: 401 } })), 'Tu sesión terminó. Inicia sesión nuevamente.'],
+    // El panel no muestra el texto del error local «No se encontró el cronograma.».
+    ['cronograma inexistente', () => Promise.resolve([]), 'No pudimos actualizar el cronograma. Recarga la página para reintentar.'],
+  ])('%s', async (_caso, responder, esperado) => {
+    vi.mocked(listSchedule).mockReset().mockImplementation(responder);
+    renderDirect(SchedulePanelPage, {});
+    hookStub.effects[0]();
+    await vi.waitFor(() =>
+      expect(hookStub.setters[S.isLoading]).toHaveBeenLastCalledWith(false),
+    );
+
+    expect(hookStub.setters[S.loadError]).toHaveBeenLastCalledWith(esperado);
+    expect(hookStub.setters[S.units]).not.toHaveBeenCalled();
   });
 });
 

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   findAll,
@@ -147,6 +148,36 @@ describe('Recursos del contenido', () => {
     expect(hookStub.setters[S.submitError]).toHaveBeenCalledWith('No se pudo subir el recurso. HTTP 500');
   });
 
+  it('un archivo sin tipo MIME conserva el texto del error local', async () => {
+    renderDirect(ContentResourcesPage, ready());
+    await mocks.formOptions.onValidSubmit({ type: 'IMAGEN', order: 3, file: { type: '' }, moduleIds: ['m-1'] });
+
+    expect(mocks.solicitarUrl).not.toHaveBeenCalled();
+    expect(hookStub.setters[S.submitError]).toHaveBeenLastCalledWith('El archivo no tiene un tipo MIME válido.');
+  });
+
+  it('solo un 403 al editar cierra el editor; los demás fallos lo conservan', async () => {
+    const editar = async (error) => {
+      mocks.resetForm.mockReset();
+      mocks.actualizar.mockRejectedValue(error);
+      renderDirect(ContentResourcesPage, ready({ [S.editing]: R1 }));
+      await mocks.formOptions.onValidSubmit({ type: 'TEXTO', textContent: 'x', moduleIds: ['m-1'] });
+      return hookStub.setters[S.submitError].mock.calls.at(-1)[0];
+    };
+    const rechazo = (status, message) => toApiError({ response: { status, data: { message } } });
+
+    expect(await editar(rechazo(403, 'No se puede modificar un recurso de un cronograma activo.')))
+      .toBe('No se puede modificar un recurso de un cronograma activo.');
+    expect(mocks.resetForm).toHaveBeenCalled();
+
+    expect(await editar(rechazo(400, ['Uno.', 'Dos.']))).toBe('Uno. Dos.');
+    expect(mocks.resetForm).not.toHaveBeenCalled();
+
+    expect(await editar(toApiError(new Error('Network Error'))))
+      .toBe('No pudimos actualizar el recurso. Verifica la información e intenta nuevamente.');
+    expect(mocks.resetForm).not.toHaveBeenCalled();
+  });
+
   it('CP-07 el ordenamiento envía la nueva secuencia completa', async () => {
     const tree = renderDirect(ContentResourcesPage, ready());
 
@@ -212,7 +243,7 @@ describe('Recursos del contenido', () => {
   it('CP-04 si la asociación falla se queda y muestra el motivo', async () => {
     mocks.location = { state: { creationFlow: true, returnToAssociation: { scheduleId: 'qa-1', unitId: 'u-1' } } };
     mocks.asociar.mockImplementation(async () => {
-      throw { response: { status: 409, data: { message: 'Cronograma activo.' } } };
+      throw toApiError({ response: { status: 409, data: { message: 'Cronograma activo.' } } });
     });
     const [next] = findByText(
       renderDirect(ContentResourcesPage, ready()),

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { hookStub, renderDirect } from '../../test-utils/directRender.js';
 import { CreateTemporalUnitPage } from './CreateTemporalUnitPage.jsx';
 import { useCreateTemporalUnitForm } from './hooks/useCreateTemporalUnitForm.js';
@@ -155,6 +157,35 @@ describe('Crear unidad temporal', () => {
       'No se encontró el cronograma. Regresa al panel.',
     );
     expect(mocks.crear).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['mensaje', toApiError({ response: { status: 409, data: { message: 'La unidad se solapa.' } } }), 'La unidad se solapa.'],
+    ['arreglo', toApiError({ response: { status: 400, data: { message: ['Uno.', 'Dos.'] } } }), 'Uno. Dos.'],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No fue posible crear la unidad temporal. Revisa los datos e intenta nuevamente.'],
+  ])('CP-09 un fallo al crear llega al formulario con su texto: %s', async (_caso, error, esperado) => {
+    capture();
+    mocks.listSchedule.mockResolvedValue([{ idCronograma: 'qa/1', estado: 'INACTIVO' }]);
+    mocks.crear.mockRejectedValue(error);
+    renderDirect(CreateTemporalUnitPage);
+
+    await expect(mocks.formOptions.onValidSubmit(VALUES)).rejects.toThrow(esperado);
+    expect(hookStub.setters[0]).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['error local', new Error('No se encontró el cronograma. Regresa al panel.'), 'No se encontró el cronograma. Regresa al panel.'],
+    ['mensaje del backend', toApiError({ response: { status: 403, data: { message: 'Sin permiso.' } } }), 'Sin permiso.'],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No fue posible crear la unidad temporal. Intenta nuevamente.'],
+  ])('CP-09 el formulario muestra el fallo de la consulta previa: %s', async (_caso, error, esperado) => {
+    const { handleSubmit } = renderDirect(
+      () => useCreateTemporalUnitForm({ onValidSubmit: vi.fn().mockRejectedValue(error) }),
+      { 0: VALUES },
+    );
+    await handleSubmit({ preventDefault: vi.fn() });
+
+    // useState 2 es submitError.
+    expect(hookStub.setters[2]).toHaveBeenLastCalledWith(esperado);
   });
 
   it('CP-10 tras crear vuelve al panel con el schedule en el state', async () => {

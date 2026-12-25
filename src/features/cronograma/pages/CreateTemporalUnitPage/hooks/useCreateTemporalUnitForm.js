@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { getApiErrorMessage } from '../../../utils/apiErrorMessage.js';
+
 const INITIAL_FORM = Object.freeze({
   name: '',
   startDate: '',
@@ -84,10 +86,13 @@ export function useCreateTemporalUnitForm({
     try {
       await onValidSubmit?.(form);
     } catch (error) {
-      // Si el error tiene un mensaje (el que lanzamos arriba), lo mostramos. Si no, el default.
+      // Texto de los errores que lanza la página o `mensaje` del backend
+      // si falló la consulta previa del cronograma. Si no hay, el default.
       setSubmitError(
-        error.message ||
+        getApiErrorMessage(
+          error,
           'No fue posible crear la unidad temporal. Intenta nuevamente.',
+        ),
       );
     } finally {
       setIsSubmitting(false);

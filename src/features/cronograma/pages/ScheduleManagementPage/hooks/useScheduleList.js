@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { listSchedule } from '../../../api/cronograma/listSchedule';
 
 export function getScheduleListErrorMessage(error) {
-  return error?.response?.status === 401
+  return error?.status === 401
     ? 'Tu sesión terminó. Inicia sesión nuevamente.'
     : 'No pudimos cargar los cronogramas. Intenta nuevamente.';
 }

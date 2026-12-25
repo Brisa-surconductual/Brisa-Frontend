@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   findAll,
   hookStub,
@@ -138,10 +140,12 @@ describe('Crear cronograma', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('/app/administrativo/cronograma');
   });
 
-  it('CP-02 un error del servidor se muestra sin redirigir', async () => {
-    mocks.crearCronograma.mockRejectedValue({
-      response: { data: { message: 'Nombre duplicado.' } },
-    });
+  it.each([
+    ['mensaje', toApiError({ response: { status: 409, data: { message: 'Nombre duplicado.' } } }), 'Nombre duplicado.'],
+    ['arreglo', toApiError({ response: { status: 400, data: { message: ['Uno.', 'Dos.'] } } }), 'Uno. Dos.'],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No pudimos crear el cronograma. Intenta nuevamente.'],
+  ])('CP-02 un error del servidor se muestra sin redirigir: %s', async (_caso, error, esperado) => {
+    mocks.crearCronograma.mockRejectedValue(error);
     renderDirect(CreateSchedulePage);
     const { setters } = hookStub;
 
@@ -151,7 +155,7 @@ describe('Crear cronograma', () => {
       isBase: false,
     });
 
-    expect(setters[1]).toHaveBeenCalledWith('Nombre duplicado.');
+    expect(setters[1]).toHaveBeenLastCalledWith(esperado);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 

@@ -117,7 +117,7 @@ export function TemporalInformationPage({
             return;
           }
 
-          if (error.response?.status === 404) {
+          if (error?.status === 404) {
             setTemporalInformation(null);
             setCurrentContent([]);
             return;

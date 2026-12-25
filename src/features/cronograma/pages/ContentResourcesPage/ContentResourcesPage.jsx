@@ -247,7 +247,7 @@ export function ContentResourcesPage({ content: contentProp }) {
 
       resetEditor();
     } catch (error) {
-      if (editingResource && error.response?.status === 403) {
+      if (editingResource && error?.status === 403) {
         setSubmitError(
           getApiErrorMessage(
             error, 
