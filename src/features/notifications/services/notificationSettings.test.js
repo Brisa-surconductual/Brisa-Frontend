@@ -108,11 +108,14 @@ describe('Reglas de la pantalla de horarios y límites', () => {
     [409, 'OTRO_CONFLICTO', false],
     [400, 'CONFIGURACION_SOLO_GLOBAL', false],
     [500, undefined, false],
-  ])('un %i con codigo %s: ¿lo cambió otra persona? %s', (status, codigo, expected) => {
-    const error = toApiError({ response: { status, data: { codigo } } });
+  ])(
+    'un %i con codigo %s: ¿lo cambió otra persona? %s',
+    (status, codigo, expected) => {
+      const error = toApiError({ response: { status, data: { codigo } } });
 
-    expect(isChangedByOther(error)).toBe(expected);
-  });
+      expect(isChangedByOther(error)).toBe(expected);
+    },
+  );
 
   it('sin conexión no se toma por un cambio de otra persona', () => {
     expect(isChangedByOther(toApiError(new Error('red')))).toBe(false);

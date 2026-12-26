@@ -320,12 +320,18 @@ describe('errores de las funciones reales de api/', () => {
   const failWith = (status, data) => {
     apiClient.defaults.adapter = vi.fn(async (config) => {
       throw status
-        ? new AxiosError('x', AxiosError.ERR_BAD_REQUEST, config, {}, {
-            status,
-            data,
-            headers: {},
+        ? new AxiosError(
+            'x',
+            AxiosError.ERR_BAD_REQUEST,
             config,
-          })
+            {},
+            {
+              status,
+              data,
+              headers: {},
+              config,
+            },
+          )
         : new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
     });
   };
