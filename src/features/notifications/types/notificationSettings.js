@@ -16,3 +16,11 @@ export const SEGMENT_LABELS = Object.freeze({
   TARDE: 'Tarde',
   NOCHE: 'Noche',
 });
+
+// Rechazos del backend que la pantalla reconoce (`status` + `codigo`).
+export const SETTINGS_ERROR = Object.freeze({
+  CHANGED_BY_OTHER: Object.freeze({
+    status: 409,
+    codigo: 'CONFIGURACION_MODIFICADA',
+  }),
+});

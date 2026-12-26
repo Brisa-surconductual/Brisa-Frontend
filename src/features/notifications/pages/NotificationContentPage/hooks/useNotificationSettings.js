@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { getNotificationSettings } from '../../../api/getNotificationSettings.js';
 import { updateNotificationSetting } from '../../../api/updateNotificationSetting.js';
 import {
+  isChangedByOther,
   savedNotice,
   settingsAfterFailedLoad,
 } from '../../../services/notificationSettings.js';
@@ -57,7 +58,7 @@ export function useNotificationSettings() {
       }));
       setNotice({ type, text: savedNotice(changed) });
     } catch (error) {
-      if (error.codigo === 'CONFIGURACION_MODIFICADA') {
+      if (isChangedByOther(error)) {
         // Se trae el valor actual sin ocultar los demás bloques.
         setNotice({ type, text: CHANGED_BY_OTHER });
         setRun((current) => current + 1);

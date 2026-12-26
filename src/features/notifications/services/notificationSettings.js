@@ -3,6 +3,7 @@ import {
   MAX_PER_DAY,
   SEGMENT_LABELS,
   SETTING,
+  SETTINGS_ERROR,
 } from '../types/notificationSettings.js';
 
 const between = (value, min, max) =>
@@ -105,6 +106,11 @@ export const settingsAfterFailedLoad = ({ settings }, loadError) => ({
   isLoading: false,
   loadError,
 });
+
+// Otra persona guardó el ajuste después de que se consultó.
+export const isChangedByOther = ({ status, codigo }) =>
+  status === SETTINGS_ERROR.CHANGED_BY_OTHER.status &&
+  codigo === SETTINGS_ERROR.CHANGED_BY_OTHER.codigo;
 
 export const savedNotice = (changed) =>
   changed ? 'Cambios guardados.' : 'No había cambios que guardar.';

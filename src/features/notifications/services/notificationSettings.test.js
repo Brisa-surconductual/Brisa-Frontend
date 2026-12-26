@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   describeSettings,
+  isChangedByOther,
   nextTab,
   savedNotice,
   settingKey,
@@ -98,6 +101,21 @@ describe('Reglas de la pantalla de horarios y límites', () => {
     expect(settingsAfterFailedLoad({ settings: null }, error).settings).toBe(
       null,
     );
+  });
+
+  it.each([
+    [409, 'CONFIGURACION_MODIFICADA', true],
+    [409, 'OTRO_CONFLICTO', false],
+    [400, 'CONFIGURACION_SOLO_GLOBAL', false],
+    [500, undefined, false],
+  ])('un %i con codigo %s: ¿lo cambió otra persona? %s', (status, codigo, expected) => {
+    const error = toApiError({ response: { status, data: { codigo } } });
+
+    expect(isChangedByOther(error)).toBe(expected);
+  });
+
+  it('sin conexión no se toma por un cambio de otra persona', () => {
+    expect(isChangedByOther(toApiError(new Error('red')))).toBe(false);
   });
 
   it('solo dice que se guardó cuando hubo un cambio', () => {
