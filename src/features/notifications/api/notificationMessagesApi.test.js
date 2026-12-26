@@ -124,7 +124,7 @@ describe('API del banco de mensajes', () => {
 
     await expect(activateNotificationMessage('m1')).rejects.toMatchObject({
       codigo: 'TERMINOS_RESTRINGIDOS',
-      terminos: ['vapeo'],
+      terminos_detectados: ['vapeo'],
     });
   });
 

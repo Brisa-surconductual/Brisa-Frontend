@@ -3,6 +3,10 @@
 export function MessageErrorAlert({ error }) {
   if (!error) return null;
 
+  const terms = Array.isArray(error.terminos_detectados)
+    ? error.terminos_detectados
+    : [];
+
   return (
     <div
       role="alert"
@@ -12,9 +16,9 @@ export function MessageErrorAlert({ error }) {
         {error.mensaje ||
           'No fue posible completar la acción. Inténtalo de nuevo.'}
       </p>
-      {error.terminos?.length > 0 && (
+      {terms.length > 0 && (
         <p className="mt-[var(--space-1)] mb-0 font-bold">
-          Términos detectados: {error.terminos.join(', ')}
+          Términos detectados: {terms.join(', ')}
         </p>
       )}
     </div>

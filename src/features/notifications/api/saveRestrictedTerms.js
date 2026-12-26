@@ -1,6 +1,5 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
-
-import { toMessageError } from '../services/notificationMessages.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { ADMIN_NOTIFICATIONS } from './adminNotificationsUrl.js';
 
@@ -23,6 +22,6 @@ export const saveRestrictedTerms = async (terms) => {
       })),
     };
   } catch (error) {
-    throw toMessageError(error);
+    throw toApiError(error);
   }
 };

@@ -1,6 +1,5 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
-
-import { toMessageError } from '../services/notificationMessages.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { NOTIFICATION_SETTINGS } from './adminSettingsUrl.js';
 
@@ -22,6 +21,6 @@ export const updateNotificationSetting = async ({
 
     return { value: data.valor_vigente, changed: data.cambio_aplicado };
   } catch (error) {
-    throw toMessageError(error);
+    throw toApiError(error);
   }
 };

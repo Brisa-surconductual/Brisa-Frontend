@@ -29,7 +29,7 @@ describe('Editor de términos restringidos', () => {
       affected: [{ id: 'm1', content: 'Un paso a la vez.', terms: ['paso'] }],
       actionError: {
         id: 'm1',
-        error: { mensaje: 'No fue posible guardar.', terminos: [] },
+        error: { mensaje: 'No fue posible guardar.' },
       },
     });
 

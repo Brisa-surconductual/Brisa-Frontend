@@ -79,7 +79,6 @@ describe('Página de notificaciones', () => {
         codigo: 'SIN_CONEXION',
         mensaje: '',
         reintentable: true,
-        terminos: [],
       },
     });
 
