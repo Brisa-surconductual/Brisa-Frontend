@@ -1,6 +1,12 @@
+import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
+
 import { PUSH_PERMISSION, PUSH_STATUS } from '../types/pushStatus.js';
 
 const IOS_PATTERN = /iPad|iPhone|iPod/;
+
+// ¿La activación falló por falta de conexión o por otra causa?
+export const isOfflineError = (errorCode) =>
+  errorCode === API_ERROR_CLIENTE.SIN_CONEXION;
 
 // iPadOS 13+ se identifica como Mac con pantalla táctil.
 export function isIos(win) {

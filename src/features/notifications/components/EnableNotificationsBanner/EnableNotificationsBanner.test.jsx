@@ -50,12 +50,20 @@ describe('EnableNotificationsBanner', () => {
     const html = render({
       status: PUSH_STATUS.ERROR,
       dismissed: true,
-      errorCode: 'SIN_CONEXION',
+      offline: true,
     });
 
     expect(html).toContain('role="alert"');
     expect(html).toContain(TEXT.error.offline);
     expect(html).toContain(TEXT.error.retry);
+  });
+
+  it('un error distinto de la falta de conexión muestra el texto genérico', () => {
+    const html = render({ status: PUSH_STATUS.ERROR });
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(TEXT.error.generic);
+    expect(html).not.toContain(TEXT.error.offline);
   });
 
   it('bloqueado: explica cómo habilitarlo según la plataforma', () => {
