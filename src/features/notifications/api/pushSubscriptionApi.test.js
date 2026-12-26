@@ -41,16 +41,33 @@ describe('API de suscripciones push', () => {
     expect(apiClient.post.mock.calls[0][1]).toEqual({ endpoint });
   });
 
-  it('da de baja el endpoint y propaga el error del backend', async () => {
+  it('da de baja el endpoint y lanza el error normalizado', async () => {
     apiClient.post.mockResolvedValueOnce({ data: undefined });
     await removePushSubscription(endpoint);
     expect(apiClient.post.mock.calls[0][0]).toMatch(
       /\/notificaciones\/suscripciones\/baja$/,
     );
 
-    const failure = { response: { status: 403, data: { codigo: 'X' } } };
+    apiClient.post.mockRejectedValueOnce({
+      response: { status: 403, data: { codigo: 'X', mensaje: 'Motivo.' } },
+    });
+    await expect(removePushSubscription(endpoint)).rejects.toMatchObject({
+      status: 403,
+      codigo: 'X',
+      mensaje: 'Motivo.',
+    });
+  });
 
-    apiClient.post.mockRejectedValueOnce(failure);
-    await expect(removePushSubscription(endpoint)).rejects.toBe(failure);
+  it.each([
+    ['registrar', registerPushSubscription, {}],
+    ['verificar', checkPushSubscription, endpoint],
+    ['dar de baja', removePushSubscription, endpoint],
+  ])('%s sin respuesta lanza SIN_CONEXION', async (_, llamar, argumento) => {
+    apiClient.post.mockRejectedValue(new Error('Network Error'));
+
+    await expect(llamar(argumento)).rejects.toMatchObject({
+      status: null,
+      codigo: 'SIN_CONEXION',
+    });
   });
 });

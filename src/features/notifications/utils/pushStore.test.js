@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosError } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { PUSH_MESSAGE } from '../types/pushMessages.js';
 import { PUSH_STATUS } from '../types/pushStatus.js';
@@ -28,6 +32,7 @@ function setup({
   existing = null,
   stored = null,
   apiOverrides = {},
+  realApi = false,
 } = {}) {
   const messageListeners = new Set();
   const pushManager = {
@@ -66,7 +71,7 @@ function setup({
   const store = createPushStore({
     win,
     storage,
-    api,
+    api: realApi ? undefined : api,
     vapidPublicKey: VAPID,
     now: () => clock.now,
   });
@@ -148,7 +153,7 @@ describe('activate (solo desde un toque de la persona)', () => {
   it('si el servidor falla, el reintento reutiliza la suscripción del navegador', async () => {
     const { store, pushManager, api } = setup();
 
-    api.register.mockRejectedValueOnce({ response: undefined });
+    api.register.mockRejectedValueOnce(toApiError(new Error('red')));
     await store.activate();
     expect(store.getSnapshot()).toMatchObject({
       status: PUSH_STATUS.ERROR,
@@ -269,7 +274,7 @@ describe('reconcile (al abrir la app)', () => {
       stored: ENDPOINT,
     });
 
-    api.check.mockRejectedValue({ response: undefined });
+    api.check.mockRejectedValue(toApiError(new Error('red')));
     await store.reconcile();
 
     expect(store.getSnapshot().status).toBe(PUSH_STATUS.ACTIVE);
@@ -282,7 +287,9 @@ describe('reconcile (al abrir la app)', () => {
       stored: ENDPOINT,
     });
 
-    api.check.mockRejectedValue({ response: { status: 500, data: {} } });
+    api.check.mockRejectedValue(
+      toApiError({ response: { status: 500, data: {} } }),
+    );
     await store.reconcile();
 
     expect(store.getSnapshot().status).toBe(PUSH_STATUS.INACTIVE);
@@ -302,6 +309,97 @@ describe('reconcile (al abrir la app)', () => {
     expect(unsupported.getSnapshot().status).toBe(PUSH_STATUS.UNSUPPORTED);
     expect(api.check).not.toHaveBeenCalled();
     expect(store).toBeDefined();
+  });
+});
+
+// Con las funciones reales de `api/` y un adaptador simulado: el store recibe
+// el error tal como lo lanzan en producción.
+describe('errores de las funciones reales de api/', () => {
+  const originalAdapter = apiClient.defaults.adapter;
+
+  const failWith = (status, data) => {
+    apiClient.defaults.adapter = vi.fn(async (config) => {
+      throw status
+        ? new AxiosError('x', AxiosError.ERR_BAD_REQUEST, config, {}, {
+            status,
+            data,
+            headers: {},
+            config,
+          })
+        : new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
+    });
+  };
+
+  beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null }));
+  afterEach(() => {
+    apiClient.defaults.adapter = originalAdapter;
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['sin respuesta', null, undefined, PUSH_STATUS.ACTIVE],
+    ['401', 401, { codigo: 'NO_AUTENTICADO' }, PUSH_STATUS.INACTIVE],
+    ['500', 500, { statusCode: 500, message: 'x' }, PUSH_STATUS.INACTIVE],
+  ])('reconcile, %s', async (_, status, data, expected) => {
+    failWith(status, data);
+    const { store } = setup({
+      realApi: true,
+      permission: 'granted',
+      existing: fakeSubscription(),
+      stored: ENDPOINT,
+    });
+
+    await store.reconcile();
+
+    expect(apiClient.defaults.adapter).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot()).toMatchObject({
+      status: expected,
+      errorCode: null,
+    });
+  });
+
+  it.each([
+    ['sin respuesta', null, undefined, 'SIN_CONEXION'],
+    ['4xx con codigo', 400, { codigo: 'CODIGO_X' }, 'CODIGO_X'],
+    ['500 sin codigo', 500, { message: 'x' }, ACTIVATION_ERROR],
+  ])('activate, %s', async (_, status, data, errorCode) => {
+    failWith(status, data);
+    const { store } = setup({ realApi: true });
+
+    await store.activate();
+
+    expect(apiClient.defaults.adapter).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot()).toMatchObject({
+      status: PUSH_STATUS.ERROR,
+      errorCode,
+    });
+  });
+
+  it('un fallo del navegador al reconciliar no se toma por falta de red', async () => {
+    const { store, pushManager } = setup({ permission: 'granted' });
+
+    pushManager.subscribe.mockRejectedValueOnce(new Error('push service'));
+    await store.reconcile();
+
+    expect(store.getSnapshot().status).toBe(PUSH_STATUS.INACTIVE);
+  });
+
+  // Limitación previa: `toApiError` toma todo error sin `response` como falta
+  // de red, también uno propio al armar el cuerpo del registro.
+  it('un error propio al armar el cuerpo se ve como SIN_CONEXION', async () => {
+    const { store, pushManager, api } = setup();
+
+    pushManager.subscribe.mockResolvedValueOnce({
+      endpoint: ENDPOINT,
+      toJSON: () => ({ endpoint: ENDPOINT }),
+    });
+    await store.activate();
+
+    expect(api.register).not.toHaveBeenCalled();
+    expect(store.getSnapshot()).toMatchObject({
+      status: PUSH_STATUS.ERROR,
+      errorCode: 'SIN_CONEXION',
+    });
   });
 });
 
