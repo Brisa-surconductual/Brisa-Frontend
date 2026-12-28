@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25 (03-E): POST /chat/admin/flujos/:id_flujo/transiciones. Solo flujos
 // en BORRADOR. Body: { id_nodo_origen, id_nodo_destino, operador_condicion,
@@ -20,14 +17,11 @@ export async function crearTransicion(idFlujo, payload) {
     const transicion = response.data?.data;
 
     if (!transicion?.id_regla) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return transicion;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

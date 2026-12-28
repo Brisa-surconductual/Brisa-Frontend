@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25C: POST /chat/admin/flujos/:id_flujo/clonar-version. Copia un flujo
 // publicado o archivado en un borrador nuevo (siguiente versión).
@@ -18,14 +15,11 @@ export async function clonarVersionFlujo(idFlujo) {
     const flujo = response.data?.data;
 
     if (!flujo?.id_flujo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return flujo;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

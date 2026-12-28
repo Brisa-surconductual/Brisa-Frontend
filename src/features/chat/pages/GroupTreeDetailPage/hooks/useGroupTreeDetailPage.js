@@ -36,6 +36,7 @@ import {
   payloadActualizarNodo,
   pistaOrdenNodo,
   payloadCrearNodo,
+  transicionesAfectadasDelError,
   transicionesAfectadasPorCambio,
   validarNodo,
 } from '../../../services/nodosAdmin.js';
@@ -71,8 +72,6 @@ function ejecutarAccionEstado(accion, idFlujo) {
       throw new Error(`Acción desconocida: ${accion}`);
   }
 }
-
-const CODIGO_TRANSICIONES_AFECTADAS = 'TRANSICIONES_AFECTADAS';
 
 // RF-25: transiciones afectadas listas para el diálogo de confirmación.
 function describirAfectadas(transiciones, arbol) {
@@ -289,14 +288,14 @@ export function useGroupTreeDetailPage() {
     } catch (error) {
       // Red de seguridad: el backend detectó transiciones afectadas que el
       // árbol en pantalla no tenía (p. ej. otra pestaña las creó).
-      if (error?.code === CODIGO_TRANSICIONES_AFECTADAS) {
-        const ids = new Set(
-          (error.detalles?.transiciones ?? []).map((t) => t.id_regla),
-        );
+      const idsAfectadas = transicionesAfectadasDelError(error);
+      if (idsAfectadas) {
         dispatch({
           type: 'AFECTADAS_SOLICITAR',
           transiciones: describirAfectadas(
-            (arbol?.transiciones ?? []).filter((t) => ids.has(t.id)),
+            (arbol?.transiciones ?? []).filter((t) =>
+              idsAfectadas.includes(t.id),
+            ),
             arbol,
           ),
         });

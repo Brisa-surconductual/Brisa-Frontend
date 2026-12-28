@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: GET /chat/admin/catalogos. Responde `{ data: { tipos_nodo,
 // tipos_entrada, contenidos_cronograma, contenidos, enums } }`.
@@ -26,14 +23,11 @@ export async function obtenerCatalogos({ idUnidadTemporal } = {}) {
     const catalogos = response.data?.data;
 
     if (!catalogos?.enums) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return catalogos;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

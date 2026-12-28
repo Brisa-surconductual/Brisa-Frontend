@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: POST /chat/admin/flujos/:id_flujo/nodos. Solo flujos en BORRADOR.
 // Body: { id_tipo_nodo, contenido, es_nodo_inicial, orden? }.
@@ -18,14 +15,11 @@ export async function crearNodo(idFlujo, payload) {
     const nodo = response.data?.data;
 
     if (!nodo?.id_nodo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return nodo;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

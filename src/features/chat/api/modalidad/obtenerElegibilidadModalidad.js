@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25B: GET /chat/admin/modalidad/elegibilidad. La respuesta NO viene
 // envuelta en `{ data }`:
@@ -23,14 +20,11 @@ export async function obtenerElegibilidadModalidad() {
       !Number.isInteger(elegibilidad?.total_usuarios_activos) ||
       !Number.isInteger(elegibilidad?.con_perfil_completo)
     ) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return elegibilidad;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

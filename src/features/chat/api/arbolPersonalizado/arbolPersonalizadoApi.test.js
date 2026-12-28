@@ -37,7 +37,7 @@ describe('listarArbolesPersonalizados (RF-25C)', () => {
     apiClient.get.mockResolvedValue({ status: 200, data: {} });
 
     await expect(listarArbolesPersonalizados()).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 
@@ -48,7 +48,7 @@ describe('listarArbolesPersonalizados (RF-25C)', () => {
 
     await expect(listarArbolesPersonalizados()).rejects.toMatchObject({
       status: 403,
-      backendMessage: 'Sin permisos.',
+      mensaje: 'Sin permisos.',
     });
   });
 });
@@ -85,7 +85,7 @@ describe('crearArbolPersonalizado (RF-25C)', () => {
         tipoDependencia: 'a',
         tipoCraving: 'b',
       }),
-    ).rejects.toMatchObject({ code: 'RESPUESTA_INVALIDA' });
+    ).rejects.toMatchObject({ codigo: 'RESPUESTA_INVALIDA' });
   });
 });
 
@@ -123,7 +123,7 @@ describe('operaciones sobre un árbol (RF-25C)', () => {
 
     await expect(publicarArbolPersonalizado('f-1')).rejects.toMatchObject({
       status: 409,
-      backendMessage: 'El árbol no está completo.',
+      mensaje: 'El árbol no está completo.',
     });
   });
 });

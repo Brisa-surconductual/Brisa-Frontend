@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  createChatApiError,
-  toChatApiError,
-} from '../../../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   initialTreeDetailState,
   treeDetailReducer,
@@ -140,7 +138,7 @@ describe('useGroupTreeDetailPage · orden del nodo (RF-25)', () => {
     mocks.state = abrirCrear();
     // Error crudo de axios normalizado igual que en crearNodo.js.
     mocks.crearNodo.mockRejectedValue(
-      toChatApiError({
+      toApiError({
         response: {
           status: 400,
           data: {
@@ -166,11 +164,15 @@ describe('useGroupTreeDetailPage · orden del nodo (RF-25)', () => {
   it('duplicado del backend sin detalles válidos → sin sugerencia falsa', async () => {
     mocks.state = abrirCrear();
     mocks.crearNodo.mockRejectedValue(
-      createChatApiError({
-        code: 'ORDEN_NODO_DUPLICADO',
-        status: 409,
-        message: 'El orden 5 ya está asignado a otro nodo de este flujo.',
-        detalles: { orden_esperado: 'cinco' },
+      toApiError({
+        response: {
+          status: 409,
+          data: {
+            codigo: 'ORDEN_NODO_DUPLICADO',
+            message: 'El orden 5 ya está asignado a otro nodo de este flujo.',
+            detalles: { orden_esperado: 'cinco' },
+          },
+        },
       }),
     );
 
@@ -185,10 +187,11 @@ describe('useGroupTreeDetailPage · orden del nodo (RF-25)', () => {
   it('otros errores siguen en el aviso general del formulario', async () => {
     mocks.state = abrirCrear();
     mocks.crearNodo.mockRejectedValue(
-      createChatApiError({
-        code: 'FLUJO_NO_EDITABLE',
-        status: 409,
-        message: 'No editable.',
+      toApiError({
+        response: {
+          status: 409,
+          data: { codigo: 'FLUJO_NO_EDITABLE', message: 'No editable.' },
+        },
       }),
     );
 

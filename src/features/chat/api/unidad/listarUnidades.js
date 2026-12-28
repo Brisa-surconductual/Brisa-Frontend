@@ -1,18 +1,12 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CRONOGRAMA } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 function exigirLista(response) {
   if (!Array.isArray(response.data)) {
-    throw createChatApiError({
-      code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-      status: response.status,
-    });
+    throw errorRespuestaInvalida(response.status);
   }
   return response.data;
 }
@@ -39,6 +33,6 @@ export async function listarUnidades() {
 
     return porCronograma.flat();
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { ordenNodoSugerido } from './flujosAdmin.js';
 import {
   errorOrdenNodo,
@@ -159,12 +161,18 @@ describe('RF-25 · indicación del campo Orden', () => {
   );
 });
 
+// Error del backend normalizado como en `api/`.
+const errorBackend = (data) => toApiError({ response: { status: 409, data } });
+
 describe('RF-25 · errores de orden del backend', () => {
   it.each(['ORDEN_NODO_DUPLICADO', 'ORDEN_NODO_INICIAL_INVALIDO'])(
     '%s → mensaje original, sin sugerencia',
-    (code) =>
+    (codigo) =>
       expect(
-        errorOrdenNodo({ code, detalles: { orden: 3 } }, 'Mensaje backend'),
+        errorOrdenNodo(
+          errorBackend({ codigo, detalles: { orden: 3 } }),
+          'Mensaje backend',
+        ),
       ).toEqual({
         mensaje: 'Mensaje backend',
         ordenEsperado: null,
@@ -174,10 +182,10 @@ describe('RF-25 · errores de orden del backend', () => {
   it('ORDEN_NODO_CON_SALTO con orden_esperado entero → sugerencia', () =>
     expect(
       errorOrdenNodo(
-        {
-          code: 'ORDEN_NODO_CON_SALTO',
+        errorBackend({
+          codigo: 'ORDEN_NODO_CON_SALTO',
           detalles: { orden_esperado: 5, orden_recibido: 9 },
-        },
+        }),
         'El siguiente orden disponible es 5…',
       ),
     ).toEqual({
@@ -193,15 +201,17 @@ describe('RF-25 · errores de orden del backend', () => {
     ['cero', { orden_esperado: 0 }],
   ])('salto %s → sin sugerencia falsa', (_caso, detalles) =>
     expect(
-      errorOrdenNodo({ code: 'ORDEN_NODO_CON_SALTO', detalles }, 'm')
-        .ordenEsperado,
+      errorOrdenNodo(
+        errorBackend({ codigo: 'ORDEN_NODO_CON_SALTO', detalles }),
+        'm',
+      ).ordenEsperado,
     ).toBeNull(),
   );
 
   it('otros códigos no son errores de orden (se decide por código, no por texto)', () =>
     expect(
       errorOrdenNodo(
-        { code: 'NODO_INICIAL_DUPLICADO', backendMessage: 'orden' },
+        errorBackend({ codigo: 'NODO_INICIAL_DUPLICADO', message: 'orden' }),
         'orden',
       ),
     ).toBeNull());

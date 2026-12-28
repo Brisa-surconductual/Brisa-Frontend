@@ -33,7 +33,7 @@ describe('obtenerElegibilidadModalidad (RF-25B)', () => {
     apiClient.get.mockResolvedValue({ status: 200, data: {} });
 
     await expect(obtenerElegibilidadModalidad()).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 
@@ -47,7 +47,7 @@ describe('obtenerElegibilidadModalidad (RF-25B)', () => {
 
     await expect(obtenerElegibilidadModalidad()).rejects.toMatchObject({
       status: 403,
-      backendMessage: 'No autorizado.',
+      mensaje: 'No autorizado.',
     });
   });
 });
@@ -81,10 +81,9 @@ describe('habilitarModalidadPersonalizada (RF-25B)', () => {
     });
 
     await expect(habilitarModalidadPersonalizada()).rejects.toMatchObject({
-      code: 'PERFILES_INCOMPLETOS',
+      codigo: 'PERFILES_INCOMPLETOS',
       status: 409,
-      backendMessage:
-        'Existen participantes activos sin perfil clínico completo.',
+      mensaje: 'Existen participantes activos sin perfil clínico completo.',
     });
   });
 
@@ -92,7 +91,7 @@ describe('habilitarModalidadPersonalizada (RF-25B)', () => {
     apiClient.post.mockResolvedValue({ status: 200, data: {} });
 
     await expect(habilitarModalidadPersonalizada()).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 });

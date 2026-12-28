@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CHAT_CLIENT_ERROR, createChatApiError } from '../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   ACCION_FLUJO,
@@ -84,25 +84,38 @@ describe('validarNombreFlujo', () => {
   });
 });
 
+// Error del backend normalizado como en `api/`.
+const errorBackend = (status, data) =>
+  toApiError({ response: { status, data } });
+
 describe('describirErrorAdmin', () => {
   it('muestra el mensaje del backend tal cual', () => {
-    const error = createChatApiError({
-      code: 'X',
-      status: 409,
-      message: 'Ya existe.',
-    });
-    expect(describirErrorAdmin(error)).toBe('Ya existe.');
+    expect(
+      describirErrorAdmin(
+        errorBackend(409, { codigo: 'X', message: 'Ya existe.' }),
+      ),
+    ).toBe('Ya existe.');
+  });
+
+  it('un 400 del ValidationPipe muestra la lista del backend unida', () => {
+    expect(
+      describirErrorAdmin(
+        errorBackend(400, {
+          message: ['nombre must be a string', 'nombre should not be empty'],
+          error: 'Bad Request',
+          statusCode: 400,
+        }),
+      ),
+    ).toBe('nombre must be a string nombre should not be empty');
   });
 
   it('usa un texto propio sin conexión y otro genérico sin mensaje', () => {
-    expect(
-      describirErrorAdmin(
-        createChatApiError({ code: CHAT_CLIENT_ERROR.SIN_CONEXION }),
-      ),
-    ).toMatch(/conexión/);
-    expect(
-      describirErrorAdmin(createChatApiError({ code: 'X', status: 500 })),
-    ).toMatch(/No fue posible/);
+    expect(describirErrorAdmin(toApiError(new Error('Network Error')))).toMatch(
+      /conexión/,
+    );
+    expect(describirErrorAdmin(errorBackend(500, { codigo: 'X' }))).toMatch(
+      /No fue posible/,
+    );
   });
 });
 
@@ -110,17 +123,15 @@ describe('esBorradorExistente (un borrador por unidad)', () => {
   it('reconoce el 409 por su código, no por el texto', () => {
     expect(
       esBorradorExistente(
-        createChatApiError({
-          code: 'BORRADOR_EXISTENTE_EN_UNIDAD',
-          status: 409,
+        errorBackend(409, {
+          codigo: 'BORRADOR_EXISTENTE_EN_UNIDAD',
+          message: 'La unidad ya tiene un borrador.',
           detalles: { id_flujo: 'f-1' },
         }),
       ),
     ).toBe(true);
     expect(
-      esBorradorExistente(
-        createChatApiError({ code: 'ESTADO_INVALIDO', status: 409 }),
-      ),
+      esBorradorExistente(errorBackend(409, { codigo: 'ESTADO_INVALIDO' })),
     ).toBe(false);
     expect(esBorradorExistente(null)).toBe(false);
   });

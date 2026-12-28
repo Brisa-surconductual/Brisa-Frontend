@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: GET /chat/admin/flujos/:id_flujo. Responde `{ data: { flujo,
 // nodos, transiciones } }`. En cada transición `id_regla` es el id de la
@@ -22,14 +19,11 @@ export async function obtenerArbolFlujo(idFlujo) {
       !Array.isArray(arbol.nodos) ||
       !Array.isArray(arbol.transiciones)
     ) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return arbol;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

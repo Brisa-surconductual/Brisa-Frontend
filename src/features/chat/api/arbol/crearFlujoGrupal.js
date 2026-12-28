@@ -1,12 +1,9 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
 import { MODALIDAD } from '../../types/estadosChat.js';
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: POST /chat/admin/flujos. Crea un flujo grupal en BORRADOR.
 // Cada flujo pertenece a una unidad temporal.
@@ -21,14 +18,11 @@ export async function crearFlujoGrupal({ nombre, idUnidadTemporal }) {
     const flujo = response.data?.data;
 
     if (!flujo?.id_flujo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return flujo;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }
