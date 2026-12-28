@@ -1,3 +1,5 @@
+import { STATUS_CODES } from 'node:http';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toApiError } from '@/shared/utils/apiError.js';
@@ -28,19 +30,32 @@ function diferido() {
   return { promesa, resolve, reject };
 }
 
-// Lo que lanza `api/` ante una respuesta de error del backend.
+// Lo que lanza `api/` con el cuerpo del contrato SOS del backend
+// (`error-conversacional.filter.ts`): activar, finalizar y los códigos SOS
+// de /respuestas.
 const apiError = (status, codigo, extra = {}) =>
   toApiError({
     response: {
       status,
-      data: { status, codigo, mensaje: `mensaje ${codigo}`, ...extra },
+      data: {
+        statusCode: status,
+        error: STATUS_CODES[status],
+        codigo,
+        message: `mensaje ${codigo}`,
+        detalles: {},
+        ...extra,
+      },
     },
   });
 
-// El guard de sesión responde 401 sin `codigo`.
-const NO_AUTENTICADO = toApiError({
-  response: { status: 401, data: { message: 'Unauthorized', statusCode: 401 } },
-});
+// Los demás errores de /respuestas: `mensaje` y sin `detalles`.
+const errorRespuestas = (status, codigo) =>
+  toApiError({
+    response: {
+      status,
+      data: { statusCode: status, codigo, mensaje: `mensaje ${codigo}` },
+    },
+  });
 const SIN_CONEXION = toApiError(new Error('Network Error'));
 
 const RESPUESTA_INVALIDA = {
@@ -187,7 +202,7 @@ describe('activación (POST /chat/sos/activar)', () => {
   });
 
   it('401: pide volver a iniciar sesión', async () => {
-    api.activarSos.mockRejectedValue(NO_AUTENTICADO);
+    api.activarSos.mockRejectedValue(apiError(401, 'NO_AUTENTICADO'));
     const c = await enCurso();
 
     expect(c.leer()).toMatchObject({
@@ -536,7 +551,7 @@ describe('respuestas (RF-30) en la sesión SOS', () => {
 
   it('400: error en línea; la siguiente respuesta es una interacción nueva', async () => {
     api.enviarRespuesta
-      .mockRejectedValueOnce(apiError(400, 'VALOR_INVALIDO'))
+      .mockRejectedValueOnce(errorRespuestas(400, 'VALOR_NO_PERMITIDO'))
       .mockResolvedValueOnce(resultadoRespuesta(1));
     const c = await enCurso();
 
@@ -572,7 +587,9 @@ describe('respuestas (RF-30) en la sesión SOS', () => {
   });
 
   it('otro conflicto (p. ej. NODO_DESACTUALIZADO) bloquea las respuestas; queda cerrar', async () => {
-    api.enviarRespuesta.mockRejectedValue(apiError(409, 'NODO_DESACTUALIZADO'));
+    api.enviarRespuesta.mockRejectedValue(
+      errorRespuestas(409, 'NODO_DESACTUALIZADO'),
+    );
     const c = await enCurso();
 
     c.responder({ valor: null });
@@ -589,7 +606,9 @@ describe('respuestas (RF-30) en la sesión SOS', () => {
   });
 
   it('401 al responder: pide volver a iniciar sesión', async () => {
-    api.enviarRespuesta.mockRejectedValue(NO_AUTENTICADO);
+    api.enviarRespuesta.mockRejectedValue(
+      errorRespuestas(401, 'NO_AUTENTICADO'),
+    );
     const c = await enCurso();
 
     c.responder({ valor: null });
@@ -834,7 +853,7 @@ describe('cierre (POST /chat/sos/:id/finalizar)', () => {
   });
 
   it('401 al cerrar: pide volver a iniciar sesión', async () => {
-    api.finalizarSos.mockRejectedValue(NO_AUTENTICADO);
+    api.finalizarSos.mockRejectedValue(apiError(401, 'NO_AUTENTICADO'));
     const c = await enCurso();
 
     c.cerrar();

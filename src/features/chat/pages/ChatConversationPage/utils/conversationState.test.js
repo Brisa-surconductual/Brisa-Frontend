@@ -59,12 +59,18 @@ const envio = (
 const enviando = (e = envio()) =>
   conversationReducer(listo(), { type: 'ENVIAR', envio: e });
 
-// Lo que lanza `api/`: con la respuesta del backend o sin ella.
+// Lo que lanza `api/`: con el cuerpo que arma el backend
+// (`error-conversacional.filter.ts`) o sin respuesta.
 const error = (status, codigo, extra = {}) =>
   toApiError({
     response: {
       status,
-      data: { status, codigo, mensaje: `Mensaje ${codigo}`, ...extra },
+      data: {
+        statusCode: status,
+        codigo,
+        mensaje: `Mensaje ${codigo}`,
+        ...extra,
+      },
     },
   });
 const sinConexion = () => toApiError(new Error('Network Error'));
@@ -402,7 +408,7 @@ describe('envío y avance (RF-27 a RF-29)', () => {
 
   it.each([
     error(400, 'TIPO_ENTRADA_NO_PERMITIDO'),
-    error(403, 'DESCONOCIDO'),
+    error(403, null),
     error(404, 'SESION_NO_ENCONTRADA'),
     error(409, 'CAPTURA_FUERA_DE_GRUPAL'),
   ])('%j: bloque sin reintento', (e) => {
