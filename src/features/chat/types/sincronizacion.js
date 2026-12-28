@@ -1,7 +1,7 @@
 // Etapa 3, tarea 4: sincronización de interacciones diferidas.
 
 // `codigo` de error del endpoint de sincronización (tabla de la tarea 4).
-// Los fallos de red usan CHAT_CLIENT_ERROR.SIN_CONEXION, como en línea.
+// Los fallos de red usan API_ERROR_CLIENTE.SIN_CONEXION, como en línea.
 export const CODIGO_SINCRONIZACION = Object.freeze({
   LOTE_INVALIDO: 'LOTE_INVALIDO',
   NO_AUTENTICADO: 'NO_AUTENTICADO',

@@ -4,6 +4,7 @@ import { prepararSesionDemoOffline } from '../../../demo/prepararDemoOffline.js'
 import { PAQUETE_DEMO_OFFLINE } from '../../../demo/paqueteDemoOffline.js';
 import { decidirRespuestaOffline } from '../../../services/offline/motorOffline.js';
 import { cerrarBrisaChatDb } from '../../../storage/brisaChatDb.js';
+import { createChatStorageError } from '../../../storage/chatStorageError.js';
 import {
   USUARIO_A,
   USUARIO_B,
@@ -20,6 +21,7 @@ import {
 import {
   BloqueoOffline,
   cargarConversacionOffline,
+  comoBloqueo,
   guardarRespuestaOffline,
 } from './conversacionOffline.js';
 
@@ -200,5 +202,26 @@ describe('responder y retomar', () => {
     expect((await obtenerSesionLocal(idSesion, USUARIO_A)).id_nodo_actual).toBe(
       'demo-nodo-bienvenida',
     );
+  });
+});
+
+describe('comoBloqueo: errores de IndexedDB', () => {
+  // `ChatStorageError` no es un error de la API: se identifica por `code`.
+  it.each([
+    ['ALMACENAMIENTO_NO_DISPONIBLE', 'ALMACENAMIENTO_NO_DISPONIBLE'],
+    ['SECUENCIA_NO_DETERMINADA', 'SECUENCIA_NO_DETERMINADA'],
+    ['SESION_LOCAL_NO_ENCONTRADA', 'SIN_PAQUETE'],
+    ['USUARIO_NO_CORRESPONDE', 'SIN_PAQUETE'],
+  ])('%s se muestra como bloqueo %s', (code, codigo) => {
+    const error = comoBloqueo(createChatStorageError(code));
+
+    expect(error).toBeInstanceOf(BloqueoOffline);
+    expect(error.codigo).toBe(codigo);
+  });
+
+  it('una escritura fallida no es un bloqueo: se propaga tal cual', () => {
+    const error = createChatStorageError('ESCRITURA_FALLIDA');
+
+    expect(comoBloqueo(error)).toBe(error);
   });
 });

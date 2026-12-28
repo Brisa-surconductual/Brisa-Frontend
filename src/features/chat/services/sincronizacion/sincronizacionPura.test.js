@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createChatApiError } from '../../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   ACCION_FALLO,
@@ -277,10 +277,19 @@ describe('fallos y backoff', () => {
     ['CSRF_INVALIDO', ACCION_FALLO.RENOVAR_CSRF],
     ['SESION_NO_ENCONTRADA', ACCION_FALLO.MARCAR_ERROR],
     ['ERROR_SINCRONIZACION', ACCION_FALLO.REINTENTAR],
-    ['SIN_CONEXION', ACCION_FALLO.SIN_RESPUESTA],
     ['ALGO_NUEVO', ACCION_FALLO.REINTENTAR],
-  ])('%s → %s', (code, accion) => {
-    expect(clasificarFallo(createChatApiError({ code }))).toBe(accion);
+  ])('%s → %s', (codigo, accion) => {
+    expect(
+      clasificarFallo(
+        toApiError({ response: { status: 400, data: { codigo } } }),
+      ),
+    ).toBe(accion);
+  });
+
+  it('sin respuesta → SIN_RESPUESTA', () => {
+    expect(clasificarFallo(toApiError(new Error('Network Error')))).toBe(
+      ACCION_FALLO.SIN_RESPUESTA,
+    );
   });
 
   it('exponencial de 2 s a 5 min, configurable', () => {
