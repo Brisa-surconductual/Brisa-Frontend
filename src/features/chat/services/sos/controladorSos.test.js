@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   ACCION_ERROR_ENVIO_SOS,
   FASE_SOS,
@@ -26,17 +28,28 @@ function diferido() {
   return { promesa, resolve, reject };
 }
 
+// Lo que lanza `api/` ante una respuesta de error del backend.
 const apiError = (status, codigo, extra = {}) =>
-  Object.freeze({
-    status,
-    codigo,
-    mensaje: `mensaje ${codigo}`,
-    campo: null,
-    reintentable: status === null || status >= 500,
-    ...extra,
+  toApiError({
+    response: {
+      status,
+      data: { status, codigo, mensaje: `mensaje ${codigo}`, ...extra },
+    },
   });
 
-const SIN_CONEXION = apiError(null, 'SIN_CONEXION', { mensaje: '' });
+// El guard de sesión responde 401 sin `codigo`.
+const NO_AUTENTICADO = toApiError({
+  response: { status: 401, data: { message: 'Unauthorized', statusCode: 401 } },
+});
+const SIN_CONEXION = toApiError(new Error('Network Error'));
+
+const RESPUESTA_INVALIDA = {
+  status: null,
+  codigo: 'RESPUESTA_INVALIDA',
+  mensaje: '',
+  campo: null,
+  reintentable: false,
+};
 
 const nodoSnake = (id, terminal = false, entrada = null) => ({
   id_nodo: id,
@@ -169,12 +182,12 @@ describe('activación (POST /chat/sos/activar)', () => {
     const c = await enCurso();
 
     expect(c.leer().fase).toBe(FASE_SOS.ERROR_ACTIVACION);
-    expect(c.leer().error.codigo).toBe('RESPUESTA_INVALIDA');
+    expect(c.leer().error).toEqual(RESPUESTA_INVALIDA);
     expect(c.leer().nodo).toBeNull();
   });
 
   it('401: pide volver a iniciar sesión', async () => {
-    api.activarSos.mockRejectedValue(apiError(401, 'DESCONOCIDO'));
+    api.activarSos.mockRejectedValue(NO_AUTENTICADO);
     const c = await enCurso();
 
     expect(c.leer()).toMatchObject({
@@ -576,7 +589,7 @@ describe('respuestas (RF-30) en la sesión SOS', () => {
   });
 
   it('401 al responder: pide volver a iniciar sesión', async () => {
-    api.enviarRespuesta.mockRejectedValue(apiError(401, 'DESCONOCIDO'));
+    api.enviarRespuesta.mockRejectedValue(NO_AUTENTICADO);
     const c = await enCurso();
 
     c.responder({ valor: null });
@@ -821,7 +834,7 @@ describe('cierre (POST /chat/sos/:id/finalizar)', () => {
   });
 
   it('401 al cerrar: pide volver a iniciar sesión', async () => {
-    api.finalizarSos.mockRejectedValue(apiError(401, 'DESCONOCIDO'));
+    api.finalizarSos.mockRejectedValue(NO_AUTENTICADO);
     const c = await enCurso();
 
     c.cerrar();
@@ -843,6 +856,7 @@ describe('cierre (POST /chat/sos/:id/finalizar)', () => {
     expect(c.leer()).toMatchObject({
       fase: FASE_SOS.FINALIZADA,
       estadoDesconocido: true,
+      error: RESPUESTA_INVALIDA,
     });
   });
 });

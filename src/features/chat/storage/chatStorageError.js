@@ -1,5 +1,6 @@
 // Errores del almacenamiento local del chat (base `brisa-chat`). Son del
-// cliente, no del backend: se distinguen por `code`, como los de la API.
+// cliente, no del backend: se distinguen por `code`, no por
+// `codigo` como los de la API.
 export const CHAT_STORAGE_ERROR = Object.freeze({
   // IndexedDB no existe o el navegador no permite abrir la base.
   ALMACENAMIENTO_NO_DISPONIBLE: 'ALMACENAMIENTO_NO_DISPONIBLE',
