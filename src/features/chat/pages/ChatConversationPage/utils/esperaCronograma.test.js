@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
+import { clasificarErrorEnvio } from '../../../services/errorConversacion.js';
 import { mapNodoActual } from '../../../services/nodoActual.js';
 import { NodoEnEspera } from '../../../components/NodoEnEspera/NodoEnEspera.jsx';
+import { ACCION_ERROR_ENVIO } from '../../../types/errorConversacion.js';
 import { diaHabilitacion } from '../../../utils/diaHabilitacion.js';
 import {
   ESTADO_CONVERSACION as E,
@@ -13,7 +17,6 @@ import {
   selectItems,
   selectNodoFormulario,
 } from './conversationState.js';
-import { ACCION_ERROR_ENVIO, clasificarErrorEnvio } from './envio.js';
 
 // RF-24 / RF-22 · ritmo de la terapia según el cronograma.
 
@@ -85,10 +88,17 @@ describe('nodo en espera del cronograma (CA-26-E1 a CA-26-E4)', () => {
 
   it('el 409 NODO_EN_ESPERA_CRONOGRAMA resincroniza para mostrar la espera', () => {
     expect(
-      clasificarErrorEnvio({
-        status: 409,
-        codigo: 'NODO_EN_ESPERA_CRONOGRAMA',
-      }),
+      clasificarErrorEnvio(
+        toApiError({
+          response: {
+            status: 409,
+            data: {
+              codigo: 'NODO_EN_ESPERA_CRONOGRAMA',
+              mensaje: 'Todavía no se habilita.',
+            },
+          },
+        }),
+      ),
     ).toBe(ACCION_ERROR_ENVIO.DESACTUALIZADO);
   });
 

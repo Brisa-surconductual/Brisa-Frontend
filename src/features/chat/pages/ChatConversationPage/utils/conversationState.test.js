@@ -14,6 +14,8 @@ import {
   selectRecursosNoPresentados,
   selectSecuenciaSiguiente,
 } from './conversationState.js';
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { mapHistorial } from '../../../services/historialInteracciones.js';
 import { mapInicioSesion } from '../../../services/sesionConversacional.js';
 
@@ -57,16 +59,15 @@ const envio = (
 const enviando = (e = envio()) =>
   conversationReducer(listo(), { type: 'ENVIAR', envio: e });
 
-const error = (
-  status,
-  codigo,
-  reintentable = status === null || status >= 500,
-) => ({
-  status,
-  codigo,
-  mensaje: `Mensaje ${codigo}`,
-  reintentable,
-});
+// Lo que lanza `api/`: con la respuesta del backend o sin ella.
+const error = (status, codigo, extra = {}) =>
+  toApiError({
+    response: {
+      status,
+      data: { status, codigo, mensaje: `Mensaje ${codigo}`, ...extra },
+    },
+  });
+const sinConexion = () => toApiError(new Error('Network Error'));
 
 describe('conversationState (RF-26)', () => {
   it('CARGANDO → LISTO con el item del nodo actual', () => {
@@ -82,11 +83,7 @@ describe('conversationState (RF-26)', () => {
   });
 
   it('un error reintentable pasa a ERROR con el error intacto', () => {
-    const e = {
-      status: 500,
-      codigo: 'CONTENIDO_NO_DISPONIBLE',
-      reintentable: true,
-    };
+    const e = error(500, 'CONTENIDO_NO_DISPONIBLE');
     const estado = reducir([{ type: 'ERROR', error: e }]);
 
     expect(estado.estado).toBe(E.ERROR);
@@ -138,7 +135,7 @@ describe('conversationState (RF-26)', () => {
     const estado = reducir(
       [
         { type: 'RECURSO_ERROR', indice: 1 },
-        { type: 'ERROR', error: { status: null, reintentable: true } },
+        { type: 'ERROR', error: sinConexion() },
       ],
       listo(),
     );
@@ -360,7 +357,7 @@ describe('envío y avance (RF-27 a RF-29)', () => {
 
   it.each([
     ['5xx', error(500, 'SIN_TRANSICION')],
-    ['sin conexión', error(null, 'SIN_CONEXION')],
+    ['sin conexión', sinConexion()],
   ])('%s: «Reintentar» reenvía el mismo cuerpo (CA-27-8, CA-29-5)', (_c, e) => {
     const inicial = enviando();
     const fallo = conversationReducer(inicial, {
@@ -554,7 +551,7 @@ describe('historial y secuencia (RF-30, RF-32)', () => {
   });
 
   it('un fallo al cargar anteriores conserva el hilo y deja reintentar', () => {
-    const e = error(null, 'SIN_CONEXION');
+    const e = sinConexion();
     const estado = reducir([
       { type: 'HISTORIAL_EXITO', pagina: paginaHistorial() },
       { type: 'CARGAR_ANTERIORES' },
@@ -968,11 +965,11 @@ const envioCon = (idInteraccion) => ({
   textoRespuesta: '7/10',
 });
 
-const rechazo400 = () => ({
-  ...error(400, 'FUERA_DE_RANGO'),
-  mensaje: 'El valor ingresado está fuera del rango permitido.',
-  campo: 'valor',
-});
+const rechazo400 = () =>
+  error(400, 'FUERA_DE_RANGO', {
+    mensaje: 'El valor ingresado está fuera del rango permitido.',
+    campo: 'valor',
+  });
 
 // Envía y recibe el error indicado sobre el estado dado.
 const enviarYFallar = (estado, e, id = `i-${Math.random()}`) =>
@@ -1020,7 +1017,7 @@ describe('tres respuestas inválidas consecutivas (RF-37)', () => {
   });
 
   it.each([
-    ['la red', error(null, 'SIN_CONEXION')],
+    ['la red', sinConexion()],
     ['un 500', error(500, 'ERROR_PERSISTENCIA')],
     ['un 409', error(409, 'ID_INTERACCION_REUTILIZADA')],
     ['un 400 que no es de validación', error(400, 'TIPO_ENTRADA_NO_PERMITIDO')],
@@ -1155,11 +1152,10 @@ describe('recuperación de errores 409 con /iniciar (RF-37)', () => {
   });
 
   it('ESTADO_INCONSISTENTE: si /iniciar también falla no hay más reintentos automáticos', () => {
-    const fallo = {
-      ...error(409, 'ESTADO_INCONSISTENTE'),
+    const fallo = error(409, 'ESTADO_INCONSISTENTE', {
       mensaje:
         'El estado de la conversación es inconsistente. No fue posible recuperar la sesión.',
-    };
+    });
     const recuperando = conversationReducer(enviando(), {
       type: 'ENVIO_ERROR',
       error: fallo,
@@ -1250,10 +1246,9 @@ describe('recuperación de errores 409 con /iniciar (RF-37)', () => {
 
 describe('fallos de carga y de red (RF-37)', () => {
   it('un 500 al enviar muestra el mensaje seguro y conserva la respuesta para reintentarla a mano', () => {
-    const e = {
-      ...error(500, 'ERROR_PERSISTENCIA'),
+    const e = error(500, 'ERROR_PERSISTENCIA', {
       mensaje: 'No se pudo guardar tu respuesta. Inténtalo de nuevo.',
-    };
+    });
     const estado = enviarYFallar(listo(), e, 'mismo-id');
 
     expect(estado.estado).toBe(E.ERROR_ENVIO);
@@ -1265,7 +1260,7 @@ describe('fallos de carga y de red (RF-37)', () => {
   });
 
   it('una caída de red al enviar ofrece reintentar con el mismo cuerpo', () => {
-    const estado = enviarYFallar(listo(), error(null, 'SIN_CONEXION'), 'r1');
+    const estado = enviarYFallar(listo(), sinConexion(), 'r1');
 
     expect(estado.estado).toBe(E.ERROR_ENVIO);
     expect(estado.envio.cuerpo.id_interaccion).toBe('r1');
@@ -1275,11 +1270,10 @@ describe('fallos de carga y de red (RF-37)', () => {
   });
 
   it('503 RECURSO_NO_DISPONIBLE al cargar el nodo muestra el mensaje y permite un reintento', () => {
-    const e = {
-      ...error(503, 'RECURSO_NO_DISPONIBLE'),
+    const e = error(503, 'RECURSO_NO_DISPONIBLE', {
       mensaje:
         'No fue posible cargar el contenido en este momento. Inténtalo de nuevo más tarde.',
-    };
+    });
     const estado = conversationReducer(crearEstadoInicial(ID), {
       type: 'ERROR',
       error: e,

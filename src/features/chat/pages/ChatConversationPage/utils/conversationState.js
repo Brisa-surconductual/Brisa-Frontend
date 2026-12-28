@@ -1,15 +1,14 @@
 import {
+  clasificarErrorEnvio,
+  esNodoDesactualizado,
+  requiereRecuperacion,
+} from '../../../services/errorConversacion.js';
+import {
   anteponerSinDuplicar,
   mapHistorial,
 } from '../../../services/historialInteracciones.js';
 import { esIdSesionValido } from '../../../services/nodoActual.js';
-import { ESTADO_SESION } from '../../../types/index.js';
-
-import {
-  ACCION_ERROR_ENVIO,
-  CODIGOS_RECUPERAR,
-  clasificarErrorEnvio,
-} from './envio.js';
+import { ACCION_ERROR_ENVIO, ESTADO_SESION } from '../../../types/index.js';
 
 export const ESTADO_CONVERSACION = Object.freeze({
   CARGANDO: 'CARGANDO',
@@ -385,7 +384,7 @@ function alFallarEnvio(state, error) {
     // se muestra con la opción de volver al chat; nunca hay bucle.
     case ACCION_ERROR_ENVIO.RECUPERAR:
       if (!state.recuperacionUsada) return recuperar(state, error);
-      if (error?.codigo === 'NODO_DESACTUALIZADO') {
+      if (esNodoDesactualizado(error)) {
         return resincronizar(state, error);
       }
       return { ...state, estado: ERROR_ENVIO, envio: null, errorEnvio: error };
@@ -437,10 +436,7 @@ export function conversationReducer(state, action) {
 
       // RF-37: un estado inconsistente al consultar la conversación se
       // recupera con /iniciar, una sola vez.
-      if (
-        CODIGOS_RECUPERAR.includes(action.error?.codigo) &&
-        !state.recuperacionUsada
-      ) {
+      if (requiereRecuperacion(action.error) && !state.recuperacionUsada) {
         return recuperar(state, action.error);
       }
 
