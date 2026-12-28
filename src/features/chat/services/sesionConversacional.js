@@ -1,5 +1,6 @@
-import { CHAT_CLIENT_ERROR } from '../api/chatApiUtils.js';
-import { CHAT_ERROR_CODE } from '../types/chatErrorCodes.js';
+import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
+
+import { CHAT_CLIENT_ERROR, CHAT_ERROR_CODE } from '../types/chatErrorCodes.js';
 import { ESTADO_SESION } from '../types/estadosChat.js';
 
 import { diaHabilitacion } from '../utils/diaHabilitacion.js';
@@ -142,11 +143,11 @@ export function describirAvance(avance) {
 // Qué muestra y qué permite la pantalla de error.
 // El `message` del backend se muestra tal cual (contrato 1.3).
 export function describirErrorInicio(error) {
-  const code = error?.code;
+  const codigo = error?.codigo;
   const status = error?.status ?? null;
-  const backendMessage = error?.backendMessage?.trim() ?? '';
+  const mensajeBackend = error?.mensaje?.trim() ?? '';
 
-  if (code === CHAT_CLIENT_ERROR.SIN_CONEXION) {
+  if (codigo === API_ERROR_CLIENTE.SIN_CONEXION) {
     return {
       mensaje: MENSAJE_SIN_CONEXION,
       reintentable: true,
@@ -155,48 +156,48 @@ export function describirErrorInicio(error) {
   }
 
   // El guard de sesión puede responder 401 sin `codigo`.
-  if (code === 'NO_AUTENTICADO' || status === 401) {
+  if (codigo === 'NO_AUTENTICADO' || status === 401) {
     return {
-      mensaje: backendMessage || 'Debe iniciar sesión para acceder al chat.',
+      mensaje: mensajeBackend || 'Debe iniciar sesión para acceder al chat.',
       reintentable: false,
       requiereLogin: true,
     };
   }
 
   // La primera unidad aún no empieza: no es un fallo.
-  if (code === 'UNIDAD_NO_INICIADA') {
+  if (codigo === 'UNIDAD_NO_INICIADA') {
     const dia = diaHabilitacion(error.detalles?.habilita_aprox);
     return {
       mensaje: dia
         ? `Tu primera unidad se abre el ${dia}.`
-        : backendMessage || 'Tu primera unidad todavía no se abre.',
+        : mensajeBackend || 'Tu primera unidad todavía no se abre.',
       reintentable: false,
       requiereLogin: false,
       enEspera: true,
     };
   }
 
-  const definicion = CHAT_ERROR_CODE[code];
+  const definicion = CHAT_ERROR_CODE[codigo];
   const reintentable =
-    code === CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA ||
+    codigo === CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA ||
     (definicion ? definicion.reintentable : status !== null && status >= 500);
 
   return {
-    mensaje: backendMessage || MENSAJE_GENERICO,
+    mensaje: mensajeBackend || MENSAJE_GENERICO,
     reintentable,
     requiereLogin: false,
   };
 }
 
-// RF-37: un error de /iniciar (`toChatApiError`) con la forma de D4
-// (`toApiError`) para mostrarlo en la conversación con ApiErrorMessage.
+// RF-37: un error de /iniciar con el `mensaje` y el `reintentable` que le
+// corresponden, para mostrarlo en la conversación con ApiErrorMessage.
 // Reutiliza `describirErrorInicio`: no hay otro catálogo ni otros textos.
 export function errorInicioParaConversacion(error) {
   const { mensaje, reintentable } = describirErrorInicio(error);
 
   return Object.freeze({
     status: error?.status ?? null,
-    codigo: typeof error?.code === 'string' ? error.code : 'DESCONOCIDO',
+    codigo: typeof error?.codigo === 'string' ? error.codigo : 'DESCONOCIDO',
     mensaje,
     campo: null,
     reintentable,

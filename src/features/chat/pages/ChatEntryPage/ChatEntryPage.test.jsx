@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { describirErrorInicio } from '../../services/sesionConversacional.js';
 import { ESTADO_PANTALLA_ENTRADA } from '../../types/estadoPantallaEntrada.js';
 
@@ -137,11 +139,18 @@ describe('ChatEntryPage (RF-24)', () => {
   it('antes de la primera unidad informa cuándo empieza, sin tratarlo como error', () => {
     const html = render({
       estado: ESTADO_PANTALLA_ENTRADA.ERROR,
-      error: describirErrorInicio({
-        code: 'UNIDAD_NO_INICIADA',
-        status: 409,
-        detalles: { habilita_aprox: '2026-12-08T05:00:00.000Z' },
-      }),
+      error: describirErrorInicio(
+        toApiError({
+          response: {
+            status: 409,
+            data: {
+              codigo: 'UNIDAD_NO_INICIADA',
+              message: 'La unidad no ha iniciado.',
+              detalles: { habilita_aprox: '2026-12-08T05:00:00.000Z' },
+            },
+          },
+        }),
+      ),
     });
 
     expect(html).toContain('Tu primera unidad se abre el 8 de diciembre.');
