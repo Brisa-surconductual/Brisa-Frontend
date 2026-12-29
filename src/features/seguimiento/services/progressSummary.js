@@ -1,5 +1,3 @@
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
-
 import {
   INDICATOR_STATE,
   TREND_VALUE,
@@ -21,6 +19,7 @@ import {
 import { formatCalculationTime } from '../utils/consumptionFrequencyFormat.js';
 
 import { TREND_TITLE } from './consumptionFrequency.js';
+import { classifyLoadError, toLoadErrorDisplay } from './loadError.js';
 import { interpretStreak, isValidStreakResponse } from './streak.js';
 
 /*
@@ -347,30 +346,9 @@ export function interpretSummary(data) {
   };
 }
 
-/*
- * Errores del contrato (401 `NO_AUTENTICADO`, 403 `ROL_NO_PERMITIDO`),
- * decididos por `status` (C-ERR-9). El 403 no muestra el mensaje del
- * backend; el resto lo muestra tal cual cuando existe.
- */
-export function classifySummaryError(error) {
-  const offline =
-    error?.codigo === API_ERROR_CLIENTE.SIN_CONEXION || error?.status == null;
-
-  if (offline) return { status: L.CONNECTION_ERROR, message: '', canRetry: true };
-  if (error.status === 401) return { status: L.UNAUTHENTICATED, message: '', canRetry: false };
-  if (error.status === 403) {
-    return { status: L.DENIED, message: SUMMARY_ERROR_TEXT.denied, canRetry: false };
-  }
-
-  const backendMessage =
-    error.codigo === API_ERROR_CLIENTE.DESCONOCIDO ? '' : (error.mensaje ?? '');
-
-  return {
-    status: L.SERVER_ERROR,
-    message: backendMessage || SUMMARY_ERROR_TEXT.failure,
-    canRetry: error.reintentable === true,
-  };
-}
+// Errores del contrato: 401 `NO_AUTENTICADO` y 403 `ROL_NO_PERMITIDO`.
+export const classifySummaryError = (error) =>
+  classifyLoadError(error, L, SUMMARY_ERROR_TEXT);
 
 export const invalidSummaryResponse = () => ({
   status: L.INVALID_RESPONSE,
@@ -378,10 +356,4 @@ export const invalidSummaryResponse = () => ({
   canRetry: true,
 });
 
-// Forma que espera `ApiErrorMessage` (sin conexión usa su texto común).
-export const toSummaryErrorDisplay = (failure) => ({
-  codigo:
-    failure.status === L.CONNECTION_ERROR ? API_ERROR_CLIENTE.SIN_CONEXION : null,
-  mensaje: failure.message,
-  reintentable: failure.canRetry,
-});
+export const toSummaryErrorDisplay = (failure) => toLoadErrorDisplay(failure, L);

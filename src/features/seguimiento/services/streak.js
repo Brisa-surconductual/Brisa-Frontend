@@ -1,5 +1,3 @@
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
-
 import { INDICATOR_STATE } from '../types/consumptionFrequency.js';
 import {
   STREAK_BREAK_CAUSE,
@@ -15,6 +13,8 @@ import {
   formatDayLong,
   parseIsoDay,
 } from '../utils/consumptionFrequencyFormat.js';
+
+import { classifyLoadError, toLoadErrorDisplay } from './loadError.js';
 
 /*
  * RF-59 v2.3: interpreta `GET /seguimiento/me/racha` para la tarjeta. La
@@ -128,30 +128,9 @@ export function interpretStreak(data) {
   };
 }
 
-/*
- * Errores del contrato (401 `NO_AUTENTICADO`, 403 `ROL_NO_PERMITIDO`),
- * decididos por `status` (C-ERR-9). El 403 no muestra el mensaje del
- * backend; el resto lo muestra tal cual cuando existe.
- */
-export function classifyStreakError(error) {
-  const offline =
-    error?.codigo === API_ERROR_CLIENTE.SIN_CONEXION || error?.status == null;
-
-  if (offline) return { status: L.CONNECTION_ERROR, message: '', canRetry: true };
-  if (error.status === 401) return { status: L.UNAUTHENTICATED, message: '', canRetry: false };
-  if (error.status === 403) {
-    return { status: L.DENIED, message: STREAK_ERROR_TEXT.denied, canRetry: false };
-  }
-
-  const backendMessage =
-    error.codigo === API_ERROR_CLIENTE.DESCONOCIDO ? '' : (error.mensaje ?? '');
-
-  return {
-    status: L.SERVER_ERROR,
-    message: backendMessage || STREAK_ERROR_TEXT.failure,
-    canRetry: error.reintentable === true,
-  };
-}
+// Errores del contrato: 401 `NO_AUTENTICADO` y 403 `ROL_NO_PERMITIDO`.
+export const classifyStreakError = (error) =>
+  classifyLoadError(error, L, STREAK_ERROR_TEXT);
 
 export const invalidStreakResponse = () => ({
   status: L.INVALID_RESPONSE,
@@ -159,10 +138,4 @@ export const invalidStreakResponse = () => ({
   canRetry: true,
 });
 
-// Forma que espera `ApiErrorMessage` (sin conexión usa su texto común).
-export const toStreakErrorDisplay = (failure) => ({
-  codigo:
-    failure.status === L.CONNECTION_ERROR ? API_ERROR_CLIENTE.SIN_CONEXION : null,
-  mensaje: failure.message,
-  reintentable: failure.canRetry,
-});
+export const toStreakErrorDisplay = (failure) => toLoadErrorDisplay(failure, L);

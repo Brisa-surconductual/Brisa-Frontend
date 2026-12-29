@@ -1,5 +1,3 @@
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
-
 import {
   TREND_VALUE,
   UNIT_STATE,
@@ -19,6 +17,8 @@ import {
 } from '../types/indicatorHistory.js';
 import { LEVEL_TEXT, PROGRESS_LEVEL } from '../types/progressSummary.js';
 import { parseIsoDay, vapeCount } from '../utils/consumptionFrequencyFormat.js';
+
+import { classifyLoadError, toLoadErrorDisplay } from './loadError.js';
 
 /*
  * RF-71 y RF-76: interpreta `GET /seguimiento/me/historico`. Los valores ya
@@ -260,38 +260,21 @@ export function interpretHistory(data, { indicator, lastUnits = null } = {}) {
 }
 
 /*
- * Errores del contrato (400 `INDICADOR_NO_VALIDO` o `PARAMETRO_INVALIDO`,
- * 401 `NO_AUTENTICADO`, 403 `ROL_NO_PERMITIDO`, 500
- * `ERROR_CONSULTA_HISTORICO`), decididos por `status` (C-ERR-9). El 403 no
- * muestra el mensaje del backend; el resto lo muestra tal cual cuando existe.
+ * Errores del contrato: 400 `INDICADOR_NO_VALIDO` o `PARAMETRO_INVALIDO`,
+ * 401 `NO_AUTENTICADO`, 403 `ROL_NO_PERMITIDO` y 500
+ * `ERROR_CONSULTA_HISTORICO`.
  */
 export function classifyHistoryError(error) {
-  const offline =
-    error?.codigo === API_ERROR_CLIENTE.SIN_CONEXION || error?.status == null;
-
-  if (offline) return { status: L.CONNECTION_ERROR, message: '', canRetry: true };
-  if (error.status === 401) return { status: L.UNAUTHENTICATED, message: '', canRetry: false };
-  if (error.status === 403) {
-    return { status: L.DENIED, message: HISTORY_ERROR_TEXT.denied, canRetry: false };
-  }
-
-  const backendMessage =
-    error.codigo === API_ERROR_CLIENTE.DESCONOCIDO ? '' : (error.mensaje ?? '');
+  const isBadRequest = error?.status === 400;
+  const failure = classifyLoadError(error, L, {
+    denied: HISTORY_ERROR_TEXT.denied,
+    failure: isBadRequest ? HISTORY_ERROR_TEXT.badRequest : HISTORY_ERROR_TEXT.failure,
+  });
 
   // Los filtros salen de catálogos cerrados: un 400 no se arregla reintentando.
-  if (error.status === 400) {
-    return {
-      status: L.BAD_REQUEST,
-      message: backendMessage || HISTORY_ERROR_TEXT.badRequest,
-      canRetry: false,
-    };
-  }
-
-  return {
-    status: L.SERVER_ERROR,
-    message: backendMessage || HISTORY_ERROR_TEXT.failure,
-    canRetry: error.reintentable === true,
-  };
+  return isBadRequest && failure.status === L.SERVER_ERROR
+    ? { ...failure, status: L.BAD_REQUEST, canRetry: false }
+    : failure;
 }
 
 export const invalidHistoryResponse = () => ({
@@ -300,10 +283,4 @@ export const invalidHistoryResponse = () => ({
   canRetry: true,
 });
 
-// Forma que espera `ApiErrorMessage` (sin conexión usa su texto común).
-export const toHistoryErrorDisplay = (failure) => ({
-  codigo:
-    failure.status === L.CONNECTION_ERROR ? API_ERROR_CLIENTE.SIN_CONEXION : null,
-  mensaje: failure.message,
-  reintentable: failure.canRetry,
-});
+export const toHistoryErrorDisplay = (failure) => toLoadErrorDisplay(failure, L);
