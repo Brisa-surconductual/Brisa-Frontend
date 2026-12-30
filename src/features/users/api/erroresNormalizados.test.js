@@ -10,6 +10,7 @@ import {
 } from '../test-utils/fakeBackend.js';
 import { iniciarSesion } from './inicioSesion.jsx';
 import { obtenerConsentimiento } from './obtenerConsetimiento.jsx';
+import { obtenerEstadisticasPrograma } from './obtenerEstadisticasPrograma.js';
 import { registroUsuario } from './resgistratio.jsx';
 import { validarConsentimiento } from './validacionConsetimeinto.jsx';
 
@@ -32,6 +33,11 @@ const FUNCTIONS = [
     () => validarConsentimiento({}),
   ],
   ['registroUsuario', '/usuarios/crear/estudiante', () => registroUsuario({})],
+  [
+    'obtenerEstadisticasPrograma',
+    '/usuarios/estadisticas-programa',
+    obtenerEstadisticasPrograma,
+  ],
 ];
 
 let backend;

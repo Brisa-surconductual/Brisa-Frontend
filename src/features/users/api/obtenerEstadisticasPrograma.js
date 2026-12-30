@@ -1,10 +1,19 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 export async function obtenerEstadisticasPrograma({ signal } = {}) {
-  const { data } = await apiClient.get('/usuarios/estadisticas-programa', {
-    signal,
-    timeout: 30000,
-  });
+  let data;
+
+  // Solo la petición: la respuesta inválida de abajo es un error local.
+  try {
+    ({ data } = await apiClient.get('/usuarios/estadisticas-programa', {
+      signal,
+      timeout: 30000,
+    }));
+  } catch (error) {
+    throw toApiError(error);
+  }
+
   const counters = [
     data?.estudiantesActivos,
     data?.conRegistroCompleto,

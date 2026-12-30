@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { obtenerEstadisticasPrograma } from './obtenerEstadisticasPrograma.js';
 vi.mock('@/shared/utils/apiClient.jsx', () => ({
   apiClient: { get: vi.fn() },
@@ -44,7 +45,7 @@ describe('Contrato de estadísticas administrativas', () => {
     await expect(obtenerEstadisticasPrograma()).rejects.toThrow('no es válida');
   });
   it('propaga los errores HTTP para distinguir sesión y permisos', async () => {
-    const error = { response: { status: 403 } };
+    const error = toApiError({ response: { status: 403 } });
     apiClient.get.mockRejectedValue(error);
     await expect(obtenerEstadisticasPrograma()).rejects.toBe(error);
   });
