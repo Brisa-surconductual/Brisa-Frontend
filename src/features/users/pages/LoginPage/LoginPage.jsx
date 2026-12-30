@@ -6,13 +6,13 @@ import {
 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
+import { formatLoginCountdown } from '@/features/users/services/loginSecurity.js';
 import { BrisaLogo } from '@/shared/components/brand/BrisaLogo/index.js';
 
 import { LoginBrandPanel } from './components/LoginBrandPanel.jsx';
 import { LoginForm } from './components/LoginForm.jsx';
 import { LoginNotice } from './components/LoginNotice.jsx';
 import { useLoginPage } from './hooks/useLoginPage.js';
-import { formatLoginCountdown } from './utils/loginSecurity.js';
 
 export function LoginPage() {
   const location = useLocation();

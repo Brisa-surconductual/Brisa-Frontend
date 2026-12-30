@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toApiError } from '../../../shared/utils/apiError.js';
 import { iniciarSesion } from './inicioSesion.jsx';
 
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
@@ -25,9 +26,9 @@ describe('API de inicio de sesión RF-02', () => {
   it('envía el token cuando está disponible y conserva los errores del backend', async () => {
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', { setItem });
-    const rejection = {
+    const rejection = toApiError({
       response: { status: 422, data: { codigo: 'CAPTCHA_INVALIDO' } },
-    };
+    });
     post.mockRejectedValue(rejection);
     await expect(
       iniciarSesion({
