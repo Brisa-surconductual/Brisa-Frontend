@@ -1,10 +1,15 @@
 import {USUARIOS} from '../../../shared/utils/constans.jsx';
 import {apiClient} from '../../../shared/utils/apiClient.jsx';
+import { toApiError } from '../../../shared/utils/apiError.js';
 import { CONSENT_STATUS } from '../types/registrationStatus.js';
 
 export const validarConsentimiento = async (payload) => {
-    const { data } = await apiClient.post(`${USUARIOS}/actualizar-consentimiento`, payload);
-    return data;
+    try {
+        const { data } = await apiClient.post(`${USUARIOS}/actualizar-consentimiento`, payload);
+        return data;
+    } catch (error) {
+        throw toApiError(error);
+    }
 }
 
 export async function renovarConsentimientoRegistro({

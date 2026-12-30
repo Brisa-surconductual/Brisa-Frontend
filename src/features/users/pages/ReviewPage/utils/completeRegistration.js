@@ -1,3 +1,4 @@
+import { isCreationUncertain } from '../../../services/registrationErrors.js';
 import { USER_ROLE } from '../../../types/authTypes.js';
 
 /*
@@ -22,15 +23,6 @@ export const REGISTRATION_OUTCOME = Object.freeze({
   // si la cuenta quedó creada.
   CREATION_UNCERTAIN: 'CREATION_UNCERTAIN',
 });
-
-// Respuestas de un intermediario: el backend pudo haber procesado.
-const GATEWAY_STATUSES = Object.freeze([502, 503, 504]);
-
-function isCreationUncertain(error) {
-  const status = error?.response?.status;
-
-  return !status || GATEWAY_STATUSES.includes(status);
-}
 
 function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';

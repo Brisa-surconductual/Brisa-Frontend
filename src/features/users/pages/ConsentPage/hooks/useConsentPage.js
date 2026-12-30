@@ -75,11 +75,10 @@ export function useConsentPage() {
           setIsLoadingConsent(false);
         }
       } catch (error) {
-        // Solo el estado HTTP: el error de axios incluye la
-        // cabecera CSRF de la sesión.
+        // Solo el estado HTTP (C-ERR-11).
         console.error(
           'Error cargando el consentimiento. Estado HTTP:',
-          error?.response?.status ?? 'sin respuesta',
+          error?.status ?? 'sin respuesta',
         );
         if (isMounted) {
           setSubmitError('No pudimos cargar el documento de consentimiento actual.');

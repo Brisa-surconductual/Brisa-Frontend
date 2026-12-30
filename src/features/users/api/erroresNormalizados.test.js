@@ -9,6 +9,9 @@ import {
   reply,
 } from '../test-utils/fakeBackend.js';
 import { iniciarSesion } from './inicioSesion.jsx';
+import { obtenerConsentimiento } from './obtenerConsetimiento.jsx';
+import { registroUsuario } from './resgistratio.jsx';
+import { validarConsentimiento } from './validacionConsetimeinto.jsx';
 
 // Función, final de la URL y llamada. `sesion`, `logout` y
 // `actividadSesion` siguen lanzando el error de axios: `app/` lo lee.
@@ -18,6 +21,17 @@ const FUNCTIONS = [
     '/usuarios/iniciar-sesion',
     () => iniciarSesion({ email: 'qa@example.com', password: 'Clave123!' }),
   ],
+  [
+    'obtenerConsentimiento',
+    '/usuarios/consetimeinto-vigente',
+    obtenerConsentimiento,
+  ],
+  [
+    'validarConsentimiento',
+    '/usuarios/actualizar-consentimiento',
+    () => validarConsentimiento({}),
+  ],
+  ['registroUsuario', '/usuarios/crear/estudiante', () => registroUsuario({})],
 ];
 
 let backend;

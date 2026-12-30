@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 
 import { getApiErrorText } from '../../../services/apiErrorText.js';
+import { isRegistrationPassInvalid } from '../../../services/registrationErrors.js';
 
 import { useAuth } from '@/app/providers/index.js';
 
@@ -152,7 +153,7 @@ export function useReviewPage() {
       ) {
         const { error } = result;
 
-        if (error?.response?.data?.codigo === 'PASE_REGISTRO_INVALIDO') {
+        if (isRegistrationPassInvalid(error)) {
           navigate('/registro/cuenta', {
             replace: true,
             state: {

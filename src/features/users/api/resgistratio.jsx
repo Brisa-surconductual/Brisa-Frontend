@@ -1,5 +1,6 @@
 import { USUARIOS } from '../../../shared/utils/constans.jsx';
 import { apiClient } from '../../../shared/utils/apiClient.jsx';
+import { toApiError } from '../../../shared/utils/apiError.js';
 
 
 export const registroUsuario = async (usuario) => {
@@ -11,6 +12,6 @@ export const registroUsuario = async (usuario) => {
 
     return response.data;
   } catch (error) {
-    throw error;
+    throw toApiError(error);
   }
 };

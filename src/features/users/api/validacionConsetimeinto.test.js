@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../shared/utils/apiClient.jsx';
+import { toApiError } from '../../../shared/utils/apiError.js';
 import { USUARIOS } from '../../../shared/utils/constans.jsx';
 import { renovarConsentimientoRegistro } from './validacionConsetimeinto.jsx';
 
@@ -52,9 +53,9 @@ describe('renovación del consentimiento de registro', () => {
   it.each([400, 401, 404, 500])(
     'conserva el fallo HTTP %s y no devuelve una aceptación exitosa',
     async (status) => {
-      const error = {
+      const error = toApiError({
         response: { status, data: { message: 'No se pudo actualizar' } },
-      };
+      });
       apiClient.post.mockRejectedValue(error);
       await expect(
         renovarConsentimientoRegistro({
