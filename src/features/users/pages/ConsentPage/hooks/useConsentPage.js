@@ -220,7 +220,7 @@ export function useConsentPage() {
         navigate('/registro/linea-base');
       }
       
-    } catch (error) {
+    } catch {
       setSubmitError('No pudimos guardar el consentimiento. Intenta de nuevo.');
       setIsSubmitting(false);
     } finally {
