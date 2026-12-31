@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { NotificationContentPage } from './NotificationContentPage.jsx';
 
 const bank = vi.hoisted(() => ({ value: null }));
+const traceability = vi.hoisted(() => vi.fn());
 
+vi.mock('../../hooks/useNotificationTraceability.js', () => ({
+  useNotificationTraceability: traceability,
+}));
 vi.mock('./hooks/useMessageBank.js', () => ({
   useMessageBank: () => bank.value,
 }));
@@ -38,14 +42,21 @@ function render(changes) {
 }
 
 describe('Página de notificaciones', () => {
-  it('tiene las tres pestañas, con una sola en el tabulador', () => {
+  it('tiene las cuatro pestañas, con una sola en el tabulador', () => {
     const html = render();
 
     expect(html).toContain('Mensajes');
     expect(html).toContain('Términos restringidos');
     expect(html).toContain('Horarios y límites');
-    expect(html.match(/role="tab"/g)).toHaveLength(3);
-    expect(html.match(/tabindex="-1"/g)).toHaveLength(2);
+    expect(html).toContain('Trazabilidad');
+    expect(html.match(/role="tab"/g)).toHaveLength(4);
+    expect(html.match(/tabindex="-1"/g)).toHaveLength(3);
+  });
+
+  it('no consulta la trazabilidad si su pestaña no está abierta', () => {
+    render();
+
+    expect(traceability).not.toHaveBeenCalled();
   });
 
   it('distingue la carga de la lista vacía', () => {

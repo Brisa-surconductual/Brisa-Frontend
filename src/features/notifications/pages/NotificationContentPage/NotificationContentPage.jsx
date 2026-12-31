@@ -9,6 +9,7 @@ import { SelectField } from '@/shared/components/ui/SelectField/index.js';
 import { NotificationMessageCard } from '../../components/NotificationMessageCard/index.js';
 import { NotificationMessageForm } from '../../components/NotificationMessageForm/index.js';
 import { NotificationSettingsPanel } from '../../components/NotificationSettingsPanel/index.js';
+import { NotificationTraceabilityPanel } from '../../components/NotificationTraceabilityPanel/index.js';
 import { RestrictedTermsEditor } from '../../components/RestrictedTermsEditor/index.js';
 import {
   MESSAGE_STATE,
@@ -25,6 +26,7 @@ const TABS = Object.freeze([
   { id: 'mensajes', label: 'Mensajes' },
   { id: 'terminos', label: 'Términos restringidos' },
   { id: 'envio', label: 'Horarios y límites' },
+  { id: 'trazabilidad', label: 'Trazabilidad' },
 ]);
 
 const STATE_OPTIONS = Object.freeze([
@@ -35,8 +37,9 @@ const STATE_OPTIONS = Object.freeze([
 const MUTED = 'm-0 text-[var(--text-secondary)]';
 
 /*
- * Notificaciones: banco de mensajes y términos restringidos (RF-138) y
- * reglas de envío (RF-137). Las reglas las aplica el backend (M07).
+ * Notificaciones: banco de mensajes y términos restringidos (RF-138),
+ * reglas de envío (RF-137) y trazabilidad de envíos (RF-165). Las reglas
+ * las aplica el backend (M07).
  */
 export function NotificationContentPage() {
   const [tab, setTab] = useState(TABS[0].id);
@@ -83,7 +86,7 @@ export function NotificationContentPage() {
         </h1>
         <p className={MUTED}>
           Mensajes que se envían a los estudiantes, palabras que no pueden
-          aparecer en ellos y cuándo pueden enviarse.
+          aparecer en ellos, cuándo pueden enviarse y qué pasó con los envíos.
         </p>
       </header>
 
@@ -134,6 +137,7 @@ export function NotificationContentPage() {
             onRetry={settings.retry}
           />
         )}
+        {tab === 'trazabilidad' && <NotificationTraceabilityPanel />}
       </section>
 
       <ConfirmationDialog
