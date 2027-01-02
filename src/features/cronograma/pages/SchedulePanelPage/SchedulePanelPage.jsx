@@ -76,7 +76,7 @@ export function SchedulePanelPage() {
       } catch (error) {
         if (mounted)
           setLoadError(
-            error.response?.status === 401
+            error?.status === 401
               ? 'Tu sesión terminó. Inicia sesión nuevamente.'
               : 'No pudimos actualizar el cronograma. Recarga la página para reintentar.',
           );

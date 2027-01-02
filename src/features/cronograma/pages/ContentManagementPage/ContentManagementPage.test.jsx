@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   findAll,
@@ -54,6 +55,19 @@ beforeEach(() => {
 });
 
 describe('Catálogo de contenidos', () => {
+  it.each([
+    ['mensaje', toApiError({ response: { status: 409, data: { message: 'Contenido en uso.' } } }), 'Contenido en uso.'],
+    ['arreglo', toApiError({ response: { status: 400, data: { message: ['Uno.', 'Dos.'] } } }), 'Uno. Dos.'],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No pudimos eliminar el contenido. Verifica su estado e intenta nuevamente.'],
+  ])('un fallo al eliminar se muestra y conserva el contenido: %s', async (_caso, error, esperado) => {
+    mocks.eliminar.mockRejectedValue(error);
+    const tree = renderDirect(ContentManagementPage, loaded({ [S.pendingDelete]: LIBRE }));
+    await findAll(tree, (el) => el.type === ConfirmationDialog)[0].props.onConfirm();
+
+    expect(hookStub.setters[S.loadError]).toHaveBeenLastCalledWith(esperado);
+    expect(hookStub.setters[S.contents]).not.toHaveBeenCalled();
+  });
+
   it('CP-01 muestra los contenidos recibidos con tipo, preparación y recursos', () => {
     const html = markup(loaded());
 

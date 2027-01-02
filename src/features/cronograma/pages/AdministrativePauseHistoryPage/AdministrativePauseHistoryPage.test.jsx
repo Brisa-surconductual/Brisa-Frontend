@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { findAll, hookStub, renderDirect } from '../../test-utils/directRender.js';
 import { AdministrativePauseCard } from '../../components/AdministrativePauseCard/AdministrativePauseCard.jsx';
 import { AdministrativePauseList } from '../../components/AdministrativePauseList/AdministrativePauseList.jsx';
+import { getAdministrativeBreak } from '../../api/pausasAdministrativas/getAdministrativeBreak';
 import { AdministrativePauseHistoryPage } from './AdministrativePauseHistoryPage.jsx';
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn(), anular: vi.fn() }));
@@ -89,16 +91,22 @@ describe('Historial de pausas', () => {
     expect(hookStub.setters[S.success]).toHaveBeenCalledWith('Pausa administrativa anulada correctamente.');
   });
 
-  it('CP-11 un error al anular se muestra y no marca la pausa como anulada', async () => {
+  it.each([
+    ['mensaje', toApiError({ response: { status: 409, data: { message: 'La pausa ya terminó.' } } }), 'La pausa ya terminó.', 409],
+    ['arreglo', toApiError({ response: { status: 400, data: { message: ['Uno.', 'Dos.'] } } }), 'Uno. Dos.', 400],
+    ['sin conexión', toApiError(new Error('Network Error')), 'No fue posible anular la pausa administrativa.', 'sin respuesta'],
+    ['error local', new Error('Texto local.'), 'Texto local.', 'sin respuesta'],
+  ])('CP-11 un error al anular se muestra y no marca la pausa como anulada: %s', async (_caso, error, esperado, estado) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.anular.mockRejectedValue({ response: { status: 409, data: { message: 'La pausa ya terminó.' } } });
+    mocks.anular.mockRejectedValue(error);
     const open = renderDirect(AdministrativePauseHistoryPage, loaded({ [S.selected]: PAUSES[0] }));
 
     await findAll(open, (el) => el.type === ConfirmationDialog)[0].props.onConfirm();
 
     expect(hookStub.setters[S.pauses]).not.toHaveBeenCalled();
-    expect(hookStub.setters[S.actionError]).toHaveBeenCalledWith('La pausa ya terminó.');
-    expect(markup(loaded({ [S.actionError]: 'La pausa ya terminó.' }))).toMatch(/role="alert"[\s\S]*La pausa ya terminó\./);
+    expect(hookStub.setters[S.actionError]).toHaveBeenLastCalledWith(esperado);
+    expect(console.error.mock.calls).toEqual([['Error al anular la pausa. Estado HTTP:', estado]]);
+    expect(markup(loaded({ [S.actionError]: esperado }))).toMatch(new RegExp(`role="alert"[\\s\\S]*${esperado}`));
     console.error.mockRestore();
   });
 
@@ -106,6 +114,21 @@ describe('Historial de pausas', () => {
     const tree = AdministrativePauseCard({ pause: PAUSES[0], disabled: true });
 
     expect(renderToStaticMarkup(tree)).toMatch(/<button[^>]*disabled=""[\s\S]*Anular pausa/);
+  });
+
+  it.each([
+    ['5xx', toApiError({ response: { status: 500 } }), 500],
+    ['sin conexión', toApiError(new Error('Network Error')), 'sin respuesta'],
+  ])('CP-17 un fallo de carga es error, no historial vacío: %s', async (_caso, error, estado) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(getAdministrativeBreak).mockRejectedValue(error);
+    renderDirect(AdministrativePauseHistoryPage);
+    hookStub.effects[0]();
+    await vi.waitFor(() => expect(hookStub.setters[S.loading]).toHaveBeenLastCalledWith(false));
+
+    expect(hookStub.setters[S.loadError]).toHaveBeenCalledWith('No pudimos cargar las pausas administrativas. Intenta nuevamente.');
+    expect(console.error.mock.calls).toEqual([['Error cargando pausas administrativas. Estado HTTP:', estado]]);
+    console.error.mockRestore();
   });
 
   it('CP-17 carga, error y vacío se distinguen', () => {

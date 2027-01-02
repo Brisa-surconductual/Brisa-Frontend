@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
 import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/index.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import {
   findAll,
@@ -228,7 +229,7 @@ describe('Asociar contenidos', () => {
 
   it('CP-17 si un nodo del flujo usa el contenido, muestra el motivo del backend', async () => {
     const message = 'El contenido está asociado a un nodo del flujo de la unidad.';
-    mocks.eliminar.mockRejectedValue({ response: { status: 409, data: { message } } });
+    mocks.eliminar.mockRejectedValue(toApiError({ response: { status: 409, data: { message } } }));
     const open = render(loaded({ [S.pendingDelete]: { id: 'a-1', contentTitle: 'x' } }));
     const [confirm] = findAll(open, (el) => el.type === ConfirmationDialog);
 
@@ -336,7 +337,7 @@ describe('Asociar contenidos', () => {
     [409, 'Un contenido no puede estar asociado a más de una unidad temporal dentro del mismo cronograma.'],
     [422, 'El contenido debe tener recursos listos antes de programarse.'],
   ])('CP-15 el rechazo %i se muestra con el mensaje del backend y no refresca', async (status, message) => {
-    mocks.asociar.mockRejectedValue({ response: { status, data: { message } } });
+    mocks.asociar.mockRejectedValue(toApiError({ response: { status, data: { message } } }));
     render(loaded());
 
     await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
@@ -345,9 +346,29 @@ describe('Asociar contenidos', () => {
     expect(mocks.catalogo).not.toHaveBeenCalled();
   });
 
+  it('sin conexión, asociar y desvincular muestran su texto alternativo', async () => {
+    const sinConexion = toApiError(new Error('Network Error'));
+    mocks.asociar.mockRejectedValue(sinConexion);
+    render(loaded());
+    await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });
+    expect(hookStub.setters[S.loadError]).toHaveBeenLastCalledWith(
+      'No pudimos asociar el contenido a la unidad temporal. Intenta nuevamente.',
+    );
+    expect(hookStub.setters[S.success]).not.toHaveBeenCalledWith(
+      'Contenido asociado correctamente a esta unidad temporal.',
+    );
+
+    mocks.eliminar.mockRejectedValue(sinConexion);
+    const open = render(loaded({ [S.pendingDelete]: { id: 'a-1', contentTitle: 'x' } }));
+    await findAll(open, (el) => el.type === ConfirmationDialog)[0].props.onConfirm();
+    expect(hookStub.setters[S.loadError]).toHaveBeenLastCalledWith(
+      'No pudimos desvincular el contenido de la unidad temporal.',
+    );
+  });
+
   it('CP-15 el rechazo del backend se muestra tal cual en role="alert"', async () => {
     const message = 'El contenido ya está asociado a la unidad.';
-    mocks.asociar.mockRejectedValue({ response: { status: 409, data: { message } } });
+    mocks.asociar.mockRejectedValue(toApiError({ response: { status: 409, data: { message } } }));
     render(loaded());
 
     await mocks.associateOptions.onValidSubmit({ contentId: 'c-libre' });

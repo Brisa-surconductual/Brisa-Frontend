@@ -218,11 +218,10 @@ export function TemporalUnitDetailPage() {
       setIsEditModalOpen(false);
     } catch (error) {
       setFormError(getApiErrorMessage(error, 'No fue posible actualizar la unidad.'));
-      // Solo el estado HTTP: el error de axios incluye el
-      // payload y la cabecera CSRF.
+      // Solo el estado HTTP (C-ERR-11).
       console.error(
         'Error al actualizar la unidad. Estado HTTP:',
-        error?.response?.status ?? 'sin respuesta',
+        error?.status ?? 'sin respuesta',
       );
     } finally {
       setIsSubmitting(false);
@@ -245,26 +244,17 @@ export function TemporalUnitDetailPage() {
         handleBack();
       }, 1500);
     } catch (error) {
-      // Solo el estado HTTP: el error de axios incluye el
-      // payload y la cabecera CSRF.
+      // Solo el estado HTTP (C-ERR-11).
       console.error(
         'Error al eliminar la unidad. Estado HTTP:',
-        error?.response?.status ?? 'sin respuesta',
+        error?.status ?? 'sin respuesta',
       );
-      
-      const data = error.response?.data;
-      let mensajeDelBack = 'No fue posible eliminar la unidad temporal.';
-      
-      if (data?.message) {
-        mensajeDelBack = Array.isArray(data.message) ? data.message[0] : data.message;
-      } else if (error.message && !error.isAxiosError && !error.response) {
-        // El `message` de axios es técnico y en inglés: se usa el respaldo.
-        mensajeDelBack = error.message;
-      }
       
       setIsDeleteDialogOpen(false);
       
-      setActionError(mensajeDelBack);
+      setActionError(
+        getApiErrorMessage(error, 'No fue posible eliminar la unidad temporal.'),
+      );
     }
   }
 

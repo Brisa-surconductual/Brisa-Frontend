@@ -1,5 +1,6 @@
 import {CRONOGRAMA} from '../../../../shared/utils/constans'
 import {apiClient} from '../../../../shared/utils/apiClient';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 export const crearUnidadTemporal = async (unidadTemporal) => {
     try{
@@ -7,6 +8,6 @@ export const crearUnidadTemporal = async (unidadTemporal) => {
         return data;
 
     }catch (error) {
-        throw error;
+        throw toApiError(error);
     }
 }

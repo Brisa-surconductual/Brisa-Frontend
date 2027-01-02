@@ -20,7 +20,7 @@ export function useCurrentContents() {
       } catch (error) {
         if (active) {
           setContents([]);
-          if (error.response?.status !== 404)
+          if (error?.status !== 404)
             setError(currentContentError(error));
         }
       } finally {

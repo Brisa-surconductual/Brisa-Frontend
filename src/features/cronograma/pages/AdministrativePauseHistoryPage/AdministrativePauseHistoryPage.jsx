@@ -11,6 +11,7 @@ import { ConfirmationDialog } from '@/shared/components/ui/ConfirmationDialog/in
 
 import { getAdministrativeBreak } from '@/features/cronograma/api/pausasAdministrativas/getAdministrativeBreak';
 import { annularAdministrativeBreak } from '@/features/cronograma/api/pausasAdministrativas/annularAdministrativeBreal';
+import { getApiErrorMessage } from '@/features/cronograma/utils/apiErrorMessage.js';
 
 export function AdministrativePauseHistoryPage() {
   
@@ -32,11 +33,10 @@ export function AdministrativePauseHistoryPage() {
         const dataArray = Array.isArray(response) ? response : (response?.data || []);
         setPauses(dataArray);
       } catch (error) {
-        // Solo el estado HTTP: el error de axios incluye la
-        // cabecera CSRF de la sesión.
+        // Solo el estado HTTP (C-ERR-11).
         console.error(
           'Error cargando pausas administrativas. Estado HTTP:',
-          error?.response?.status ?? 'sin respuesta',
+          error?.status ?? 'sin respuesta',
         );
         setLoadError(
           'No pudimos cargar las pausas administrativas. Intenta nuevamente.',
@@ -80,24 +80,18 @@ export function AdministrativePauseHistoryPage() {
       setSelectedPause(null);
 
     } catch (error) {
-      // Solo el estado HTTP: el error de axios incluye la URL
-      // con el identificador del estudiante y la cabecera CSRF.
+      // Solo el estado HTTP (C-ERR-11).
       console.error(
         'Error al anular la pausa. Estado HTTP:',
-        error?.response?.status ?? 'sin respuesta',
+        error?.status ?? 'sin respuesta',
       );
 
-      const data = error.response?.data;
-      let mensajeDelBack = 'No fue posible anular la pausa administrativa.';
-
-      if (data?.message) {
-        mensajeDelBack = Array.isArray(data.message) ? data.message[0] : data.message;
-      } else if (error.message && !error.isAxiosError && !error.response) {
-        // El `message` de axios es técnico y en inglés: se usa el respaldo.
-        mensajeDelBack = error.message;
-      }
-
-      setActionError(mensajeDelBack);
+      setActionError(
+        getApiErrorMessage(
+          error,
+          'No fue posible anular la pausa administrativa.',
+        ),
+      );
       setSelectedPause(null);
     } finally {
       setIsSubmitting(false);

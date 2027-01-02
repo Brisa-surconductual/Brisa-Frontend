@@ -1,5 +1,6 @@
 import { CRONOGRAMA } from '../../../../shared/utils/constans.jsx';
 import { apiClient } from '../../../../shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 export const actualizarRecursoContenido = async ({
   resourceId,
@@ -41,10 +42,14 @@ export const actualizarRecursoContenido = async ({
     payload.tamano_bytes = sizeBytes;
   }
 
-  const { data } = await apiClient.patch(
-    `${CRONOGRAMA}/recursos/${encodeURIComponent(resourceId)}`,
-    payload,
-  );
+  try {
+    const { data } = await apiClient.patch(
+      `${CRONOGRAMA}/recursos/${encodeURIComponent(resourceId)}`,
+      payload,
+    );
 
-  return data;
+    return data;
+  } catch (error) {
+    throw toApiError(error);
+  }
 };

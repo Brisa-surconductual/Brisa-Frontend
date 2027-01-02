@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { ScheduleManagementPage } from './ScheduleManagementPage.jsx';
 import { getScheduleListErrorMessage } from './hooks/useScheduleList.js';
 
@@ -106,10 +108,10 @@ describe('Listado de cronogramas', () => {
 
 describe('Mensaje de error del listado', () => {
   it('distingue la sesión vencida', () =>
-    expect(getScheduleListErrorMessage({ response: { status: 401 } })).toContain('sesión'));
+    expect(getScheduleListErrorMessage(toApiError({ response: { status: 401 } }))).toContain('sesión'));
 
   it('usa un mensaje genérico sin detalles técnicos', () =>
-    expect(getScheduleListErrorMessage(new Error('Network Error'))).toBe(
+    expect(getScheduleListErrorMessage(toApiError(new Error('Network Error')))).toBe(
       'No pudimos cargar los cronogramas. Intenta nuevamente.',
     ));
 });

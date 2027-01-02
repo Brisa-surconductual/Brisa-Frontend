@@ -1,6 +1,7 @@
 export function currentContentError(error) {
-  const status = error.response?.status;
-  const message = error.response?.data?.message;
+  const status = error?.status;
+  const message = error?.mensaje;
+  // Se reconoce por el texto porque el backend no envía `codigo` en este 422.
   if (
     status === 422 &&
     typeof message === 'string' &&

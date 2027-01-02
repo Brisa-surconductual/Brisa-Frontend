@@ -1,5 +1,6 @@
 import { CRONOGRAMA } from '../../../../shared/utils/constans.jsx';
 import { apiClient } from '../../../../shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 export const crearRecursoContenido = async ({
   contentId,
@@ -44,10 +45,14 @@ export const crearRecursoContenido = async ({
     payload.texto_alternativo = alternativeText;
   }
 
-  const { data } = await apiClient.post(
-    `${CRONOGRAMA}/recursos`,
-    payload,
-  );
+  try {
+    const { data } = await apiClient.post(
+      `${CRONOGRAMA}/recursos`,
+      payload,
+    );
 
-  return data;
+    return data;
+  } catch (error) {
+    throw toApiError(error);
+  }
 };
