@@ -1,5 +1,3 @@
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
-
 import {
   DAILY_WINDOW_DAYS,
   FREQUENCY_ERROR_CODE,
@@ -23,6 +21,8 @@ import {
   parseIsoDay,
   vapeCount,
 } from '../utils/consumptionFrequencyFormat.js';
+
+import { classifyLoadError, toLoadErrorDisplay } from './loadError.js';
 
 /*
  * RF-57 y RF-58: interpreta la respuesta de
@@ -396,46 +396,27 @@ export function unitOptionsFrom(view) {
 
 // --- Errores ----------------------------------------------------------------
 
-const DENIED_TEXT = 'No tienes acceso a esta consulta con tu sesión actual.';
+const ERROR_TEXT = Object.freeze({
+  denied: 'No tienes acceso a esta consulta con tu sesión actual.',
+  failure: 'No pudimos cargar tu frecuencia de consumo.',
+});
 const UNIT_NOT_FOUND_TEXT =
   'No encontramos esa unidad en tu cronograma. Puedes volver a tu unidad actual.';
-const FAILURE_TEXT = 'No pudimos cargar tu frecuencia de consumo.';
 
-/*
- * Decide por `status` + `codigo` (C-ERR-9). El 403 no muestra el mensaje
- * del backend para no exponer detalles de la sesión; el resto lo muestra
- * tal cual cuando existe.
- */
+// Caso propio: el 404 de una unidad que no está en el cronograma.
 export function classifyFrequencyError(error) {
-  const offline =
-    error?.codigo === API_ERROR_CLIENTE.SIN_CONEXION || error?.status == null;
+  const failure = classifyLoadError(error, L, ERROR_TEXT);
+  const unitNotFound =
+    failure.status === L.SERVER_ERROR &&
+    error.status === 404 &&
+    error.codigo === FREQUENCY_ERROR_CODE.UNIT_NOT_FOUND;
 
-  if (offline) return { status: L.CONNECTION_ERROR, message: '', canRetry: true };
-
-  const { status, codigo } = error;
-  if (status === 401) return { status: L.UNAUTHENTICATED, message: '', canRetry: false };
-  if (status === 403) return { status: L.DENIED, message: DENIED_TEXT, canRetry: false };
-  if (status === 404 && codigo === FREQUENCY_ERROR_CODE.UNIT_NOT_FOUND) {
-    return { status: L.UNIT_NOT_FOUND, message: UNIT_NOT_FOUND_TEXT, canRetry: false };
-  }
-
-  const backendMessage =
-    codigo === API_ERROR_CLIENTE.DESCONOCIDO ? '' : (error.mensaje ?? '');
-
-  return {
-    status: L.SERVER_ERROR,
-    message: backendMessage || FAILURE_TEXT,
-    canRetry: error.reintentable === true,
-  };
+  return unitNotFound
+    ? { status: L.UNIT_NOT_FOUND, message: UNIT_NOT_FOUND_TEXT, canRetry: false }
+    : failure;
 }
 
-// Forma que espera `ApiErrorMessage` (sin conexión usa su texto común).
-export const toErrorDisplay = (failure) => ({
-  codigo:
-    failure.status === L.CONNECTION_ERROR ? API_ERROR_CLIENTE.SIN_CONEXION : null,
-  mensaje: failure.message,
-  reintentable: failure.canRetry,
-});
+export const toErrorDisplay = (failure) => toLoadErrorDisplay(failure, L);
 
 export const invalidFrequencyResponse = () => ({
   status: L.INVALID_RESPONSE,
