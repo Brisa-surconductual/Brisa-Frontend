@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { obtenerEstadisticasPrograma } from '@/features/users/api/obtenerEstadisticasPrograma.js';
+import { getProgramStatsErrorText } from '@/features/users/services/programStatsErrors.js';
 
 export function useProgramStats() {
   const [stats, setStats] = useState(null);
@@ -20,14 +21,7 @@ export function useProgramStats() {
         if (!controller.signal.aborted) setStats(result);
       } catch (failure) {
         if (controller.signal.aborted) return;
-        const status = failure.response?.status;
-        setError(
-          status === 401
-            ? 'Tu sesión expiró. Vuelve a iniciar sesión para consultar las estadísticas.'
-            : status === 403
-              ? 'No tienes permisos para consultar las estadísticas del programa.'
-              : 'No pudimos cargar las estadísticas. Intenta nuevamente.',
-        );
+        setError(getProgramStatsErrorText(failure));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

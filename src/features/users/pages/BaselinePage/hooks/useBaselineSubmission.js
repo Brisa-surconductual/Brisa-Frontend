@@ -43,7 +43,7 @@ export function useBaselineSubmission() {
       }
 
       navigate('/registro/revision');
-    } catch (error) {
+    } catch {
       setSubmitError('No pudimos guardar la línea base. Intenta nuevamente.');
     } finally {
       setIsSubmitting(false);

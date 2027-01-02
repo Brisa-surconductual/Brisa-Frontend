@@ -32,7 +32,7 @@ describe('Contrato de seguridad del login RF-02', () => {
       ).retrySeconds,
     ).toBe(900);
     expect(
-      describeLoginError(error(429, {}, { 'Retry-After': '30' })).retrySeconds,
+      describeLoginError(error(429, {}, { 'retry-after': '30' })).retrySeconds,
     ).toBe(30);
     expect(
       describeLoginError(
@@ -58,6 +58,21 @@ describe('Contrato de seguridad del login RF-02', () => {
       captchaRequired: true,
       retrySeconds: 0,
     });
+  });
+
+  it('un código desconocido usa el texto general y no toca el captcha', () => {
+    for (const status of [422, 503]) {
+      expect(
+        describeLoginError(
+          error(status, { codigo: 'CODIGO_NUEVO', message: 'Otro mensaje' }),
+        ),
+      ).toEqual({
+        message:
+          'No pudimos iniciar sesión. Verifica tu conexión e intenta nuevamente.',
+        captchaRequired: null,
+        retrySeconds: 0,
+      });
+    }
   });
 
   it('no se inventa un plazo ante errores de red', () => {

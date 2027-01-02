@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   REFRESHED_SESSION_ACTION,
   REGISTRATION_STATUS_VIEW,
@@ -118,6 +120,17 @@ describe('Sesión consultada tras aceptar el consentimiento', () => {
         expectedUserId: 'id-a',
       }),
     ).toBe(REFRESHED_SESSION_ACTION.END));
+
+  it('reconoce el 401 y el 500 también con el error normalizado', () => {
+    const classify = (status) =>
+      classifyRefreshedSession({
+        error: toApiError({ response: { status } }),
+        expectedUserId: 'id-a',
+      });
+
+    expect(classify(401)).toBe(REFRESHED_SESSION_ACTION.END);
+    expect(classify(500)).toBe(REFRESHED_SESSION_ACTION.UNKNOWN);
+  });
 
   it('un error de red deja el estado sin confirmar', () =>
     expect(

@@ -1,3 +1,5 @@
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { REGISTRATION_STATUS } from '../types/registrationStatus.js';
 
 /*
@@ -83,7 +85,8 @@ export const REFRESHED_SESSION_ACTION = Object.freeze({
 
 export function classifyRefreshedSession({ session, error, expectedUserId }) {
   if (error) {
-    return error?.response?.status === 401
+    // `sesionActual` aún lanza el error de axios (#547); sirve con ambos.
+    return toApiError(error).status === 401
       ? REFRESHED_SESSION_ACTION.END
       : REFRESHED_SESSION_ACTION.UNKNOWN;
   }

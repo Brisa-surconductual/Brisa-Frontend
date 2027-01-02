@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { actualizarContrasena } from '@/features/users/api/recuperacionContrasena.jsx';
 import { validateRecoverResetForm } from '@/features/users/services/authValidation.js';
-import { toApiError } from '@/shared/utils/apiError.js';
+import { getPasswordResetErrorText } from '@/features/users/services/recoveryErrors.js';
 
 import {
   clearFieldErrors,
@@ -89,25 +89,7 @@ export function useRecoverResetPage() {
         state: { passwordReset: true },
       });
     } catch (error) {
-      const { status } = toApiError(error);
-
-      if (status === 400) {
-        setSubmitError(
-          'El código de recuperación no es válido o ha expirado. Verifica el código e intenta nuevamente.',
-        );
-        return;
-      }
-
-      if (status === 429) {
-        setSubmitError(
-          'Has realizado demasiados intentos. Intenta nuevamente más tarde.',
-        );
-        return;
-      }
-
-      setSubmitError(
-        'No pudimos restablecer tu contraseña en este momento. Intenta nuevamente.',
-      );
+      setSubmitError(getPasswordResetErrorText(error));
     } finally {
       setIsSubmitting(false);
     }

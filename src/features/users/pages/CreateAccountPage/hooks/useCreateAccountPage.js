@@ -6,6 +6,7 @@ import { toApiError } from '@/shared/utils/apiError.js';
 import { verificarRegistro } from '../../../api/verificacionRegistro.js';
 import { useCaptcha } from '../../../hooks/useCaptcha.js';
 import {useRegistration,} from '../../../hooks/useRegistration.js';
+import { isDuplicatedEmail } from '../../../services/registrationErrors.js';
 import { validateAccountForm, } from '../../../services/registrationValidation.js';
 import { clearAccountFieldErrors, createAccountFormState, focusField, focusFirstInvalidField, hasValidationErrors,} from '../utils/accountForm.js';
 
@@ -94,8 +95,8 @@ export function useCreateAccountPage() {
     saveAccount({ email: form.email, password: form.password, paseRegistro });
     navigate('/registro/consentimiento', { replace: true });
   } catch (error) {
-    const { status, mensaje } = toApiError(error);
-    if (status === 409) {
+    const { mensaje } = toApiError(error);
+    if (isDuplicatedEmail(error)) {
       showDuplicatedEmailError(mensaje);
     } else {
       setSubmitError(

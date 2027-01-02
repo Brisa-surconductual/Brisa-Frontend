@@ -44,8 +44,18 @@ describe('Contrato de estadísticas administrativas', () => {
     await expect(obtenerEstadisticasPrograma()).rejects.toThrow('no es válida');
   });
   it('propaga los errores HTTP para distinguir sesión y permisos', async () => {
-    const error = { response: { status: 403 } };
-    apiClient.get.mockRejectedValue(error);
-    await expect(obtenerEstadisticasPrograma()).rejects.toBe(error);
+    const message =
+      'La sesión actual no tiene alcance para acceder a esta funcionalidad.';
+    apiClient.get.mockRejectedValue({
+      response: {
+        status: 403,
+        data: { message, error: 'Forbidden', statusCode: 403 },
+      },
+    });
+    await expect(obtenerEstadisticasPrograma()).rejects.toMatchObject({
+      status: 403,
+      mensaje:
+        'La sesión actual no tiene alcance para acceder a esta funcionalidad.',
+    });
   });
 });

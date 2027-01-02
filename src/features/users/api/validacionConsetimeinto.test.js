@@ -52,16 +52,15 @@ describe('renovación del consentimiento de registro', () => {
   it.each([400, 401, 404, 500])(
     'conserva el fallo HTTP %s y no devuelve una aceptación exitosa',
     async (status) => {
-      const error = {
+      apiClient.post.mockRejectedValue({
         response: { status, data: { message: 'No se pudo actualizar' } },
-      };
-      apiClient.post.mockRejectedValue(error);
+      });
       await expect(
         renovarConsentimientoRegistro({
           ...aceptacion,
           idUsuario: 'usuario-existente',
         }),
-      ).rejects.toBe(error);
+      ).rejects.toMatchObject({ status, mensaje: 'No se pudo actualizar' });
     },
   );
 

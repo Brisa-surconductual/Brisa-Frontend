@@ -1,5 +1,12 @@
 import { toApiError } from '@/shared/utils/apiError.js';
 
+import { USERS_ERROR_CODE } from '../types/apiErrorCodes.js';
+
+const REJECTED_CAPTCHA_CODES = Object.freeze([
+  USERS_ERROR_CODE.CAPTCHA_REQUIRED,
+  USERS_ERROR_CODE.CAPTCHA_INVALID,
+]);
+
 export function normalizeLoginEmail(email) {
   return email.trim().toLowerCase();
 }
@@ -11,43 +18,40 @@ function positiveSeconds(value) {
 }
 
 export function describeLoginError(error) {
-  const { status, codigo, mensaje } = toApiError(error);
-  const data = error?.response?.data;
+  const {
+    status,
+    codigo,
+    mensaje,
+    captcha_requerido: captchaRequired,
+    reintentar_en_segundos: retryInSeconds,
+    retryAfter,
+  } = toApiError(error);
   if (status === 401) {
     return {
       message:
         mensaje ||
         'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.',
-      captchaRequired: data?.captcha_requerido === true,
+      captchaRequired: captchaRequired === true,
       retrySeconds: 0,
     };
   }
   if (status === 429) {
-    const headers = error?.response?.headers;
     return {
       message:
         mensaje || 'Demasiados intentos. Intente nuevamente en unos minutos.',
       captchaRequired: false,
       retrySeconds:
-        positiveSeconds(data?.reintentar_en_segundos) ||
-        positiveSeconds(
-          headers?.get?.('retry-after') ??
-            headers?.['retry-after'] ??
-            headers?.['Retry-After'],
-        ),
+        positiveSeconds(retryInSeconds) || positiveSeconds(retryAfter),
     };
   }
-  if (
-    status === 422 &&
-    ['CAPTCHA_REQUERIDO', 'CAPTCHA_INVALIDO'].includes(codigo)
-  ) {
+  if (status === 422 && REJECTED_CAPTCHA_CODES.includes(codigo)) {
     return {
       message: mensaje || 'Completa la verificación para continuar.',
       captchaRequired: true,
       retrySeconds: 0,
     };
   }
-  if (status === 503 && codigo === 'CAPTCHA_NO_DISPONIBLE') {
+  if (status === 503 && codigo === USERS_ERROR_CODE.CAPTCHA_UNAVAILABLE) {
     return {
       message:
         mensaje ||

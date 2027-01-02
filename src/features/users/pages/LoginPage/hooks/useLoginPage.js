@@ -4,10 +4,10 @@ import { SESSION_END_REASON } from '@/app/config/sessionConfig.js';
 import { useAuth } from '@/app/providers/index.js';
 import { getReturnPath } from '@/app/router/roleRoutes.js';
 import { validateLoginForm } from '@/features/users/services/authValidation.js';
+import { describeLoginError, normalizeLoginEmail } from '@/features/users/services/loginSecurity.js';
 import { getPostLoginPath } from '@/features/users/services/registrationState.js';
 import { iniciarSesion } from '../../../api/inicioSesion.jsx';
 import { clearFieldErrors, createLoginFormState, focusFirstInvalidField, hasValidationErrors } from '../utils/loginForm.js';
-import { describeLoginError, normalizeLoginEmail } from '../utils/loginSecurity.js';
 
 export function useLoginPage() {
   const navigate = useNavigate();

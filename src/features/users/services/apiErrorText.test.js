@@ -1,4 +1,7 @@
+import { CanceledError } from 'axios';
 import { describe, expect, it } from 'vitest';
+
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { getApiErrorText } from './apiErrorText.js';
 
@@ -19,7 +22,7 @@ describe('getApiErrorText (registro)', () => {
   it('une los mensajes de validación en una frase', () => {
     expect(
       getApiErrorText(axiosError(400, { message: ['La edad es obligatoria.', 'El semestre no es válido.'] }), FALLBACK),
-    ).toBe('La edad es obligatoria., El semestre no es válido.');
+    ).toBe('La edad es obligatoria. El semestre no es válido.');
   });
 
   it('nunca muestra el nombre del estado HTTP en inglés (data.error)', () => {
@@ -32,6 +35,19 @@ describe('getApiErrorText (registro)', () => {
     expect(getApiErrorText(network, FALLBACK)).toBe(FALLBACK);
     expect(getApiErrorText(axiosError(500, {}), FALLBACK)).toBe(FALLBACK);
     expect(getApiErrorText(axiosError(502, '<html>Bad Gateway</html>'), FALLBACK)).toBe(FALLBACK);
+  });
+
+  it('da el mismo texto con el error ya normalizado', () => {
+    const text = (error) => getApiErrorText(toApiError(error), FALLBACK);
+
+    expect(text(axiosError(409, { message: 'El correo ya está registrado.' }))).toBe('El correo ya está registrado.');
+    expect(text(axiosError(400, { message: '   ' }))).toBe(FALLBACK);
+    expect(text(axiosError(500, {}))).toBe(FALLBACK);
+    expect(text(Object.assign(new Error('Network Error'), { isAxiosError: true }))).toBe(FALLBACK);
+  });
+
+  it('una cancelación usa el respaldo, no «canceled»', () => {
+    expect(getApiErrorText(toApiError(new CanceledError()), FALLBACK)).toBe(FALLBACK);
   });
 
   it('conserva los mensajes propios lanzados localmente', () => {
