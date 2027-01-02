@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: GET /chat/admin/flujos. Responde `{ data: { items }, meta }`
 // (sin envoltorio adicional). Filtros: modalidad, estado,
@@ -28,14 +25,11 @@ export async function listarFlujos({
     const { data, meta } = response.data ?? {};
 
     if (!Array.isArray(data?.items) || !meta) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return { items: data.items, meta };
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

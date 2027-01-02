@@ -62,7 +62,7 @@ describe('listarFlujos (RF-25)', () => {
     apiClient.get.mockResolvedValue({ status: 200, data: { data: {} } });
 
     await expect(listarFlujos()).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 
@@ -73,7 +73,7 @@ describe('listarFlujos (RF-25)', () => {
 
     await expect(listarFlujos()).rejects.toMatchObject({
       status: 400,
-      backendMessage: 'Filtro inválido.',
+      mensaje: 'Filtro inválido.',
     });
   });
 });
@@ -101,7 +101,7 @@ describe('crearFlujoGrupal (RF-25)', () => {
     apiClient.post.mockResolvedValue({ status: 201, data: { data: {} } });
 
     await expect(crearFlujoGrupal({ nombre: 'x' })).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 
@@ -112,6 +112,8 @@ describe('crearFlujoGrupal (RF-25)', () => {
 
     await expect(crearFlujoGrupal({ nombre: 'x' })).rejects.toMatchObject({
       status: 400,
+      codigo: 'DESCONOCIDO',
+      mensaje: 'nombre no válido',
     });
   });
 });
@@ -131,7 +133,7 @@ describe('obtenerCatalogos (RF-25)', () => {
     apiClient.get.mockResolvedValue({ status: 200, data: { data: {} } });
 
     await expect(obtenerCatalogos()).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 });
@@ -154,7 +156,7 @@ describe('obtenerArbolFlujo (RF-25)', () => {
     });
 
     await expect(obtenerArbolFlujo('f-1')).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 
@@ -168,7 +170,7 @@ describe('obtenerArbolFlujo (RF-25)', () => {
 
     await expect(obtenerArbolFlujo('x')).rejects.toMatchObject({
       status: 404,
-      backendMessage: 'No existe.',
+      mensaje: 'No existe.',
     });
   });
 });
@@ -220,7 +222,7 @@ describe('crearNodo y actualizarNodo (RF-25)', () => {
 
     await expect(crearNodo('f-1', {})).rejects.toMatchObject({
       status: 409,
-      backendMessage: 'Solo un borrador se edita.',
+      mensaje: 'Solo un borrador se edita.',
     });
   });
 
@@ -228,7 +230,7 @@ describe('crearNodo y actualizarNodo (RF-25)', () => {
     apiClient.patch.mockResolvedValue({ status: 200, data: { data: {} } });
 
     await expect(actualizarNodo('n-1', { orden: 1 })).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 });
@@ -264,8 +266,8 @@ describe('publicarFlujo y archivarFlujo (RF-25)', () => {
 
     await expect(publicarFlujo('f-1')).rejects.toMatchObject({
       status: 422,
-      code: 'GRAFO_INVALIDO',
-      backendMessage: 'El árbol no cumple las condiciones de integridad.',
+      codigo: 'GRAFO_INVALIDO',
+      mensaje: 'El árbol no cumple las condiciones de integridad.',
       detalles,
     });
   });
@@ -294,7 +296,7 @@ describe('publicarFlujo y archivarFlujo (RF-25)', () => {
 
     await expect(archivarFlujo('f-1')).rejects.toMatchObject({
       status: 409,
-      backendMessage: 'El estado actual del flujo no permite esta operación.',
+      mensaje: 'El estado actual del flujo no permite esta operación.',
     });
   });
 
@@ -302,10 +304,10 @@ describe('publicarFlujo y archivarFlujo (RF-25)', () => {
     apiClient.post.mockResolvedValue({ status: 200, data: { data: {} } });
 
     await expect(publicarFlujo('f-1')).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
     await expect(archivarFlujo('f-1')).rejects.toMatchObject({
-      code: 'RESPUESTA_INVALIDA',
+      codigo: 'RESPUESTA_INVALIDA',
     });
   });
 });

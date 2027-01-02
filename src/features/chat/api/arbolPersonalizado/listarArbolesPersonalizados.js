@@ -1,10 +1,7 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 import { RUTA_ARBOLES_PERSONALIZADOS } from './rutaArbolesPersonalizados.js';
 
@@ -17,14 +14,11 @@ export async function listarArbolesPersonalizados() {
     const combinaciones = response.data?.combinaciones;
 
     if (!Array.isArray(combinaciones)) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return combinaciones;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

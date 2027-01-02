@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-30B: GET /chat/taxonomia-variables. Responde `{ data: { version,
 // variables: [{ codigo, nombre, descripcion, tipo_valor, valores,
@@ -23,14 +20,11 @@ export async function listarTaxonomiaVariables({
     const taxonomia = response.data?.data;
 
     if (!Array.isArray(taxonomia?.variables)) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return taxonomia;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

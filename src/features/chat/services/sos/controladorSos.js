@@ -1,4 +1,4 @@
-import { CHAT_CLIENT_ERROR } from '../../api/chatApiUtils.js';
+import { errorRespuestaInvalida } from '../../api/errorRespuestaInvalida.js';
 import { activarSos } from '../../api/sos/activarSos.js';
 import { finalizarSos } from '../../api/sos/finalizarSos.js';
 import { enviarRespuesta } from '../../api/sesion/enviarRespuesta.js';
@@ -49,14 +49,8 @@ const FASES_EN_CURSO = Object.freeze([
   ERROR_FINALIZACION,
 ]);
 
-// Error del cliente con la forma de `toApiError` (D4) para ApiErrorMessage.
-const ERROR_RESPUESTA_INVALIDA = Object.freeze({
-  status: null,
-  codigo: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-  mensaje: '',
-  campo: null,
-  reintentable: false,
-});
+// El backend respondió sin los datos del contrato.
+const ERROR_RESPUESTA_INVALIDA = errorRespuestaInvalida();
 
 const esNoAutenticado = (error) => error?.status === 401;
 

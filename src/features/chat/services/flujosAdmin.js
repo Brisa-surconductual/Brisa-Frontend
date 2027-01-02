@@ -1,5 +1,6 @@
+import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
+
 import { textoDeContenido } from './contenidoNodo.js';
-import { CHAT_CLIENT_ERROR } from '../api/chatApiUtils.js';
 import {
   DIMENSION_PERFIL_CLINICO_ETIQUETA,
   etiquetaValorPerfilClinico,
@@ -60,15 +61,15 @@ export function validarNombreFlujo(nombre) {
 export const CODIGO_BORRADOR_EXISTENTE = 'BORRADOR_EXISTENTE_EN_UNIDAD';
 
 export function esBorradorExistente(error) {
-  return error?.code === CODIGO_BORRADOR_EXISTENTE;
+  return error?.codigo === CODIGO_BORRADOR_EXISTENTE;
 }
 
 export function describirErrorAdmin(error) {
-  if (error?.code === CHAT_CLIENT_ERROR.SIN_CONEXION) {
+  if (error?.codigo === API_ERROR_CLIENTE.SIN_CONEXION) {
     return MENSAJE_SIN_CONEXION;
   }
 
-  return error?.backendMessage?.trim() || MENSAJE_GENERICO;
+  return error?.mensaje?.trim() || MENSAJE_GENERICO;
 }
 
 const ETIQUETA_MAX = 48;

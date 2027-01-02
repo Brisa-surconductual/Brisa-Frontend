@@ -1,4 +1,5 @@
-import { CHAT_CLIENT_ERROR } from '../../api/chatApiUtils.js';
+import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
+
 import {
   CODIGO_SINCRONIZACION,
   CONFIG_SINCRONIZACION,
@@ -26,14 +27,14 @@ const POR_CODIGO = Object.freeze({
   [CODIGO_SINCRONIZACION.CSRF_INVALIDO]: ACCION_FALLO.RENOVAR_CSRF,
   [CODIGO_SINCRONIZACION.SESION_NO_ENCONTRADA]: ACCION_FALLO.MARCAR_ERROR,
   [CODIGO_SINCRONIZACION.ERROR_SINCRONIZACION]: ACCION_FALLO.REINTENTAR,
-  [CHAT_CLIENT_ERROR.SIN_CONEXION]: ACCION_FALLO.SIN_RESPUESTA,
+  [API_ERROR_CLIENTE.SIN_CONEXION]: ACCION_FALLO.SIN_RESPUESTA,
 });
 
-// Se decide por `code` (como `codigo` en línea), nunca por el mensaje.
+// Se decide por `codigo`, como en línea, nunca por el mensaje.
 // Un código que no está en la tabla se trata como fallo del servidor.
 export function clasificarFallo(error) {
-  return Object.hasOwn(POR_CODIGO, error?.code)
-    ? POR_CODIGO[error.code]
+  return Object.hasOwn(POR_CODIGO, error?.codigo)
+    ? POR_CODIGO[error.codigo]
     : ACCION_FALLO.REINTENTAR;
 }
 

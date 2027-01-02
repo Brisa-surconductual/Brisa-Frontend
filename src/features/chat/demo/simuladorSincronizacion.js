@@ -1,4 +1,5 @@
-import { CHAT_CLIENT_ERROR, createChatApiError } from '../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import {
   DECISION_OFFLINE,
   decidirRespuestaOffline,
@@ -82,11 +83,12 @@ function guardarServidor(sesiones) {
   }
 }
 
-function errorSimulado(code, status, message = '') {
-  return createChatApiError({ code, status, message });
-}
+// Los mismos errores que lanzaría `api/`: con respuesta del «servidor» o
+// sin ella (SIN_CONEXION).
+const errorSimulado = (codigo, status) =>
+  toApiError({ response: { status, data: { codigo } } });
 
-const sinRespuesta = () => errorSimulado(CHAT_CLIENT_ERROR.SIN_CONEXION, null);
+const sinRespuesta = () => toApiError(null);
 
 // Espera cancelable: si se corta, es una petición sin respuesta.
 function esperar(ms, senal) {

@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-30B: PATCH /chat/taxonomia-variables/:codigo con { habilitada }.
 // Responde `{ data: { version, variable } }`. Errores: 404
@@ -19,14 +16,11 @@ export async function cambiarEstadoVariableTaxonomia(codigo, habilitada) {
     const resultado = response.data?.data;
 
     if (!resultado?.variable?.codigo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return resultado;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

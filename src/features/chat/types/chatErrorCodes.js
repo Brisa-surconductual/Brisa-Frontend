@@ -1,3 +1,16 @@
+// Código que genera el chat en el cliente, no el backend: la respuesta llegó
+// sin la forma del contrato. SIN_CONEXION y DESCONOCIDO son de
+// `API_ERROR_CLIENTE` (`shared/utils/apiError.js`).
+export const CHAT_CLIENT_ERROR = Object.freeze({
+  RESPUESTA_INVALIDA: 'RESPUESTA_INVALIDA',
+});
+
+// RF-25: rechazo al editar un nodo; `detalles.transiciones` trae las que se
+// eliminarían.
+export const CODIGO_ERROR_NODO = Object.freeze({
+  TRANSICIONES_AFECTADAS: 'TRANSICIONES_AFECTADAS',
+});
+
 // Dónde se muestra cada error en la interfaz.
 export const CATEGORIA_ERROR_CHAT = Object.freeze({
   INICIALIZACION: 'INICIALIZACION',

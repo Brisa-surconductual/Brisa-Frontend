@@ -29,8 +29,8 @@ const {
  *
  *   sincronizar(idSesion, { interacciones }, { senal })
  *     → resuelve con el cuerpo 200 del contrato: { data: { resultados, … } }
- *     → rechaza con un error con `code` (y `backendMessage`), como
- *       `createChatApiError`; sin respuesta, code SIN_CONEXION.
+ *     → rechaza con el error de `toApiError` (`codigo` y `mensaje`); sin
+ *       respuesta, `codigo` SIN_CONEXION.
  *   renovarCsrf({ senal })  (opcional) → renueva el token tras un 403.
  */
 
@@ -74,11 +74,9 @@ async function enviar(transporte, idSesion, interacciones, senal) {
 }
 
 const errorRegistrado = (error) => ({
-  codigo: typeof error?.code === 'string' ? error.code : 'DESCONOCIDO',
+  codigo: typeof error?.codigo === 'string' ? error.codigo : 'DESCONOCIDO',
   mensaje:
-    typeof error?.backendMessage === 'string' && error.backendMessage
-      ? error.backendMessage
-      : null,
+    typeof error?.mensaje === 'string' && error.mensaje ? error.mensaje : null,
 });
 
 // Fallo del envío: nada se confirmó. Se registra el intento sin perder

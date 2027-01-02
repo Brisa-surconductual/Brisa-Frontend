@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import {
+  CHAT_STORAGE_ERROR,
+  createChatStorageError,
+} from '../../storage/chatStorageError.js';
+
 import { crearCoordinadorSincronizacion } from './coordinadorSincronizacion.js';
 
 /*
@@ -57,10 +62,15 @@ const r = (estado, extra = {}) => ({
 const FALLO = r('REINTENTO_PROGRAMADO', { reintentar: true });
 const AL_DIA = r('AL_DIA', { pendientes: 0 });
 
-function montar({ respuestas = [], conexion = () => true, config = {} } = {}) {
+function montar({
+  respuestas = [],
+  conexion = () => true,
+  config = {},
+  sincronizar = null,
+} = {}) {
   const reloj = crearReloj();
   const guion = [...respuestas];
-  const sincronizar = vi.fn(async () => guion.shift() ?? AL_DIA);
+  sincronizar ??= vi.fn(async () => guion.shift() ?? AL_DIA);
   const coordinador = crearCoordinadorSincronizacion({
     idUsuario: 'usuario-ficticio-a',
     transporte: { sincronizar: () => {} },
@@ -133,6 +143,27 @@ describe('reintentos con backoff', () => {
     await reloj.avanzar(600_000);
     // Solo el sondeo podría disparar, y no reintenta una agotada.
     expect(sincronizar).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('fallo del almacenamiento local', () => {
+  // `ChatStorageError` no es un error de la API: se identifica por `code`.
+  it('publica el `code` de IndexedDB y reintenta', async () => {
+    const { coordinador } = montar({
+      sincronizar: async () => {
+        throw createChatStorageError(
+          CHAT_STORAGE_ERROR.ALMACENAMIENTO_NO_DISPONIBLE,
+        );
+      },
+    });
+
+    await coordinador.solicitar('INICIO_SESION');
+
+    expect(sesion(coordinador)).toMatchObject({
+      estado: 'REINTENTO_PROGRAMADO',
+      error: { codigo: 'ALMACENAMIENTO_NO_DISPONIBLE', mensaje: null },
+      intentosFallidos: 1,
+    });
   });
 });
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { CHAT_CLIENT_ERROR, createChatApiError } from '../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
+
+import { errorRespuestaInvalida } from '../api/errorRespuestaInvalida.js';
 
 import {
   describirErrorInicio,
@@ -145,8 +147,9 @@ describe('mapInicioSesion', () => {
 });
 
 describe('describirErrorInicio', () => {
-  const error = (code, status, message = '') =>
-    createChatApiError({ code, status, message });
+  // Error del backend normalizado como en `api/`.
+  const error = (codigo, status, message = '') =>
+    toApiError({ response: { status, data: { codigo, message } } });
 
   it('muestra el message del backend tal cual', () => {
     const r = describirErrorInicio(
@@ -173,14 +176,13 @@ describe('describirErrorInicio', () => {
     expect(
       describirErrorInicio(error('NO_AUTENTICADO', 401)).requiereLogin,
     ).toBe(true);
-    expect(
-      describirErrorInicio(error(CHAT_CLIENT_ERROR.DESCONOCIDO, 401))
-        .requiereLogin,
-    ).toBe(true);
+    expect(describirErrorInicio(error(undefined, 401)).requiereLogin).toBe(
+      true,
+    );
   });
 
   it('sin conexión es reintentable con mensaje propio', () => {
-    const r = describirErrorInicio(error(CHAT_CLIENT_ERROR.SIN_CONEXION));
+    const r = describirErrorInicio(toApiError(new Error('Network Error')));
     expect(r.reintentable).toBe(true);
     expect(r.mensaje).toMatch(/conexión/);
   });
@@ -190,15 +192,27 @@ describe('describirErrorInicio', () => {
     expect(r.reintentable).toBe(true);
     expect(r.mensaje).toMatch(/No fue posible/);
   });
+
+  it('un 200 con forma inesperada es reintentable y no «sin conexión»', () => {
+    expect(describirErrorInicio(errorRespuestaInvalida(200))).toEqual({
+      mensaje: 'No fue posible iniciar tu sesión de chat. Inténtalo de nuevo.',
+      reintentable: true,
+      requiereLogin: false,
+    });
+  });
 });
 
 describe('errorInicioParaConversacion (RF-37)', () => {
   it('presenta un 409 de /iniciar con su mensaje, sin reintento automático', () => {
-    const error = createChatApiError({
-      code: 'ESTADO_INCONSISTENTE',
-      status: 409,
-      message: 'No fue posible recuperar la sesión.',
-      requestId: 'req-9',
+    const error = toApiError({
+      response: {
+        status: 409,
+        headers: { 'x-request-id': 'req-9' },
+        data: {
+          codigo: 'ESTADO_INCONSISTENTE',
+          mensaje: 'No fue posible recuperar la sesión.',
+        },
+      },
     });
 
     expect(errorInicioParaConversacion(error)).toEqual({
@@ -212,7 +226,7 @@ describe('errorInicioParaConversacion (RF-37)', () => {
   });
 
   it('sin conexión es reintentable con el mensaje propio', () => {
-    const error = createChatApiError({ code: CHAT_CLIENT_ERROR.SIN_CONEXION });
+    const error = toApiError(new Error('Network Error'));
 
     expect(errorInicioParaConversacion(error)).toMatchObject({
       status: null,
@@ -220,5 +234,15 @@ describe('errorInicioParaConversacion (RF-37)', () => {
       reintentable: true,
     });
     expect(errorInicioParaConversacion(error).mensaje).not.toBe('');
+  });
+
+  it('un 200 con forma inesperada conserva su código y se puede reintentar', () => {
+    expect(
+      errorInicioParaConversacion(errorRespuestaInvalida(200)),
+    ).toMatchObject({
+      status: 200,
+      codigo: 'RESPUESTA_INVALIDA',
+      reintentable: true,
+    });
   });
 });

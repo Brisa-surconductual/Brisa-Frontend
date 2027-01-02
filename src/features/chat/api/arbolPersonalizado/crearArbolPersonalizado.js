@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { MODALIDAD } from '../../types/estadosChat.js';
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 import { RUTA_ARBOLES_PERSONALIZADOS } from './rutaArbolesPersonalizados.js';
 
@@ -25,14 +22,11 @@ export async function crearArbolPersonalizado({
     });
 
     if (!response.data?.id_flujo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return response.data;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

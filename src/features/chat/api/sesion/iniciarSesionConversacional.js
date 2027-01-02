@@ -1,12 +1,9 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  conIdPeticion,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { conIdPeticion } from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-24: el backend crea la sesión o reanuda la activa. La identidad sale
 // de la cookie (el front nunca envía id_usuario).
@@ -22,15 +19,12 @@ async function solicitar() {
     const data = response.data?.data;
 
     if (!data?.sesion || !data?.nodo_actual) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return data;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }
 

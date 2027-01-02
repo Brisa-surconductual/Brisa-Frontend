@@ -28,6 +28,9 @@ describe('crearFlujoSos (RF-43)', () => {
   it('una respuesta sin flujo es un error, no un éxito', async () => {
     apiClient.post.mockResolvedValue({ data: {}, status: 201 });
 
-    await expect(crearFlujoSos({ nombre: 'x' })).rejects.toBeDefined();
+    await expect(crearFlujoSos({ nombre: 'x' })).rejects.toMatchObject({
+      status: 201,
+      codigo: 'RESPUESTA_INVALIDA',
+    });
   });
 });

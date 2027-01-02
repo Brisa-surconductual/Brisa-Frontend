@@ -3,6 +3,7 @@
 // `contenido.entrada` (PR4: qué respuesta espera el nodo); el resto de las
 // claves de `contenido` se conservan intactas al editar.
 import { conTextoDeNodo } from './contenidoNodo.js';
+import { CODIGO_ERROR_NODO } from '../types/chatErrorCodes.js';
 import {
   ALIAS_TIPO_ENTRADA,
   FORMATO_FECHA,
@@ -282,17 +283,25 @@ export const CODIGOS_ERROR_ORDEN_NODO = Object.freeze([
 // error). Se decide por código; el mensaje es el original del backend.
 // `ordenEsperado` solo existe si el salto trae un entero válido.
 export function errorOrdenNodo(error, mensaje) {
-  if (!CODIGOS_ERROR_ORDEN_NODO.includes(error?.code)) return null;
+  if (!CODIGOS_ERROR_ORDEN_NODO.includes(error?.codigo)) return null;
   const esperado = error.detalles?.orden_esperado;
   return {
     mensaje,
     ordenEsperado:
-      error.code === 'ORDEN_NODO_CON_SALTO' &&
+      error.codigo === 'ORDEN_NODO_CON_SALTO' &&
       Number.isInteger(esperado) &&
       esperado >= 1
         ? esperado
         : null,
   };
+}
+
+// RF-25: el backend detectó transiciones de salida que el cambio de tipo de
+// respuesta invalida. Devuelve sus ids (de `detalles`) o null si es otro
+// error. Se decide por código.
+export function transicionesAfectadasDelError(error) {
+  if (error?.codigo !== CODIGO_ERROR_NODO.TRANSICIONES_AFECTADAS) return null;
+  return (error.detalles?.transiciones ?? []).map((t) => t.id_regla);
 }
 
 // Devuelve un objeto con un mensaje por campo inválido ({} si todo es

@@ -12,6 +12,7 @@ import { ChatErrorBoundary } from '../../components/ChatErrorBoundary/index.js';
 import { HistorialConversacion } from '../../components/HistorialConversacion/index.js';
 import { NodeInputForm } from '../../components/NodeInputForm/index.js';
 import { NodoEnEspera } from '../../components/NodoEnEspera/index.js';
+import { ACCION_ERROR_ENVIO } from '../../types/errorConversacion.js';
 import { GLASS } from '../../utils/glass.js';
 
 import { DificultadRespuesta } from './components/DificultadRespuesta/index.js';
@@ -19,7 +20,6 @@ import { SesionCompletada } from './components/SesionCompletada/index.js';
 import { StaleNodeNotice } from './components/StaleNodeNotice/index.js';
 import { useChatConversationPage } from './hooks/useChatConversationPage.js';
 import { ESTADO_CONVERSACION } from './utils/conversationState.js';
-import { ACCION_ERROR_ENVIO } from './utils/envio.js';
 
 const { LISTO, ERROR, ENVIANDO, AVANZANDO, ERROR_ENVIO, RECUPERANDO } =
   ESTADO_CONVERSACION;

@@ -1,13 +1,16 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
-
 import { enviarRespuesta } from '../../../api/sesion/enviarRespuesta.js';
 import { iniciarSesionConversacional } from '../../../api/sesion/iniciarSesionConversacional.js';
 import { obtenerHistorialInteracciones } from '../../../api/sesion/obtenerHistorialInteracciones.js';
 import { obtenerNodoActual } from '../../../api/sesion/obtenerNodoActual.js';
 import { REGISTRO_ENTRADAS } from '../../../components/NodeInput/registroEntradas.js';
+import {
+  clasificarErrorEnvio,
+  esSesionNoEncontrada,
+  esSinConexion,
+} from '../../../services/errorConversacion.js';
 import {
   CODIGO_ERROR_CLIENTE,
   registrarErrorCliente,
@@ -26,6 +29,7 @@ import {
   errorInicioParaConversacion,
   mapInicioSesion,
 } from '../../../services/sesionConversacional.js';
+import { ACCION_ERROR_ENVIO } from '../../../types/errorConversacion.js';
 import {
   ESTADO_CONVERSACION,
   ESTADO_HISTORIAL,
@@ -40,25 +44,12 @@ import {
   selectRecursosNoPresentados,
   selectSecuenciaSiguiente,
 } from '../utils/conversationState.js';
-import {
-  ACCION_ERROR_ENVIO,
-  clasificarErrorEnvio,
-  crearCuerpo,
-} from '../utils/envio.js';
+import { crearCuerpo } from '../utils/envio.js';
 
 const STUDENT_HOME_PATH = '/app/estudiante';
 const CHAT_ENTRY_PATH = '/app/estudiante/chat';
 const CHAT_SESION_PATH = '/app/estudiante/chat/sesion';
 const LOGIN_PATH = '/login';
-
-// RF-37: sin respuesta del servidor (el backend no pudo registrarlo).
-const esSinConexion = (error) =>
-  error != null &&
-  error.status == null &&
-  error.codigo === API_ERROR_CLIENTE.SIN_CONEXION;
-
-// §2.4 de FE-M03-03: única acción del GET que depende del `codigo`.
-const CODIGO_SESION_NO_ENCONTRADA = 'SESION_NO_ENCONTRADA';
 
 const {
   CARGANDO,
@@ -471,7 +462,7 @@ export function useChatConversationPage() {
     tituloRef,
     errorRef,
     ultimoRef,
-    sesionNoEncontrada: state.error?.codigo === CODIGO_SESION_NO_ENCONTRADA,
+    sesionNoEncontrada: esSesionNoEncontrada(state.error),
     retry: () => dispatch({ type: 'REINTENTAR' }),
     onRecursoError: (indice) => dispatch({ type: 'RECURSO_ERROR', indice }),
     responder,

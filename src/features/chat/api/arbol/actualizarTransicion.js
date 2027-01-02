@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25 (03-F): PATCH /chat/admin/transiciones/:id_regla. Edición parcial:
 // solo se envían los campos que cambian (un cuerpo vacío lo rechaza el
@@ -19,14 +16,11 @@ export async function actualizarTransicion(idTransicion, cambios) {
     const transicion = response.data?.data;
 
     if (!transicion?.id_regla) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return transicion;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

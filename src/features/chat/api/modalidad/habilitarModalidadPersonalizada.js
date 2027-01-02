@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25B: POST /chat/admin/modalidad/habilitar-personalizada. El backend
 // exige `confirmacion_transicion: true`: la confirmación del administrador
@@ -20,14 +17,11 @@ export async function habilitarModalidadPersonalizada() {
     );
 
     if (!response.data?.modalidad) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return response.data;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createChatApiError } from '../../api/chatApiUtils.js';
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { prepararSesionDemoOffline } from '../../demo/prepararDemoOffline.js';
 import {
   ESCENARIO_SIMULADOR,
@@ -23,6 +24,7 @@ import {
 } from '../../storage/index.js';
 import { decidirRespuestaOffline } from '../offline/motorOffline.js';
 
+import { crearCoordinadorSincronizacion } from './coordinadorSincronizacion.js';
 import { sincronizarSesion } from './sincronizarSesion.js';
 
 /*
@@ -305,7 +307,9 @@ describe('fallos del envío: la cola se conserva', () => {
     let renovaciones = 0;
     const transporte = {
       sincronizar: async () => {
-        throw createChatApiError({ code: 'CSRF_INVALIDO', status: 403 });
+        throw toApiError({
+          response: { status: 403, data: { codigo: 'CSRF_INVALIDO' } },
+        });
       },
       renovarCsrf: async () => {
         renovaciones += 1;
@@ -335,6 +339,75 @@ describe('fallos del envío: la cola se conserva', () => {
   });
 });
 
+// Del error del transporte al estado que lee la interfaz, con el coordinador
+// real: un `codigo` mal leído acabaría siempre en «reintentar».
+describe('estado publicado por el coordinador ante cada fallo', () => {
+  async function publicar(idSesion, transporte) {
+    const coordinador = crearCoordinadorSincronizacion({
+      idUsuario: USUARIO_A,
+      transporte: transporte ?? simulador.crearTransporte(USUARIO_A),
+      conexionDisponible: () => true,
+    });
+    await coordinador.solicitar('MANUAL');
+    const publicado = coordinador.obtenerEstado().sesiones[idSesion];
+    coordinador.detener();
+    return publicado;
+  }
+
+  it.each([
+    ['LOTE_INVALIDO', 'LOTE_INVALIDO', 'LOTE_INVALIDO', 0],
+    ['NO_AUTENTICADO', 'ESPERANDO_AUTENTICACION', 'NO_AUTENTICADO', 0],
+    [
+      'SESION_NO_ENCONTRADA',
+      'PENDIENTE_DE_RESOLUCION',
+      'SESION_NO_ENCONTRADA',
+      4,
+    ],
+    ['ERROR_SERVIDOR', 'REINTENTO_PROGRAMADO', 'ERROR_SINCRONIZACION', 0],
+    ['INTERRUPCION', 'INTERRUMPIDA', 'SIN_CONEXION', 0],
+  ])('%s → %s', async (escenario, estado, codigo, conError) => {
+    const idSesion = await sesionConCuatro();
+    simulador.elegirEscenario(ESCENARIO_SIMULADOR[escenario]);
+
+    expect(await publicar(idSesion)).toMatchObject({
+      estado,
+      conError,
+      error: { codigo, mensaje: null },
+    });
+    expect((await cola(idSesion))[0].ultimo_error).toEqual({
+      codigo,
+      mensaje: null,
+    });
+  });
+
+  it('CSRF_INVALIDO → se renueva y queda AL_DIA', async () => {
+    const idSesion = await sesionConCuatro();
+    simulador.elegirEscenario(ESCENARIO_SIMULADOR.CSRF_INVALIDO);
+
+    expect(await publicar(idSesion)).toMatchObject({
+      estado: 'AL_DIA',
+      error: null,
+    });
+    expect(solicitudes()).toBe(2);
+  });
+
+  it('el mensaje del backend llega a la cola y a la interfaz', async () => {
+    const idSesion = await sesionConCuatro();
+    const error = {
+      codigo: 'ERROR_SINCRONIZACION',
+      mensaje: 'No fue posible sincronizar.',
+    };
+    const transporte = {
+      sincronizar: async () => {
+        throw toApiError({ response: { status: 500, data: error } });
+      },
+    };
+
+    expect((await publicar(idSesion, transporte)).error).toEqual(error);
+    expect((await cola(idSesion))[0].ultimo_error).toEqual(error);
+  });
+});
+
 describe('aislamiento por usuario', () => {
   it('sincronizar a un usuario no toca la cola de otro', async () => {
     const deA = await sesionConCuatro(USUARIO_A);
@@ -360,7 +433,10 @@ describe('aislamiento por usuario', () => {
       simulador.crearTransporte(USUARIO_B).sincronizar(deA, {
         interacciones: [{ ...primera }],
       }),
-    ).rejects.toMatchObject({ code: 'SESION_NO_ENCONTRADA' });
+    ).rejects.toMatchObject({
+      status: 404,
+      codigo: 'SESION_NO_ENCONTRADA',
+    });
   });
 
   it('aplicarResultadoLote no borra nada si una interacción es de otro usuario', async () => {

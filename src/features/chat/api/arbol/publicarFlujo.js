@@ -1,11 +1,8 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 import { CHAT } from '@/shared/utils/constans.jsx';
 
-import {
-  CHAT_CLIENT_ERROR,
-  createChatApiError,
-  toChatApiError,
-} from '../chatApiUtils.js';
+import { errorRespuestaInvalida } from '../errorRespuestaInvalida.js';
 
 // RF-25: POST /chat/admin/flujos/:id_flujo/publicar. Solo un borrador puede
 // publicarse; el backend valida la estructura del árbol (nodo inicial,
@@ -19,14 +16,11 @@ export async function publicarFlujo(idFlujo) {
     const flujo = response.data?.data;
 
     if (!flujo?.id_flujo) {
-      throw createChatApiError({
-        code: CHAT_CLIENT_ERROR.RESPUESTA_INVALIDA,
-        status: response.status,
-      });
+      throw errorRespuestaInvalida(response.status);
     }
 
     return flujo;
   } catch (error) {
-    throw toChatApiError(error);
+    throw toApiError(error);
   }
 }
