@@ -46,7 +46,7 @@ describe('Panel de horarios y límites', () => {
   it('pone el error en el bloque que se estaba guardando', () => {
     const html = render({
       errors: {
-        INTERVALO_MINIMO: { mensaje: 'Valor no permitido.', terminos: [] },
+        INTERVALO_MINIMO: { mensaje: 'Valor no permitido.' },
       },
     });
 

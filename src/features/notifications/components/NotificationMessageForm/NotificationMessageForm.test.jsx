@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { toApiError } from '@/shared/utils/apiError.js';
+
 import { NotificationMessageForm } from './NotificationMessageForm.jsx';
 
 // Sin DOM no se puede enviar el formulario: se fuerza el estado de errores,
@@ -82,15 +84,20 @@ describe('Formulario de mensaje', () => {
   it('deshabilita Guardar mientras guarda y muestra el error del servidor', () => {
     const html = render({
       saving: true,
-      error: {
-        codigo: 'TERMINOS_RESTRINGIDOS',
-        mensaje: 'Contiene términos restringidos.',
-        terminos: ['vapeo'],
-      },
+      error: toApiError({
+        response: {
+          status: 400,
+          data: {
+            codigo: 'TERMINOS_RESTRINGIDOS',
+            mensaje: 'Contiene términos restringidos.',
+            terminos_detectados: ['vapeo'],
+          },
+        },
+      }),
     });
 
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
     expect(html).toContain('Contiene términos restringidos.');
-    expect(html).toContain('vapeo');
+    expect(html).toContain('Términos detectados: vapeo');
   });
 });

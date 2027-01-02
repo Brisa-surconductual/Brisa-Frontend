@@ -1,6 +1,6 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
+import { toApiError } from '@/shared/utils/apiError.js';
 
-import { toMessageError } from '../services/notificationMessages.js';
 import { PAGE_SIZE } from '../types/notificationMessages.js';
 
 import { ADMIN_NOTIFICATIONS } from './adminNotificationsUrl.js';
@@ -35,6 +35,6 @@ export const listNotificationMessages = async ({
       offset: data.offset,
     };
   } catch (error) {
-    throw toMessageError(error);
+    throw toApiError(error);
   }
 };

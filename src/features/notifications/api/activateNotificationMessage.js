@@ -1,6 +1,5 @@
 import { apiClient } from '@/shared/utils/apiClient.jsx';
-
-import { toMessageError } from '../services/notificationMessages.js';
+import { toApiError } from '@/shared/utils/apiError.js';
 
 import { ADMIN_NOTIFICATIONS } from './adminNotificationsUrl.js';
 
@@ -10,6 +9,6 @@ export const activateNotificationMessage = async (id) => {
       `${ADMIN_NOTIFICATIONS}/mensajes/${encodeURIComponent(id)}/activar`,
     );
   } catch (error) {
-    throw toMessageError(error);
+    throw toApiError(error);
   }
 };

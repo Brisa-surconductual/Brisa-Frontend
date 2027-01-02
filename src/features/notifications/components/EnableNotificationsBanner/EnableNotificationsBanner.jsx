@@ -1,7 +1,6 @@
 import { Bell, BellOff } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/Button/index.js';
-import { API_ERROR_CLIENTE } from '@/shared/utils/apiError.js';
 
 import { NOTIFICATIONS_BANNER_TEXT } from '../../types/notificationsBannerText.js';
 import { PUSH_STATUS } from '../../types/pushStatus.js';
@@ -16,7 +15,7 @@ const SHOWN_STATUSES = new Set([
   PUSH_STATUS.NEEDS_INSTALL,
 ]);
 
-function getContent({ status, ios, errorCode, isTeam }) {
+function getContent({ status, ios, offline, isTeam }) {
   switch (status) {
     case PUSH_STATUS.BLOCKED:
       return {
@@ -38,10 +37,7 @@ function getContent({ status, ios, errorCode, isTeam }) {
       return {
         Icon: BellOff,
         title: TEXT.error.title,
-        body:
-          errorCode === API_ERROR_CLIENTE.SIN_CONEXION
-            ? TEXT.error.offline
-            : TEXT.error.generic,
+        body: offline ? TEXT.error.offline : TEXT.error.generic,
         primary: TEXT.error.retry,
         dismissLabel: null,
       };
@@ -65,7 +61,7 @@ export function EnableNotificationsBanner({
   status,
   dismissed = false,
   ios = false,
-  errorCode = null,
+  offline = false,
   isTeam = false,
   onActivate,
   onDismiss,
@@ -81,7 +77,7 @@ export function EnableNotificationsBanner({
   const { Icon, title, body, primary, dismissLabel } = getContent({
     status,
     ios,
-    errorCode,
+    offline,
     isTeam,
   });
   const activating = status === PUSH_STATUS.ACTIVATING;

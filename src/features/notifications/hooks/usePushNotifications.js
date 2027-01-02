@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { isOfflineError } from '../services/pushSupport.js';
 import { pushStore } from '../utils/pushStore.js';
 
 // Estado de las notificaciones push de este dispositivo. Al montarse revisa
@@ -19,6 +20,7 @@ export function usePushNotifications(store = pushStore) {
 
   return {
     ...state,
+    offline: isOfflineError(state.errorCode),
     activate: store.activate,
     dismiss: store.dismiss,
   };

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   contentLength,
   parseTerms,
-  toMessageError,
   toMessagePayload,
   validateMessageForm,
 } from './notificationMessages.js';
@@ -54,30 +53,5 @@ describe('Reglas de la pantalla de mensajes', () => {
 
   it('toma un término por línea', () => {
     expect(parseTerms('a\n\n  b \r\n')).toEqual(['a', 'b']);
-  });
-
-  it('conserva los términos detectados del error', () => {
-    const error = toMessageError({
-      response: {
-        status: 400,
-        data: {
-          codigo: 'TERMINOS_RESTRINGIDOS',
-          mensaje: 'No puede activarse.',
-          terminos_detectados: ['vapeo'],
-        },
-      },
-    });
-
-    expect(error).toMatchObject({
-      status: 400,
-      codigo: 'TERMINOS_RESTRINGIDOS',
-      mensaje: 'No puede activarse.',
-      terminos: ['vapeo'],
-    });
-    expect(toMessageError(error)).toBe(error);
-    expect(toMessageError(new Error('red'))).toMatchObject({
-      codigo: 'SIN_CONEXION',
-      terminos: [],
-    });
   });
 });

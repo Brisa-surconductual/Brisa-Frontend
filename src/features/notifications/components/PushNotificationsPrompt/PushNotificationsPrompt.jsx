@@ -4,7 +4,7 @@ import { EnableNotificationsBanner } from '../EnableNotificationsBanner/index.js
 // Aviso conectado al estado real del dispositivo (lo usa el layout del
 // estudiante). No pide el permiso por su cuenta: solo al tocar el botón.
 export function PushNotificationsPrompt({ showBanner = true, isTeam = false }) {
-  const { status, dismissed, ios, errorCode, activate, dismiss } =
+  const { status, dismissed, ios, offline, activate, dismiss } =
     usePushNotifications();
 
   if (!showBanner) return null;
@@ -15,7 +15,7 @@ export function PushNotificationsPrompt({ showBanner = true, isTeam = false }) {
         status={status}
         dismissed={dismissed}
         ios={ios}
-        errorCode={errorCode}
+        offline={offline}
         isTeam={isTeam}
         onActivate={activate}
         onDismiss={dismiss}
